@@ -1,13 +1,11 @@
 /**
- * Auto mode for guided learning: the player says how many puzzles to do; the app picks that many (random inside each
- * level, lowest level first, never a diamond one) and moves on to the next puzzle by itself once a puzzle's daily
+ * Auto mode for guided learning: the player says how many puzzles to do; the app takes that many from the top of the guided list
+ * order (never a diamond one), shuffles them, and moves on to the next puzzle by itself once a puzzle's daily
  * attempts are used up. Pure logic.
  */
-import { type LearningState, type SkillMark, attemptsLeft, skillMark } from '../progress/learning';
+import { guidedOrder } from '../progress/backlog';
+import { type LearningState, attemptsLeft, skillMark } from '../progress/learning';
 import { shuffle } from './session';
-
-/** Lowest mastery first. Diamond puzzles are never picked. */
-export const AUTO_ORDER: readonly SkillMark[] = ['red', 'yellow', 'green', 'sparkle'];
 
 export const DEFAULT_AUTO_COUNT = 5;
 
@@ -21,8 +19,8 @@ export const autoPlayable = (s: LearningState, it: AutoItem, day: string) =>
   it.learnerMoves > 0 && attemptsLeft(s, it.id, day) > 0 && skillMark(s, it.id, it.learnerMoves) !== 'diamond';
 
 /**
- * `count` puzzles in increasing order of mastery: all the red ones (in random order) before any yellow one, and so on.
- * Only puzzles that can be played today are considered.
+ * `count` puzzles: the top of the guided list order (priority, then in progress, then never tried; never diamond),
+ * limited to those that can be played today, in a random order.
  */
 export function pickAutoIds(
   items: readonly AutoItem[],
@@ -30,17 +28,15 @@ export function pickAutoIds(
   day: string,
   count: number,
   rng: () => number = Math.random,
+  now = Date.now(),
 ): string[] {
-  const ok = items.filter((it) => autoPlayable(s, it, day));
-  const out: string[] = [];
-  for (const mark of AUTO_ORDER) {
-    const tier = ok.filter((it) => skillMark(s, it.id, it.learnerMoves) === mark);
-    for (const it of shuffle(tier, rng)) {
-      if (out.length >= count) return out;
-      out.push(it.id);
-    }
-  }
-  return out;
+  const ok = guidedOrder(
+    items.filter((it) => autoPlayable(s, it, day)),
+    s,
+    (it) => it.learnerMoves,
+    now,
+  );
+  return shuffle(ok.slice(0, Math.max(0, count)), rng).map((it) => it.id);
 }
 
 /** Where auto mode is: the chosen ids and the one being played. */

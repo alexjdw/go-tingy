@@ -8,7 +8,7 @@ import { layoutTree } from '../../study/treeLayout';
 import { solutionDiagram } from '../../study/diagram';
 import type { Settings } from '../../storage/settings';
 import { BoardView } from '../components/Board';
-import { initialViewport } from '../../go/viewport';
+import { fitWidth, initialViewport } from '../../go/viewport';
 import {
   type Attempt,
   type SelfRating,
@@ -81,6 +81,9 @@ interface Props {
   auto?: { position: number; total: number; left: number; nextLabel: string; onNext: () => void };
 }
 
+/** Height of everything above and below the board that must stay on screen: header, mode buttons, "to play" line. */
+const BOARD_CHROME = 210;
+
 const MODE_LABEL: Record<Mode, string> = {
   guided: 'Guided',
   unguided: 'Unguided',
@@ -110,8 +113,7 @@ export function Study({
   tutorial,
   onTutorialDone,
 }: Props) {
-  const { width } = useWindowDimensions();
-  const boardW = Math.min(width - 24, 560);
+  const { width, height: screenH } = useWindowDimensions();
   // Joseki mode: a second pass from the other side, with the same colors as the first.
   const twoSided = useMemo(
     () => joseki && mode !== 'explore' && hasSecondSide(problem.sgf),
@@ -146,6 +148,8 @@ export function Study({
   const sidePending = twoSided && side === 'first' && (paper ? rating !== null : engine.snap.status === 'solved');
   const base = useMemo(() => initialViewport(allPoints(engine.root), engine.dims, engine.open), [engine]);
   const zoom = useZoom(base);
+  // a tall puzzle is drawn smaller, so the "to play" line under it is on screen without scrolling
+  const boardW = fitWidth(zoom.view, Math.min(width - 24, 560), screenH - BOARD_CHROME);
   const [, force] = useReducer((n: number) => n + 1, 0);
   // Explore mode walks the tree: the arrow keys (and the tree picture) step along it.
   const stepBack = useCallback(() => {

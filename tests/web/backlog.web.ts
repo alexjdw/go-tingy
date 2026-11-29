@@ -24,8 +24,14 @@ const LEARNING = {
   version: 1,
   spaced: {},
   learning: Object.fromEntries(LIB.map((p) => [p.id, true])),
-  // Alpha has cleared its guided stage, so Bravo and Charlie are the ones that need the most work
-  scores: { 'p-Alpha': { guided: { free: 0, cleared: true } } },
+  // Alpha is a diamond puzzle (done, and never picked by auto mode); Bravo and Charlie need the most work
+  scores: {
+    'p-Alpha': {
+      guided: { free: 0, cleared: true },
+      best: { score: 30, level: 'diamond', moves: 5, mistakes: 0, ms: 1000, lines: 1, at: 1 },
+      runs: 1,
+    },
+  },
   attempts: {},
 };
 
@@ -111,11 +117,14 @@ describe('backlog and auto mode in the browser', { skip: skipWithoutChrome }, ()
     await expectText(page, 'How many puzzles');
     await click(page, 'Start auto mode');
     await expectText(page, /Guided learning · \d+ free move/);
-    await expectText(page, 'Auto 1 of 3 · 2 to go');
-    // the first puzzle is one of the lowest level (Alpha is higher, so never first)
+    await expectText(page, 'Auto 1 of 2 · 1 to go');
     const t = await bodyText(page);
-    assert.doesNotMatch(t.split('Guided learning')[0], /Alpha/);
     assert.doesNotMatch(t, /Next attempt|Next puzzle/, 'no Next before the run is over');
+    const statusBottom = (await page.evaluate(`(() => {
+      const el = [...document.querySelectorAll('div')].find((d) => d.children.length === 0 && /^(Follow the green dot|You play)/.test(d.textContent || ''));
+      return el ? el.getBoundingClientRect().bottom - window.innerHeight : null;
+    })()`)) as number | null;
+    assert.ok(statusBottom !== null && statusBottom <= 0, 'the line under the board is on screen');
     // first attempt: click through the given move, then solve
     await click(page, 'Skip'); // the first-time tutorial
     await tapBoard(page, SGF, pt('pd'));
@@ -124,13 +133,13 @@ describe('backlog and auto mode in the browser', { skip: skipWithoutChrome }, ()
     await expectText(page, 'Next attempt ›');
     // Next attempt: the same puzzle again, with no free moves left
     await click(page, 'Next attempt ›');
-    await expectText(page, 'Auto 1 of 3 · 2 to go');
+    await expectText(page, 'Auto 1 of 2 · 1 to go');
     await tapBoard(page, SGF, pt('pd'));
     await tapBoard(page, SGF, pt('qc'));
     // both attempts are used: Next goes to the next puzzle
     await expectText(page, 'Next puzzle ›');
     await click(page, 'Next puzzle ›');
-    await expectText(page, 'Auto 2 of 3 · 1 to go');
+    await expectText(page, 'Auto 2 of 2 · 0 to go');
   });
 
   it('Back ends auto mode and returns to the list, instead of going on', async () => {

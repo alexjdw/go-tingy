@@ -7,6 +7,7 @@ import {
   graduateToSpaced,
   isPriority,
   priorityDaysLeft,
+  guidedOrder,
   priorityFirst,
   seedMastery,
   setPriority,
@@ -34,6 +35,34 @@ describe('priority', () => {
     s = setPriority(s, ['mid'], 10, NOW);
     s = setPriority(s, ['new'], 5, NOW + 2 * DAY_MS);
     assert.deepEqual(Object.keys(s.priority!).sort(), ['mid', 'new']);
+  });
+
+  it('orders guided puzzles: priority, in progress, never tried, diamond last', () => {
+    let s = emptyLearningState();
+    const timed = (level: 'gold' | 'diamond', score: number) => ({
+      score,
+      level,
+      moves: 5,
+      mistakes: 0,
+      ms: 1000,
+      lines: 1,
+      at: 1,
+    });
+    s = {
+      ...s,
+      scores: {
+        c: { guided: { free: 0, cleared: true } },
+        a: { guided: { free: 0, cleared: true }, best: timed('diamond', 30), runs: 3 },
+        e: { guided: { free: 1, cleared: false } },
+      },
+      attempts: { f: { day: '2026-01-01', count: 1 } }, // started once, nothing recorded
+      priority: { g: NOW + DAY_MS },
+    };
+    const items = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => ({ id }));
+    assert.deepEqual(
+      guidedOrder(items, s, () => 4, NOW).map((p) => p.id),
+      ['g', 'c', 'e', 'f', 'b', 'd', 'a'],
+    );
   });
 
   it('puts priority puzzles first and keeps the order inside each group', () => {

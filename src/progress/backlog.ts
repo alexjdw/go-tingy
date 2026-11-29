@@ -4,7 +4,7 @@
  * Also: auto-mode helpers live in `src/study/auto.ts`; moving a diamond puzzle on to spaced repetition is here.
  * Everything is pure.
  */
-import { type LearningState, inCategory, learningProgress } from './learning';
+import { type LearningState, inCategory, learningProgress, skillMark } from './learning';
 import { type Attempt, type ProgressMap, computeSkill } from './skill';
 
 export const DAY_MS = 86_400_000;
@@ -43,6 +43,28 @@ export function setPriority(s: LearningState, ids: readonly string[], days: numb
 export function priorityFirst<T extends { id: string }>(items: readonly T[], s: LearningState, now = Date.now()): T[] {
   if (!s.priority) return [...items];
   return [...items.filter((p) => isPriority(s, p.id, now)), ...items.filter((p) => !isPriority(s, p.id, now))];
+}
+
+/** Has the puzzle never been played in guided learning (no run, no attempt started)? */
+export const neverTried = (s: LearningState, id: string) =>
+  !s.scores[id]?.guided && !s.scores[id]?.runs && !s.attempts[id];
+
+/**
+ * The guided learning order: priority puzzles first, then the puzzles being worked on (in their own order), then the
+ * ones never tried, and diamond puzzles last (they count as done for guided learning).
+ */
+export function guidedOrder<T extends { id: string }>(
+  items: readonly T[],
+  s: LearningState,
+  learnerMoves: (item: T) => number,
+  now = Date.now(),
+): T[] {
+  const rank = (p: T) =>
+    isPriority(s, p.id, now) ? 0 : skillMark(s, p.id, learnerMoves(p)) === 'diamond' ? 3 : neverTried(s, p.id) ? 2 : 1;
+  return items
+    .map((p, i) => ({ p, i, r: rank(p) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.p);
 }
 
 // ---------- choosing puzzles ----------

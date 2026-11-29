@@ -66,6 +66,17 @@ export interface GridGeometry {
 export const MARGIN = 0.8;
 
 /**
+ * The widest the picture of `view` may be drawn so that it is no taller than `maxHeight` (and no wider than
+ * `width`): a long, narrow puzzle gets a narrower board, so what is below it stays on screen. Never below `min`.
+ */
+export function fitWidth(view: Viewport, width: number, maxHeight: number, min = 220): number {
+  const cols = view.x1 - view.x0 + 1;
+  const rows = view.y1 - view.y0 + 1;
+  const ratio = (cols - 1 + MARGIN * 2) / (rows - 1 + MARGIN * 2); // width / height of the picture
+  return Math.max(Math.min(width, maxHeight * ratio), Math.min(min, width));
+}
+
+/**
  * Where to draw the grid. A side is a real border only if the view reaches the board's edge and that edge
  * isn't open. A real border is a heavier outer line that stops at the last point. Every other side (cropped
  * by the view, or open) runs its lines out to the edge of the picture, to show that the board continues.

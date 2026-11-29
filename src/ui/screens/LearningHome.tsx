@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Problem } from '../../data/samples';
-import { isPriority, priorityDaysLeft, priorityFirst } from '../../progress/backlog';
+import { guidedOrder, isPriority, priorityDaysLeft } from '../../progress/backlog';
 import {
   type Category,
   DAILY_LIMIT,
@@ -59,12 +59,13 @@ export function LearningHome({
   const [autoOpen, setAutoOpen] = useState(false);
   const [autoCount, setAutoCount] = useState(DEFAULT_AUTO_COUNT);
   const day = localDay(new Date());
-  // priority puzzles (see the backlog setting) are always at the top
+  // priority puzzles (see the backlog setting) first, then those being worked on, never tried, and diamond last
   const members = useMemo(
     () =>
-      priorityFirst(
+      guidedOrder(
         problems.filter((p) => inCategory(learning, 'learning', p.id)),
         learning,
+        (p) => cachedLearnerDepth(p.sgf),
       ),
     [problems, learning],
   );
