@@ -29,3 +29,8 @@ export function exportText(p: Pick<Problem, 'title' | 'sgf'>): string {
     return p.sgf.endsWith('\n') ? p.sgf : p.sgf + '\n';
   }
 }
+
+/** Several puzzles as one SGF collection file (one game tree after another). */
+export function exportManyText(ps: readonly Pick<Problem, 'title' | 'sgf'>[]): string {
+  return ps.map((p) => exportText(p).trimEnd()).join('\n') + '\n';
+}

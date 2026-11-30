@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ADDED_ORDERS, type AddedOrder } from '../data/added';
 import type { Problem } from '../data/samples';
 import type { ProgressMap } from '../progress/skill';
 
@@ -52,3 +53,17 @@ export async function loadSeen(): Promise<string[]> {
 }
 
 export const saveSeen = (names: string[]) => AsyncStorage.setItem(SEEN, JSON.stringify(names));
+
+const ORDER = 'browse-order.v1';
+
+/** How Browse sorts puzzles by date added; kept on this device between sessions. */
+export async function loadBrowseOrder(): Promise<AddedOrder> {
+  try {
+    const v = await AsyncStorage.getItem(ORDER);
+    return (ADDED_ORDERS as readonly string[]).includes(v ?? '') ? (v as AddedOrder) : 'library';
+  } catch {
+    return 'library';
+  }
+}
+
+export const saveBrowseOrder = (o: AddedOrder) => AsyncStorage.setItem(ORDER, o);

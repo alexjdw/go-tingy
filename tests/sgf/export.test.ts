@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { exportFileName, exportText } from '../../src/sgf/exportFile';
+import { exportFileName, exportManyText, exportText } from '../../src/sgf/exportFile';
 import { parseSgf } from '../../src/sgf/parser';
 
 describe('exporting a puzzle', () => {
@@ -28,5 +28,17 @@ describe('exporting a puzzle', () => {
   it('keeps a game name the puzzle already has, and survives text that is not valid SGF', () => {
     assert.deepEqual(parseSgf(exportText({ title: 'Mine', sgf: '(;GM[1]GN[Original];B[aa])' })).props.GN, ['Original']);
     assert.equal(exportText({ title: 'Odd', sgf: 'not sgf' }), 'not sgf\n');
+  });
+});
+
+describe('exporting several puzzles', () => {
+  it('writes one game tree per puzzle', () => {
+    const text = exportManyText([
+      { title: 'A', sgf: '(;GM[1]SZ[9];B[aa])' },
+      { title: 'B', sgf: '(;GM[1]SZ[9];B[bb])' },
+    ]);
+    assert.equal(text.match(/\(;/g)?.length, 2);
+    assert.match(text, /GN\[A\]/);
+    assert.match(text, /GN\[B\]/);
   });
 });

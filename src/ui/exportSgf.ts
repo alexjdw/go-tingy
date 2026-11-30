@@ -1,6 +1,6 @@
 import { Platform, Share } from 'react-native';
 import type { Problem } from '../data/samples';
-import { exportFileName, exportText } from '../sgf/exportFile';
+import { exportFileName, exportManyText, exportText } from '../sgf/exportFile';
 
 /**
  * Save a puzzle as an .sgf file: on the web (and in the desktop app) the browser downloads it; on a phone the system
@@ -8,8 +8,15 @@ import { exportFileName, exportText } from '../sgf/exportFile';
  * Returns a short message for the player.
  */
 export async function exportPuzzle(p: Problem): Promise<string> {
-  const name = exportFileName(p.title);
-  const text = exportText(p);
+  return saveFile(exportFileName(p.title), exportText(p));
+}
+
+/** Save several puzzles as one collection file. */
+export async function exportPuzzles(ps: Problem[], title: string): Promise<string> {
+  return saveFile(exportFileName(title), exportManyText(ps));
+}
+
+async function saveFile(name: string, text: string): Promise<string> {
   if (Platform.OS === 'web') {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/x-go-sgf;charset=utf-8' }));
     const a = document.createElement('a');
