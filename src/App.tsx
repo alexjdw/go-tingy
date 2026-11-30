@@ -213,6 +213,14 @@ export default function App() {
     back();
   };
 
+  /** A puzzle made from a game is saved, then opened in the Editor (Back from there returns to the list). */
+  const saveAndEdit = async (p: Problem) => {
+    const next = [...custom, p];
+    setCustom(next);
+    await saveLibrary(next);
+    swap({ name: 'editor', problem: p });
+  };
+
   const addMany = async (items: Problem[]) => {
     const next = [...custom, ...items];
     setCustom(next);
@@ -338,10 +346,10 @@ export default function App() {
     autoStep(go, { ids, index: 0 }, 0);
   };
 
-  /** Auto mode's Next button: another attempt at this puzzle, or the next one; after the last, back to the list. */
+  /** Auto mode's Next button: the next puzzle (never the same one twice in a run); after the last, back to the list. */
   const autoNext = () => {
     backupLearning();
-    if (!auto || !autoStep(swap, auto, auto.index)) back();
+    if (!auto || !autoStep(swap, auto, auto.index + 1)) back();
   };
 
   /** What a run screen shows in auto mode (null outside it). */
@@ -559,7 +567,7 @@ export default function App() {
 
       {screen.name === 'editor' && <Editor initial={screen.problem} onCancel={back} onSave={saveProblem} />}
 
-      {screen.name === 'fromGame' && <FromGame onCancel={back} onSave={saveProblem} />}
+      {screen.name === 'fromGame' && <FromGame onCancel={back} onSave={saveAndEdit} />}
 
       {screen.name === 'import' && (
         <ImportScreen

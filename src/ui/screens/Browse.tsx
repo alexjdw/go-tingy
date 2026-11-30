@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { ADDED_LABEL, type AddedOrder, nextAddedOrder, sortByAdded } from '../../data/added';
 import type { Problem } from '../../data/samples';
 import {
   type Category,
@@ -70,7 +71,17 @@ export function Browse({
   onDeleteMany,
   onRenameCollection,
 }: Props) {
-  const { collections, active, setSelected, folders, folder, setFolder, shown } = useCollectionFilter(problems);
+  const {
+    collections,
+    active,
+    setSelected,
+    folders,
+    folder,
+    setFolder,
+    shown: filtered,
+  } = useCollectionFilter(problems);
+  const [order, setOrder] = useState<AddedOrder>('library');
+  const shown = useMemo(() => sortByAdded(filtered, order), [filtered, order]);
   const [menu, setMenu] = useState<Problem | null>(null);
   /** a collection or folder whose puzzles are added or removed together (long press or double tap on its chip) */
   const [bulk, setBulk] = useState<{ title: string; ids: string[] } | null>(null);
@@ -90,6 +101,7 @@ export function Browse({
         <Btn label="New puzzle" onPress={onNew} />
         <Btn label="New from game" kind="ghost" onPress={onFromGame} />
         <Btn label="+ SGF" kind="ghost" accessibilityLabel="Import SGF files" onPress={onImport} />
+        <Btn label={ADDED_LABEL[order]} kind="ghost" onPress={() => setOrder(nextAddedOrder)} />
       </View>
       <CollectionBar
         collections={collections}
@@ -144,7 +156,7 @@ export function Browse({
   return (
     <>
       <PuzzleGrid
-        key={`${active ?? 'all'}/${folder ?? ''}`}
+        key={`${active ?? 'all'}/${folder ?? ''}/${order}`}
         data={shown}
         keyExtractor={(p) => p.id}
         header={header}

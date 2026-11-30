@@ -1,7 +1,6 @@
 /**
  * Auto mode for guided learning: the player says how many puzzles to do; the app takes that many from the top of the guided list
- * order (never a diamond one), shuffles them, and moves on to the next puzzle by itself once a puzzle's daily
- * attempts are used up. Pure logic.
+ * order (never a diamond one), shuffles them, and goes through them one by one (a puzzle is not repeated in one run). Pure logic.
  */
 import { guidedOrder } from '../progress/backlog';
 import { type LearningState, attemptsLeft, skillMark } from '../progress/learning';
@@ -52,7 +51,7 @@ export interface AutoStatus {
   total: number;
   /** puzzles still to come after this one */
   left: number;
-  /** the Next button: another attempt at this puzzle, the next puzzle, or the end */
+  /** the Next button: the next puzzle, or the end */
   nextLabel: string;
 }
 
@@ -62,12 +61,12 @@ export function autoStatus(
   items: ReadonlyMap<string, AutoItem>,
   day: string,
 ): AutoStatus {
-  const next = nextAutoIndex(plan, plan.index, s, items, day);
+  const next = nextAutoIndex(plan, plan.index + 1, s, items, day);
   return {
     position: plan.index + 1,
     total: plan.ids.length,
     left: plan.ids.length - plan.index - 1,
-    nextLabel: next === null ? 'Finish' : next === plan.index ? 'Next attempt ›' : 'Next puzzle ›',
+    nextLabel: next === null ? 'Finish' : 'Next puzzle ›',
   };
 }
 

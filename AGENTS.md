@@ -104,7 +104,7 @@ makes up to `count` of them a _priority_ for `days` days: `LearningState.priorit
 
 Guided learning has an **Auto** button: pick N, and `pickAutoIds` (`src/study/auto.ts`) takes the top N puzzles of the guided list order (`guidedOrder` in `src/progress/backlog.ts`: priority,
 then puzzles in progress in library order, then never tried, diamond last and never picked) that can be played today, and shuffles them.
-The guided list uses the same order. `App.tsx` keeps the plan in the `auto` state. A run screen shows "Auto 2 of 5 · 3 to go" (`autoStatus`) and, once the run is over, a Next button (`autoNext`: Next attempt, Next puzzle or Finish; `swap`, with a `nonce` so the same puzzle remounts) that stays on a puzzle until its 2 daily attempts are gone. Back (`‹ End auto`) always ends auto mode.
+The guided list uses the same order. `App.tsx` keeps the plan in the `auto` state. A run screen shows "Auto 2 of 5 · 3 to go" (`autoStatus`) and, once the run is over, a Next button (`autoNext`: Next puzzle or Finish; `swap`, with a `nonce`) that goes to the next puzzle that can still be played; a puzzle is never repeated in one run. Back (`‹ End auto`) always ends auto mode.
 
 Reaching diamond on a timed run asks (`DiamondPrompt`) whether to move the puzzle to spaced repetition
 (`graduateToSpaced`): it leaves guided learning (scores kept), joins spaced repetition, and if it was not there its history gets

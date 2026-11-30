@@ -119,7 +119,7 @@ describe('backlog and auto mode in the browser', { skip: skipWithoutChrome }, ()
     await expectText(page, /Guided learning · \d+ free move/);
     await expectText(page, 'Auto 1 of 2 · 1 to go');
     const t = await bodyText(page);
-    assert.doesNotMatch(t, /Next attempt|Next puzzle/, 'no Next before the run is over');
+    assert.doesNotMatch(t, /Next puzzle/, 'no Next before the run is over');
     const statusBottom = (await page.evaluate(`(() => {
       const el = [...document.querySelectorAll('div')].find((d) => d.children.length === 0 && /^(Follow the green dot|You play)/.test(d.textContent || ''));
       return el ? el.getBoundingClientRect().bottom - window.innerHeight : null;
@@ -130,13 +130,7 @@ describe('backlog and auto mode in the browser', { skip: skipWithoutChrome }, ()
     await tapBoard(page, SGF, pt('pd'));
     await tapBoard(page, SGF, pt('qf'));
     await tapBoard(page, SGF, pt('qc'));
-    await expectText(page, 'Next attempt ›');
-    // Next attempt: the same puzzle again, with no free moves left
-    await click(page, 'Next attempt ›');
-    await expectText(page, 'Auto 1 of 2 · 1 to go');
-    await tapBoard(page, SGF, pt('pd'));
-    await tapBoard(page, SGF, pt('qc'));
-    // both attempts are used: Next goes to the next puzzle
+    // the puzzle is not repeated: Next goes to the next puzzle
     await expectText(page, 'Next puzzle ›');
     await click(page, 'Next puzzle ›');
     await expectText(page, 'Auto 2 of 2 · 0 to go');

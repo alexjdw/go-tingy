@@ -82,17 +82,15 @@ describe('auto mode', () => {
     assert.deepEqual([...ids].sort(), ['g1', 'g2', 'r1', 's1']);
   });
 
-  it('moves on to the next puzzle only once the current one has no attempts left', () => {
+  it('moves on to a later puzzle that can still be played, never back to the same one', () => {
     const { s: s0, items } = world();
     const byId = new Map(items.map((it) => [it.id, it]));
     const plan = { ids: ['r1', 'y1', 'g1'] };
-    assert.equal(nextAutoIndex(plan, 0, s0, byId, DAY), 0);
-    const one = recordAttemptStart(s0, 'r1', DAY);
-    assert.equal(nextAutoIndex(plan, 0, one, byId, DAY), 0, 'one attempt left: stay on it');
-    const two = recordAttemptStart(one, 'r1', DAY);
-    assert.equal(nextAutoIndex(plan, 0, two, byId, DAY), 1, 'both used: next puzzle');
-    const all = ['y1', 'g1'].reduce((s, id) => recordAttemptStart(recordAttemptStart(s, id, DAY), id, DAY), two);
-    assert.equal(nextAutoIndex(plan, 0, all, byId, DAY), null, 'everything used up: done');
+    assert.equal(nextAutoIndex(plan, 1, s0, byId, DAY), 1);
+    const used = recordAttemptStart(recordAttemptStart(s0, 'y1', DAY), 'y1', DAY);
+    assert.equal(nextAutoIndex(plan, 1, used, byId, DAY), 2, 'a puzzle with no attempts left is skipped');
+    const all = ['y1', 'g1'].reduce((s, id) => recordAttemptStart(recordAttemptStart(s, id, DAY), id, DAY), s0);
+    assert.equal(nextAutoIndex(plan, 1, all, byId, DAY), null, 'everything used up: done');
   });
 
   it('says where the player is in the set and what Next will do', () => {
@@ -102,11 +100,10 @@ describe('auto mode', () => {
     let st = autoStatus(plan, s0, byId, DAY);
     assert.deepEqual([st.position, st.total, st.left], [1, 3, 2]);
     assert.equal(autoText(st), 'Auto 1 of 3 · 2 to go');
-    const one = recordAttemptStart(s0, 'r1', DAY);
-    assert.equal(autoStatus(plan, one, byId, DAY).nextLabel, 'Next attempt ›');
-    const two = recordAttemptStart(one, 'r1', DAY);
+    assert.equal(st.nextLabel, 'Next puzzle ›', 'one attempt used or not, Next never repeats the puzzle');
+    const two = recordAttemptStart(recordAttemptStart(s0, 'r1', DAY), 'r1', DAY);
     assert.equal(autoStatus(plan, two, byId, DAY).nextLabel, 'Next puzzle ›');
-    st = autoStatus({ ...plan, index: 2 }, recordAttemptStart(recordAttemptStart(s0, 'g1', DAY), 'g1', DAY), byId, DAY);
+    st = autoStatus({ ...plan, index: 2 }, s0, byId, DAY);
     assert.deepEqual([st.position, st.left, st.nextLabel], [3, 0, 'Finish']);
   });
 });

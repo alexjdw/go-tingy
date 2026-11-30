@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { type App, startApp, skipWithoutChrome, expectText, click, clickAria } from '../lib/web';
+import { type App, startApp, skipWithoutChrome, expectText, click, clickAria, bodyText } from '../lib/web';
 import type { Page } from 'puppeteer-core';
 
 const GAME = '(;GM[1]SZ[19]PB[Kuro]PW[Shiro];B[ab];W[aa];B[ba];W[pp];B[dd])';
@@ -71,8 +71,20 @@ describe('new from game in the browser', { skip: skipWithoutChrome }, () => {
     await click(page, 'Fit to the moves');
     await expectText(page, 'Area: 7×7');
     await click(page, 'Save puzzle');
+    // the saved puzzle opens in the Editor
+    await expectText(page, 'Edit puzzle');
+    const inputs = (await page.evaluate(
+      `[...document.querySelectorAll('input,textarea')].map((e) => e.value)`,
+    )) as string[];
+    assert.ok(inputs.includes('Shiro vs Kuro · moves 1–3'), 'the Editor holds the new puzzle');
+    await click(page, '‹ Cancel');
     await expectText(page, 'Browse');
     await expectText(page, 'Shiro vs Kuro · moves 1–3');
+    // the newest puzzle comes first when sorted by date added
+    await click(page, 'Sort: library order');
+    await expectText(page, 'Sort: newest first');
+    const text = await bodyText(page);
+    assert.ok(text.indexOf('Shiro vs Kuro') < text.indexOf('Corner capture'), 'the new puzzle is first');
   });
 
   it('threw no errors', () => {
