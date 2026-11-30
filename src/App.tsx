@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Platform, SafeAreaView, StatusBar as RNStatusBar, StyleSheet } from 'react-native';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { SAMPLES, type Problem } from './data/samples';
 import {
@@ -49,6 +50,7 @@ import { BacklogPicker } from './ui/screens/BacklogPicker';
 import { useSync } from './ui/useSync';
 import { Browse } from './ui/screens/Browse';
 import { Editor } from './ui/screens/Editor';
+import { FONT_FILES } from './ui/fonts';
 import { FromGame } from './ui/screens/FromGame';
 import { Home } from './ui/screens/Home';
 import { collectionsOf, renameCollection as renameCollectionIn } from './sgf/folders';
@@ -89,6 +91,8 @@ type Screen =
 const learningStore = createLearningStore(asyncKv);
 
 export default function App() {
+  // the app's font; the screen stays blank for the moment it takes to load (if it fails, the system font is used)
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   const [stack, setStack] = useState<Stack<Screen>>(() => reset<Screen>({ name: 'home' }));
   const stackRef = useRef(stack);
   useEffect(() => {
@@ -391,7 +395,7 @@ export default function App() {
 
   const autoShown = autoInfo();
 
-  if (!ready) return <SafeAreaView style={styles.root} />;
+  if (!ready || (!fontsLoaded && !fontError)) return <SafeAreaView style={styles.root} />;
 
   const day = localDay(new Date());
   const learningMembers = problems.filter((p) => inCategory(learning, 'learning', p.id));

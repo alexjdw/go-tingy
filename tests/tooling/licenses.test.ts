@@ -30,6 +30,7 @@ describe('license audit: is it fine for a closed-source app?', () => {
       'BlueOak-1.0.0',
       'Unlicense',
       'CC0-1.0',
+      'OFL-1.1',
     ]) {
       assert.equal(isAcceptable(l), true, l);
     }

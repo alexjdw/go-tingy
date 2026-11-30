@@ -1,6 +1,10 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import type { Category } from '../../progress/learning';
 import { Btn, theme } from './theme';
+
+/** What the greyed-out Edit button says on hover. */
+export const BUILT_IN_HINT = 'This puzzle is built in and cannot be edited.';
 
 interface Props {
   /** the puzzle's name; the menu is closed when null */
@@ -11,9 +15,13 @@ interface Props {
   joseki?: boolean;
   onJosekiChange?: (on: boolean) => void;
   onToggle: (category: Category, on: boolean) => void;
-  /** only for puzzles you made or imported */
+  /** opens the Editor; shown greyed out, with the reason on hover, when `canEdit` is false */
   onEdit?: () => void;
+  /** false for the built-in puzzles, which cannot be edited */
+  canEdit?: boolean;
   onDelete?: () => void;
+  /** save the puzzle to a file (any puzzle, built-in ones too) */
+  onExport?: () => void;
   onClose: () => void;
 }
 
@@ -26,7 +34,9 @@ export function PlusMenu({
   onJosekiChange,
   onToggle,
   onEdit,
+  canEdit = true,
   onDelete,
+  onExport,
   onClose,
 }: Props) {
   return (
@@ -54,9 +64,18 @@ export function PlusMenu({
               onPress={() => onJosekiChange(!joseki)}
             />
           ) : null}
-          {onEdit || onDelete ? (
+          {onEdit || onDelete || onExport ? (
             <View style={styles.more}>
-              {onEdit ? <Btn label="Edit puzzle" kind="ghost" onPress={onEdit} /> : null}
+              {onExport ? <Btn label="Export SGF" kind="ghost" onPress={onExport} /> : null}
+              {onEdit ? (
+                <Btn
+                  label="Edit puzzle"
+                  kind="ghost"
+                  onPress={onEdit}
+                  disabled={!canEdit}
+                  hint={canEdit ? undefined : BUILT_IN_HINT}
+                />
+              ) : null}
               {onDelete ? <Btn label="Delete puzzle" kind="ghost" onPress={onDelete} /> : null}
             </View>
           ) : null}

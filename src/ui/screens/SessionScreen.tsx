@@ -1,5 +1,6 @@
 import { useMemo, useReducer, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import { isPriority } from '../../progress/backlog';
 import { type LearningState, inCategory, isDueNow } from '../../progress/learning';

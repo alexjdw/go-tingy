@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../components/AppText';
 import Constants from 'expo-constants';
 import { NOTICES } from '../../data/notices';
 import { Btn, theme } from '../components/theme';

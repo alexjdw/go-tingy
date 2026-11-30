@@ -332,11 +332,21 @@ export const toSgf = (root: SgfNode) => `(${seq(root)})`;
 
 // ---------- colour flipping ----------
 const KEY_SWAP: Record<string, string> = { B: 'W', W: 'B', AB: 'AW', AW: 'AB' };
-const swapWords = (s: string) =>
-  s.replace(/\b(black|white)\b/gi, (m) => {
-    const w = m.toLowerCase() === 'black' ? 'white' : 'black';
-    return m[0] === m[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w;
-  });
+/** The other colour's word in the same capitalization: black -> white, Black -> White, BLACK -> WHITE. */
+const otherWord = (m: string) => {
+  const w = m.toLowerCase() === 'black' ? 'white' : 'black';
+  if (m === m.toUpperCase()) return w.toUpperCase();
+  return m[0] === m[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w;
+};
+
+/**
+ * Colour words in a comment, swapped: "Black"/"White" in any capitalization, and a capital B or W standing alone
+ * (not part of a word or a number such as "B1" or "Bad").
+ */
+export const swapWords = (s: string) =>
+  s
+    .replace(/\b(black|white)\b/gi, otherWord)
+    .replace(/(?<![A-Za-z0-9_])([BW])(?![A-Za-z0-9_])/g, (m) => (m === 'B' ? 'W' : 'B'));
 
 /** Swap black and white everywhere in the tree (stones, moves, PL, and colour words in comments). */
 export function flipColors(root: SgfNode) {

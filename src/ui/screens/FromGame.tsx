@@ -4,11 +4,10 @@ import {
   type LayoutChangeEvent,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
 import * as DocumentPicker from 'expo-document-picker';
 import type { Problem } from '../../data/samples';
 import {

@@ -3,6 +3,7 @@ import Svg, { Circle, G, Line, Polygon, Rect, Text as SvgText } from 'react-nati
 import type { Board as GoBoard } from '../../go/board';
 import type { Markup } from '../../study/engine';
 import { type Viewport, gridGeometry } from '../../go/viewport';
+import { FONT_HEAVY } from '../fonts';
 import { type OpenEdges, type Point, NO_OPEN_EDGES } from '../../sgf/parser';
 
 interface Props {
@@ -223,20 +224,39 @@ export function BoardView({
                 <Line x1={cx - r} y1={cy + r} x2={cx + r} y2={cy - r} stroke={col} strokeWidth={2} />
               </G>
             );
-          case 'LB':
+          case 'LB': {
+            // a label sits on a box of board colour so it stays readable over the grid; longer text is set smaller
+            const text = m.label ?? '';
+            const n = [...text].length;
+            const size = cell * (n <= 1 ? 0.55 : n === 2 ? 0.46 : n === 3 ? 0.36 : 0.3);
+            // a long label is as wide as its text and may cover its neighbours, as on a printed diagram
+            const textW = [...text].reduce((w, ch) => w + (/^[ -~]$/.test(ch) ? 0.62 : 1) * size, 0);
+            const patchW = Math.max(cell * 0.78, textW + cell * 0.24);
             return (
-              <SvgText
-                key={i}
-                x={cx}
-                y={cy + cell * 0.18}
-                fontSize={cell * 0.55}
-                fontWeight="bold"
-                fill={col}
-                textAnchor="middle"
-              >
-                {m.label}
-              </SvgText>
+              <G key={i}>
+                {!on ? (
+                  <Rect
+                    x={cx - patchW / 2}
+                    y={cy - cell * 0.36}
+                    width={patchW}
+                    height={cell * 0.72}
+                    rx={cell * 0.2}
+                    fill={C.board}
+                  />
+                ) : null}
+                <SvgText
+                  x={cx}
+                  y={cy + size * 0.34}
+                  fontSize={size}
+                  fontFamily={FONT_HEAVY}
+                  fill={col}
+                  textAnchor="middle"
+                >
+                  {text}
+                </SvgText>
+              </G>
             );
+          }
         }
       })}
 

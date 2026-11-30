@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type ReactElement } from 'react';
-import { FlatList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from './AppText';
 import { BATCH_SIZE, moreLabel, nextCount, remaining, visibleCount } from '../batch';
 import { Btn, theme } from './theme';
 

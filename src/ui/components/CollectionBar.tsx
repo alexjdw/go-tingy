@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
+import { TextInput } from './AppText';
 import type { Problem } from '../../data/samples';
 import { childFolders, collectionsOf, inFolder } from '../../sgf/folders';
 import { ChipRow } from './ChipRow';

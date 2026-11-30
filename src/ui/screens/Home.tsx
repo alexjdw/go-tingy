@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../components/AppText';
 import { SyncIndicator } from '../components/SyncIndicator';
 import { Btn, theme } from '../components/theme';
 import type { SyncApi } from '../useSync';

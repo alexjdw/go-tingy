@@ -16,6 +16,7 @@ import { LearningBadge } from '../components/LearningBadge';
 import { cachedLearnerDepth } from '../../study/lines';
 import { CollectionBar, useCollectionFilter } from '../components/CollectionBar';
 import { BulkMenu } from '../components/BulkMenu';
+import { exportPuzzle } from '../exportSgf';
 import { PlusMenu } from '../components/PlusMenu';
 import { PuzzleGrid } from '../components/PuzzleGrid';
 import { captionOf, inFolder } from '../../sgf/folders';
@@ -224,8 +225,9 @@ export function Browse({
         joseki={menu ? joseki.includes(menu.id) : false}
         onJosekiChange={(on) => menu && onJosekiChange(menu.id, on)}
         onToggle={(category, on) => menu && onToggleCategory(menu.id, category, on)}
+        onExport={menu ? () => void exportPuzzle(menu) : undefined}
         onEdit={
-          menu && !menu.builtin
+          menu
             ? () => {
                 const p = menu;
                 setMenu(null);
@@ -233,6 +235,7 @@ export function Browse({
               }
             : undefined
         }
+        canEdit={!menu?.builtin}
         onDelete={
           menu && !menu.builtin
             ? () => {

@@ -1,5 +1,6 @@
 import { type Board } from '../go/board';
 import { initialBoard } from '../go/setup';
+import { splitLabel } from '../sgf/markup';
 import { preferredChild, solutionKids } from './lines';
 import type { Attempt } from '../progress/skill';
 import type { Tri } from '../storage/settings';
@@ -228,9 +229,9 @@ export class StudyEngine {
   choicePoints(): Point[] {
     const s = this.snap;
     if (!s.node || s.toPlay !== this.playerColor) return [];
-    const labelled = (s.node.props.LB ?? []).map((v) => v.split(':')).filter(([, l]) => /^[A-Z]$/.test(l ?? ''));
+    const labelled = (s.node.props.LB ?? []).map(splitLabel).filter((l) => /^[A-Z]$/.test(l.text));
     if (labelled.length < 2) return [];
-    const points = labelled.map(([pt]) => pointList([pt], this.dims)[0]).filter(Boolean);
+    const points = labelled.map((l) => pointList([l.pt], this.dims)[0]).filter(Boolean);
     const correct = this.goodChildren(s.node)
       .map((c) => nodeMove(c, this.dims))
       .filter((m) => m && m.color === this.playerColor && m.point)
@@ -452,7 +453,7 @@ export class StudyEngine {
     for (const kind of ['TR', 'SQ', 'CR', 'MA'] as const)
       for (const point of pointList(node.props[kind], this.dims)) out.push({ kind, point });
     for (const v of node.props.LB ?? []) {
-      const [pt, label] = v.split(':');
+      const { pt, text: label } = splitLabel(v);
       const point = pointList([pt], this.dims)[0];
       if (point) out.push({ kind: 'LB', point, label });
     }

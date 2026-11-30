@@ -3,7 +3,8 @@
  * force() to re-render. Making this immutable (copy-on-write nodes) is a worthwhile refactor, but until then
  * the compiler-oriented immutability rule can't apply here. */
 import { useCallback, useMemo, useReducer, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import { Board } from '../../go/board';
 import {
@@ -29,6 +30,16 @@ import {
 } from '../../sgf/parser';
 import { fullViewport } from '../../go/viewport';
 import { BOARD_PRESETS, resizeSetup, writeBoardProps } from '../../sgf/editing';
+import {
+  type MarkKind,
+  MAX_LABEL,
+  cleanLabel,
+  nextLetter,
+  nextNumber,
+  splitLabel,
+  toggleLabel,
+  toggleMark,
+} from '../../sgf/markup';
 import { describeExchange } from '../../analysis/describe';
 import { favoriteOf, reviewPuzzle } from '../../analysis/review';
 import { isRefuted, judgeMove, suggestMoves } from '../../analysis/suggest';
@@ -44,7 +55,14 @@ import { layoutTree, treeSignature } from '../../study/treeLayout';
 import { useZoom, zoomedTap } from '../zoom';
 
 type Step = 'size' | 'black' | 'white' | 'tree';
-type Tool = 'move' | 'label';
+/** What a tap does: play a move, put a mark (triangle, square, circle, cross), or a label (letter, number, own text). */
+type Tool = 'move' | MarkKind | 'label' | 'number' | 'text';
+const MARK_TOOLS: [MarkKind, string, string][] = [
+  ['TR', '△', 'Triangle'],
+  ['SQ', '□', 'Square'],
+  ['CR', '○', 'Circle'],
+  ['MA', '✕', 'Cross'],
+];
 type Mark = 'correct' | 'incorrect' | 'neutral';
 
 const STEPS: Step[] = ['size', 'black', 'white', 'tree'];
@@ -59,7 +77,6 @@ const other = (c: Color): Color => (c === 'B' ? 'W' : 'B');
 const AI_VISITS = 300;
 const CHECK_VISITS = 200;
 const CHECK_QUERIES = 60;
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 const markOf = (n: SgfNode): Mark => (n.props.TE ? 'correct' : n.props.BM ? 'incorrect' : 'neutral');
 
@@ -100,6 +117,7 @@ export function Editor({ initial, onCancel, onSave }: Props) {
   const [first, setFirst] = useState<Color>(init?.first ?? 'B');
   const [swap, setSwap] = useState(false);
   const [tool, setTool] = useState<Tool>('move');
+  const [labelText, setLabelText] = useState('');
   const [title, setTitle] = useState(initial?.title ?? '');
   const [error, setError] = useState('');
   // KataGo helping with the tree: answers each new move, and checks the puzzle before it is saved. Can be switched off.
@@ -231,9 +249,10 @@ export function Editor({ initial, onCancel, onSave }: Props) {
   };
 
   const labels = (cursor.props.LB ?? []).map((v) => {
-    const [pt, label] = v.split(':');
-    return { point: pointList([pt], dims)[0], label };
+    const { pt, text } = splitLabel(v);
+    return { point: pointList([pt], dims)[0], label: text };
   });
+  const marks = MARK_TOOLS.flatMap(([kind]) => pointList(cursor.props[kind], dims).map((point) => ({ kind, point })));
 
   /** Resize the board, keeping whatever still fits. Moves outside the new board can't be kept, so the tree goes. */
   const resizeTo = (next: Dims) => {
@@ -290,19 +309,21 @@ export function Editor({ initial, onCancel, onSave }: Props) {
     if (step === 'white') return toggleStone(p, 'W');
     if (step !== 'tree') return;
 
-    if (tool === 'label') {
-      if (board.get(p)) return;
-      const pt = pointToSgf(p);
-      const cur = cursor.props.LB ?? [];
-      if (cur.some((v) => v.startsWith(pt + ':'))) {
-        const next = cur.filter((v) => !v.startsWith(pt + ':'));
-        if (next.length) cursor.props.LB = next;
-        else delete cursor.props.LB;
-      } else {
-        const used = new Set(cur.map((v) => v.split(':')[1]));
-        const letter = [...LETTERS].find((l) => !used.has(l));
-        if (letter) cursor.props.LB = [...cur, `${pt}:${letter}`];
-      }
+    if (tool !== 'move') {
+      const props = cursor.props;
+      if (tool === 'label') {
+        // letters go on empty points, A first; tapping a letter again takes it off
+        if (board.get(p)) return;
+        const here = (props.LB ?? []).find((v) => splitLabel(v).pt === pointToSgf(p));
+        const letter = here ? splitLabel(here).text : nextLetter(props);
+        if (letter) toggleLabel(props, letter, p, dims);
+      } else if (tool === 'number') {
+        const here = (props.LB ?? []).find((v) => splitLabel(v).pt === pointToSgf(p));
+        toggleLabel(props, here ? splitLabel(here).text : String(nextNumber(props)), p, dims);
+      } else if (tool === 'text') {
+        toggleLabel(props, labelText, p, dims);
+      } else toggleMark(props, tool, p, dims);
+      setCheck(null);
       force();
       return;
     }
@@ -425,6 +446,7 @@ export function Editor({ initial, onCancel, onSave }: Props) {
           markup={
             step === 'tree'
               ? [
+                  ...marks,
                   ...labels
                     .filter((l) => l.point)
                     .map((l) => ({ kind: 'LB' as const, point: l.point, label: l.label })),
@@ -527,12 +549,53 @@ export function Editor({ initial, onCancel, onSave }: Props) {
           <View style={styles.row}>
             <Btn label="Move" kind={tool === 'move' ? 'solid' : 'ghost'} onPress={() => setTool('move')} />
             <Btn label="Label A/B/C" kind={tool === 'label' ? 'solid' : 'ghost'} onPress={() => setTool('label')} />
+            {MARK_TOOLS.map(([kind, glyph, name]) => (
+              <Btn
+                key={kind}
+                label={glyph}
+                accessibilityLabel={`${name} mark`}
+                kind={tool === kind ? 'solid' : 'ghost'}
+                onPress={() => setTool(kind)}
+              />
+            ))}
+            <Btn
+              label="1 2 3"
+              accessibilityLabel="Number labels"
+              kind={tool === 'number' ? 'solid' : 'ghost'}
+              onPress={() => setTool('number')}
+            />
+            <Btn
+              label="Text…"
+              accessibilityLabel="Text label"
+              kind={tool === 'text' ? 'solid' : 'ghost'}
+              onPress={() => setTool('text')}
+            />
             <Btn
               label={`Next: ${nextColor === 'B' ? 'White' : 'Black'}`}
               kind="ghost"
               onPress={() => setSwap((v) => !v)}
             />
           </View>
+          {tool === 'text' ? (
+            <View style={styles.row}>
+              <TextInput
+                value={labelText}
+                onChangeText={(v) => setLabelText(cleanLabel(v))}
+                placeholder={`Label text or emoji (up to ${MAX_LABEL} characters)`}
+                placeholderTextColor={theme.muted}
+                accessibilityLabel="Label text"
+                style={[styles.input, { flex: 1 }]}
+                maxLength={MAX_LABEL * 2}
+              />
+            </View>
+          ) : null}
+          {tool !== 'move' ? (
+            <Text style={styles.hint}>
+              {tool === 'text' && !cleanLabel(labelText)
+                ? 'Type the label above, then tap points to put it on the board.'
+                : 'Tap a point to put the mark there; tap it again to take it off. Tap Move to play moves again.'}
+            </Text>
+          ) : null}
           {root.children.length === 0 && cursor === root ? (
             <View style={styles.row}>
               <Text style={styles.hint}>First to play:</Text>

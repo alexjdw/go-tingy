@@ -2,9 +2,30 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { StudyEngine, chooseFlip } from '../../src/study/engine';
 import { SAMPLES } from '../../src/data/samples';
-import { flipColors, parseSgf } from '../../src/sgf/parser';
+import { flipColors, parseSgf, swapWords } from '../../src/sgf/parser';
 
 describe('color flipping', () => {
+  it('swaps colour words in a comment, keeping the capitalization', () => {
+    assert.equal(swapWords('Black to play. White dies.'), 'White to play. Black dies.');
+    assert.equal(swapWords('black or WHITE or Black'), 'white or BLACK or White');
+    assert.equal(swapWords("Black's group and White's"), "White's group and Black's");
+    assert.equal(swapWords('Blackout, whitespace, Blacksmith'), 'Blackout, whitespace, Blacksmith', 'only whole words');
+  });
+
+  it('swaps a capital B or W that stands alone, and nothing that is part of a word or a number', () => {
+    assert.equal(swapWords('B plays at a, then W cuts.'), 'W plays at a, then B cuts.');
+    assert.equal(swapWords('(B) lives; W: dead; B, W.'), '(W) lives; B: dead; W, B.');
+    assert.equal(swapWords('B1 and W2 and Bad and Wow and aB'), 'B1 and W2 and Bad and Wow and aB');
+    assert.equal(swapWords('b and w stay'), 'b and w stay', 'lower case letters are left alone');
+  });
+
+  it('flips the words of a comment together with the stones', () => {
+    const f = parseSgf('(;GM[1]PL[B]AB[aa]C[B to play: Black captures]AW[bb];B[cc]C[W answers, White lives])');
+    flipColors(f);
+    assert.equal(f.props.C[0], 'W to play: White captures');
+    assert.equal(f.children[0].props.C[0], 'B answers, Black lives');
+  });
+
   it('flipColors swaps colors in the SGF, including words in comments', () => {
     // colour flipping (incl. comment words)
     const f = parseSgf(SAMPLES[0].sgf);

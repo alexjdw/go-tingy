@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import { describeFinding, describeVerdict } from '../../analysis/describe';
 import type { Review } from '../../analysis/review';
 import type { Problem } from '../../data/samples';

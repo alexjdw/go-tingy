@@ -76,7 +76,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#14161a"
         }
-      ]
+      ],
+      "expo-font"
     ],
     "extra": {
       "eas": {

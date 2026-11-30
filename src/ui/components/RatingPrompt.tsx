@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import { SELF_LABEL, SELF_RATINGS, type SelfRating } from '../../progress/skill';
 import { Btn, theme } from './theme';
 

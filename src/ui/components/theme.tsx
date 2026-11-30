@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Platform, Pressable, StyleSheet } from 'react-native';
+import { Text } from './AppText';
 
 export const theme = {
   bg: '#14161a',
@@ -15,6 +16,7 @@ export function Btn({
   kind = 'solid',
   disabled,
   accessibilityLabel,
+  hint,
 }: {
   label: string;
   onPress: () => void;
@@ -24,6 +26,8 @@ export function Btn({
   disabled?: boolean;
   /** what a screen reader says, when the visible label (like "+") isn't enough */
   accessibilityLabel?: string;
+  /** a tooltip on hover (web) that a screen reader also reads, e.g. why the button is greyed out */
+  hint?: string;
 }) {
   return (
     <Pressable
@@ -34,6 +38,15 @@ export function Btn({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!disabled }}
+      accessibilityHint={hint}
+      ref={(el) => {
+        // react-native-web has no tooltip prop: the browser's own tooltip is the element's title
+        if (Platform.OS === 'web' && el) {
+          const node = el as unknown as HTMLElement;
+          if (hint) node.setAttribute('title', hint);
+          else node.removeAttribute('title');
+        }
+      }}
       style={({ pressed }) => [
         styles.btn,
         kind === 'ghost' && styles.ghost,

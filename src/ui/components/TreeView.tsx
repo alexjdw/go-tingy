@@ -3,6 +3,7 @@ import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-nat
 import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
 import type { SgfNode } from '../../sgf/parser';
 import type { LayoutNode, TreeLayout } from '../../study/treeLayout';
+import { FONT_HEAVY } from '../fonts';
 import { theme } from './theme';
 
 const GAP = 30;
@@ -73,7 +74,7 @@ const Drawing = memo(function Drawing({ layout, onSelect }: { layout: TreeLayout
                 x={cx(n)}
                 y={cy(n) + 3.5}
                 fontSize={10}
-                fontWeight="bold"
+                fontFamily={FONT_HEAVY}
                 fill={black ? '#fff' : '#111'}
                 textAnchor="middle"
               >

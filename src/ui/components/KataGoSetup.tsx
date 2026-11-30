@@ -1,4 +1,5 @@
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import type { KataGoStatus } from '../../analysis/bridge';
 import { setupGuide } from '../../analysis/setup';
 import { Btn, theme } from './theme';

@@ -32,6 +32,8 @@ export const PERMISSIVE = new Set([
   'Python-2.0',
   'CC-BY-4.0',
   'WTFPL',
+  // SIL Open Font License: a font may be bundled in an app of any license, as long as it is not sold by itself
+  'OFL-1.1',
 ]);
 
 /** Licenses that would force the app (or part of it) to be released under the same terms. */

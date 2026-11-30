@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import { guidedOrder, isPriority, priorityDaysLeft } from '../../progress/backlog';
 import {
@@ -18,6 +19,7 @@ import type { ProgressMap } from '../../progress/skill';
 import { tileStats } from '../../progress/stats';
 import { LearningBadge } from '../components/LearningBadge';
 import { NumberField } from '../components/NumberField';
+import { exportPuzzle } from '../exportSgf';
 import { PlusMenu } from '../components/PlusMenu';
 import { PuzzleGrid } from '../components/PuzzleGrid';
 import { PuzzleTile } from '../components/PuzzleTile';
@@ -161,6 +163,7 @@ export function LearningHome({
           onToggleCategory(menu.id, category, on);
           if (category === 'learning' && !on) setMenu(null); // it just left this list
         }}
+        onExport={menu ? () => void exportPuzzle(menu) : undefined}
         onClose={() => setMenu(null)}
       />
     </>

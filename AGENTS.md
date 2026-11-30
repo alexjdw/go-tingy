@@ -113,6 +113,23 @@ ten perfect attempts (gold, due in three weeks). Long press or double tap on a c
 with View more. Letters (LB) on a puzzle only force a choice when one of them is a correct branch (`choicePoints`); otherwise they just explain. Tests: `tests/progress/backlog.test.ts`, `tests/study/auto.test.ts`, `tests/web/backlog.web.ts`,
 `tests/web/chips.web.ts`, `tests/web/collections.web.ts`.
 
+## Marks and labels in the Editor
+
+With the move tree open, the tool row has Move, Label A/B/C, triangle, square, circle, cross (TR, SQ, CR, MA), number labels
+(1 2 3, smallest unused) and Text… (your own label: any text or emoji, up to `MAX_LABEL` characters, an LB). A tap puts
+the mark on the point of the current node; a point has one mark or label, another one replaces it, the same one again
+takes it off. The logic is `src/sgf/markup.ts` (pure; `splitLabel` cuts an LB value at the first colon, so label text may
+contain colons). `BoardView` sets a label smaller the longer it is and puts a patch of board behind text and emoji.
+Only single capital letters are choices in a puzzle (`choicePoints`); numbers and text just show.
+Tests: `tests/sgf/markup.test.ts`, `tests/web/marks.web.ts`.
+
+## Exporting a puzzle
+
+The + menu of a tile (Browse, Guided Learning) has **Export SGF**: on the web and in the desktop app the browser downloads
+`<title>.sgf`; on a phone the system share sheet opens with the SGF text (`src/ui/exportSgf.ts`, no extra native module).
+`exportFileName` and `exportText` (`src/sgf/exportFile.ts`) make a safe file name and add the title as `GN` if the puzzle has
+no game name. Tests: `tests/sgf/export.test.ts`, `tests/web/export.web.ts`.
+
 ## Paper mode
 
 Setting `paper` (on / random / off, default off), rolled once when a solving puzzle opens (`Study`; not Hints, Explore or
