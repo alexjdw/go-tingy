@@ -18,12 +18,10 @@ describe('navigation stack', () => {
   it('never pops the first screen (so Android back can exit the app from home)', () => {
     const s = nav.reset('home');
     assert.deepEqual(nav.pop(s), ['home']);
-    assert.deepEqual(nav.popN(nav.push(s, 'a'), 5), ['home']);
   });
 
   it('replaces and resets', () => {
     assert.deepEqual(nav.replace(['home', 'session'], 'done'), ['home', 'done']);
-    assert.deepEqual(nav.popN(['a', 'b', 'c', 'd'], 2), ['a', 'b']);
     assert.deepEqual(nav.reset('x'), ['x']);
   });
 

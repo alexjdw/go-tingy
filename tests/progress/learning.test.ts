@@ -16,7 +16,6 @@ import {
   localDay,
   timedLevel,
   timedScore,
-  timedUnlocked,
   puzzleTimedLevel,
   recordAttemptStart,
   recordGuidedResult,
@@ -24,7 +23,6 @@ import {
   setCategory,
   setCategoryMany,
   skillMark,
-  visibleIds,
 } from '../../src/progress/learning';
 
 const result = (over: Partial<TimedResult> = {}): TimedResult => ({
@@ -90,24 +88,6 @@ describe('categories: spaced repetition and guided learning', () => {
     s = setCategory(s, 'spaced', 'a', false);
     assert.equal(isDueNow(s, 'a', undefined, now), false, 'removed: no longer due');
   });
-
-  it('filters the library by category and due-ness', () => {
-    let s = emptyLearningState();
-    s = setCategory(s, 'spaced', 'a', true);
-    s = setCategory(s, 'spaced', 'b', true);
-    s = setCategory(s, 'learning', 'b', true);
-    s = setCategory(s, 'learning', 'c', true);
-    const progress = { b: Array.from({ length: 5 }, () => attempt(true)) };
-    const ids = ['a', 'b', 'c', 'd'];
-    assert.deepEqual(visibleIds(ids, 'all', s, progress, now), ids);
-    assert.deepEqual(visibleIds(ids, 'spaced', s, progress, now), ['a', 'b']);
-    assert.deepEqual(visibleIds(ids, 'learning', s, progress, now), ['b', 'c']);
-    assert.deepEqual(
-      visibleIds(ids, 'due', s, progress, now),
-      ['a'],
-      'b is mastered, c and d are not in spaced repetition',
-    );
-  });
 });
 
 describe('guided stage: free moves step down to zero', () => {
@@ -149,18 +129,17 @@ describe('guided stage: free moves step down to zero', () => {
     const seen: number[] = [];
     for (let i = 0; i < 10 && !guidedStatus(s, 'a', 6).cleared; i++) {
       seen.push(guidedStatus(s, 'a', 6).free);
-      assert.equal(timedUnlocked(s, 'a'), false, 'locked until cleared');
+      assert.equal(guidedStatus(s, 'a', 6).cleared, false, 'locked until cleared');
       s = recordGuidedResult(s, 'a', 6, true);
     }
     assert.deepEqual(seen, [5, 3, 1, 0], 'the last run is the one at 0 free moves');
     assert.equal(guidedStatus(s, 'a', 6).cleared, true);
-    assert.equal(timedUnlocked(s, 'a'), true);
     assert.equal(recordGuidedResult(s, 'a', 6, true), s, 'nothing more to do once cleared');
   });
 
   it('a one-move puzzle clears with a single clean run', () => {
     const s = recordGuidedResult(emptyLearningState(), 'a', 1, true);
-    assert.equal(timedUnlocked(s, 'a'), true);
+    assert.equal(guidedStatus(s, 'a', 1).cleared, true);
   });
 
   it('puzzles progress independently', () => {
@@ -225,7 +204,7 @@ describe('timed score and levels', () => {
   it('recording a learning result keeps the guided progress', () => {
     let s = recordGuidedResult(emptyLearningState(), 'a', 1, true);
     s = recordTimedResult(s, 'a', result());
-    assert.equal(timedUnlocked(s, 'a'), true);
+    assert.equal(guidedStatus(s, 'a', 1).cleared, true);
   });
 });
 

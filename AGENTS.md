@@ -100,7 +100,7 @@ Settings has **Work through a backlog**: `backlogCount` (default 5) and `backlog
 (`backlogCandidates` in `src/progress/backlog.ts`: the average of the guided progress and the spaced score), and Confirm
 makes up to `count` of them a _priority_ for `days` days: `LearningState.priority` (id -> end time, optional, synced:
 `mergeSnapshots` keeps both devices' entries, the later end winning). Priority puzzles are at the top of the guided list
-(`priorityFirst`) and first in a spaced session when due (`pickSessionIds`' `first`). The settings are in the synced `Settings`.
+(`guidedOrder`) and first in a spaced session when due (`pickSessionIds`' `first`). The settings are in the synced `Settings`.
 
 Guided learning has an **Auto** button: pick N, and `pickAutoIds` (`src/study/auto.ts`) takes the top N puzzles of the guided list order (`guidedOrder` in `src/progress/backlog.ts`: priority,
 then puzzles in progress in library order, then never tried, diamond last and never picked) that can be played today, and shuffles them.

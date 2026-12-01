@@ -92,27 +92,6 @@ export function setCategoryMany(s: LearningState, cat: Category, ids: string[], 
 export const isDueNow = (s: LearningState, id: string, history: Attempt[] | undefined, now = Date.now()) =>
   inCategory(s, 'spaced', id) && isDue(history, now);
 
-export type LibraryFilter = 'all' | 'due' | 'spaced' | 'learning';
-
-export function visibleIds(
-  ids: string[],
-  filter: LibraryFilter,
-  s: LearningState,
-  progress: Record<string, Attempt[]>,
-  now = Date.now(),
-): string[] {
-  switch (filter) {
-    case 'all':
-      return ids;
-    case 'due':
-      return ids.filter((id) => isDueNow(s, id, progress[id], now));
-    case 'spaced':
-      return ids.filter((id) => inCategory(s, 'spaced', id));
-    case 'learning':
-      return ids.filter((id) => inCategory(s, 'learning', id));
-  }
-}
-
 // ---------- guided stage ----------
 
 /** Free moves at the start: everything but the last move. */
@@ -163,9 +142,6 @@ export function recordGuidedResult(
       : { free: Math.max(0, cur.free - freeStep(learnerMoves)), cleared: false };
   return { ...s, scores: { ...s.scores, [id]: { ...s.scores[id], guided } } };
 }
-
-/** Timed runs unlock when the guided stage is cleared. */
-export const timedUnlocked = (s: LearningState, id: string) => s.scores[id]?.guided?.cleared === true;
 
 // ---------- timed score ----------
 

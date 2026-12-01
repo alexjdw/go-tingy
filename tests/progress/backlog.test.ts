@@ -8,7 +8,6 @@ import {
   isPriority,
   priorityDaysLeft,
   guidedOrder,
-  priorityFirst,
   seedMastery,
   setPriority,
 } from '../../src/progress/backlog';
@@ -62,19 +61,6 @@ describe('priority', () => {
     assert.deepEqual(
       guidedOrder(items, s, () => 4, NOW).map((p) => p.id),
       ['g', 'c', 'e', 'f', 'b', 'd', 'a'],
-    );
-  });
-
-  it('puts priority puzzles first and keeps the order inside each group', () => {
-    const s = setPriority(emptyLearningState(), ['c', 'e'], 2, NOW);
-    const items = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id }));
-    assert.deepEqual(
-      priorityFirst(items, s, NOW).map((p) => p.id),
-      ['c', 'e', 'a', 'b', 'd'],
-    );
-    assert.deepEqual(
-      priorityFirst(items, emptyLearningState(), NOW).map((p) => p.id),
-      ['a', 'b', 'c', 'd', 'e'],
     );
   });
 

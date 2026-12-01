@@ -15,9 +15,6 @@ export const replace = <T>(s: Stack<T>, screen: T): Stack<T> => [...s.slice(0, -
 /** Go back one screen. The first screen stays: there is nowhere to go back to. */
 export const pop = <T>(s: Stack<T>): Stack<T> => (s.length > 1 ? s.slice(0, -1) : s);
 
-/** Go back `n` screens (at least one stays). */
-export const popN = <T>(s: Stack<T>, n: number): Stack<T> => s.slice(0, Math.max(1, s.length - n));
-
 /** Start over from one screen. */
 export const reset = <T>(screen: T): Stack<T> => [screen];
 

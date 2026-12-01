@@ -8,8 +8,6 @@ import { type LearningState, inCategory, learningProgress, skillMark } from './l
 import { type Attempt, type ProgressMap, computeSkill } from './skill';
 
 export const DAY_MS = 86_400_000;
-export const DEFAULT_BACKLOG_COUNT = 5;
-export const DEFAULT_BACKLOG_DAYS = 7;
 export const MAX_BACKLOG_COUNT = 200;
 export const MAX_BACKLOG_DAYS = 365;
 
@@ -37,12 +35,6 @@ export function setPriority(s: LearningState, ids: readonly string[], days: numb
   for (const [id, end] of Object.entries(s.priority ?? {})) if (end > now) priority[id] = end;
   for (const id of ids) priority[id] = now + days * DAY_MS;
   return { ...s, priority };
-}
-
-/** Ids with the priority ones first; both groups keep their order. */
-export function priorityFirst<T extends { id: string }>(items: readonly T[], s: LearningState, now = Date.now()): T[] {
-  if (!s.priority) return [...items];
-  return [...items.filter((p) => isPriority(s, p.id, now)), ...items.filter((p) => !isPriority(s, p.id, now))];
 }
 
 /** Has the puzzle never been played in guided learning (no run, no attempt started)? */

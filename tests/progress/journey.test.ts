@@ -9,7 +9,6 @@ import {
   emptyLearningState,
   guidedStatus,
   localDay,
-  timedUnlocked,
   puzzleTimedLevel,
   recordAttemptStart,
   recordGuidedResult,
@@ -28,7 +27,6 @@ describe('the whole journey: add, guided stages, unlock, learning', () => {
 
     for (let d = 0; !guidedStatus(s, 'p', L).cleared; d++) {
       assert.ok(d < 5, 'did not finish');
-      assert.equal(timedUnlocked(s, 'p'), false);
       for (let a = 0; attemptsLeft(s, 'p', day(d)) > 0 && !guidedStatus(s, 'p', L).cleared; a++) {
         s = recordAttemptStart(s, 'p', day(d));
         const free = guidedStatus(s, 'p', L).free;
@@ -41,7 +39,6 @@ describe('the whole journey: add, guided stages, unlock, learning', () => {
       assert.equal(attemptsLeft(s, 'p', day(d)), guidedStatus(s, 'p', L).cleared && log.length === 3 ? 1 : 0);
     }
     assert.deepEqual(log, ['day0:5', 'day0:3', 'day1:1', 'day1:0'], 'two attempts a day');
-    assert.equal(timedUnlocked(s, 'p'), true);
 
     // a timed run, 12 moves/min -> gold
     const c = clock();
