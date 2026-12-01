@@ -364,3 +364,33 @@ describe('failing a puzzle', () => {
     }
   });
 });
+
+describe('comments follow the move on the board', () => {
+  // B plays cc (commented), W replies dd (commented in one line, silent in the other), then B solves at ee.
+  const sgf =
+    '(;SZ[9]AB[aa]AW[ba]C[Black to play]' +
+    '(;B[cc]C[Black 1 looks right];W[dd]C[White 2 answers];B[ee]C[Correct])' +
+    '(;B[cd]C[What about Black 1 here?];W[de];B[ef]C[Correct]))';
+
+  it("shows the reply's comment once the opponent has replied, not the player's move's", () => {
+    const e = new StudyEngine(sgf, 'unguided', { rng: () => 0 });
+    assert.equal(e.snap.message || e.comment(), 'Black to play');
+    assert.equal(e.play(pt('cc')), 'ok');
+    assert.equal(e.snap.message, 'White 2 answers');
+    assert.equal(e.play(pt('ee')), 'solved');
+    assert.equal(e.snap.message, 'Correct');
+  });
+
+  it("shows nothing from the player's move when the reply has no comment", () => {
+    const e = new StudyEngine(sgf, 'unguided', { rng: () => 0 });
+    assert.equal(e.play(pt('cd')), 'ok');
+    assert.equal(e.snap.message || e.comment(), '');
+  });
+
+  it("goes back to the earlier position's comment on undo", () => {
+    const e = new StudyEngine(sgf, 'unguided', { rng: () => 0 });
+    e.play(pt('cc'));
+    e.undo();
+    assert.equal(e.snap.message || e.comment(), 'Black to play');
+  });
+});

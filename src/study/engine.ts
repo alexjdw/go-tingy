@@ -537,7 +537,8 @@ export class StudyEngine {
       if (r) {
         board = r.board;
         cur = reply;
-        msg = [msg, comment(reply)].filter(Boolean).join('\n');
+        // the reply is now the move on the board, so only its comment shows (not the player's move's)
+        msg = comment(reply);
         this.commit({ board, node: cur, toPlay: this.playerColor, last: m.point, status: 'playing', message: msg });
       }
     }
