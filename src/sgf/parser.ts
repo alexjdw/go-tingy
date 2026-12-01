@@ -340,13 +340,10 @@ const otherWord = (m: string) => {
 };
 
 /**
- * Colour words in a comment, swapped: "Black"/"White" in any capitalization, and a capital B or W standing alone
- * (not part of a word or a number such as "B1" or "Bad").
+ * Colour words in a comment, swapped: "Black"/"White" in any capitalization. A lone capital B or W is left alone,
+ * since it is usually a choice label (A, B, C) or a point, not a colour.
  */
-export const swapWords = (s: string) =>
-  s
-    .replace(/\b(black|white)\b/gi, otherWord)
-    .replace(/(?<![A-Za-z0-9_])([BW])(?![A-Za-z0-9_])/g, (m) => (m === 'B' ? 'W' : 'B'));
+export const swapWords = (s: string) => s.replace(/\b(black|white)\b/gi, otherWord);
 
 /** Swap black and white everywhere in the tree (stones, moves, PL, and colour words in comments). */
 export function flipColors(root: SgfNode) {

@@ -12,18 +12,16 @@ describe('color flipping', () => {
     assert.equal(swapWords('Blackout, whitespace, Blacksmith'), 'Blackout, whitespace, Blacksmith', 'only whole words');
   });
 
-  it('swaps a capital B or W that stands alone, and nothing that is part of a word or a number', () => {
-    assert.equal(swapWords('B plays at a, then W cuts.'), 'W plays at a, then B cuts.');
-    assert.equal(swapWords('(B) lives; W: dead; B, W.'), '(W) lives; B: dead; W, B.');
-    assert.equal(swapWords('B1 and W2 and Bad and Wow and aB'), 'B1 and W2 and Bad and Wow and aB');
-    assert.equal(swapWords('b and w stay'), 'b and w stay', 'lower case letters are left alone');
+  it('leaves single letters alone, so choice labels (A, B, C) keep their names', () => {
+    assert.equal(swapWords('Is A, B or C right? B is.'), 'Is A, B or C right? B is.');
+    assert.equal(swapWords('(B) lives; W: dead'), '(B) lives; W: dead');
   });
 
   it('flips the words of a comment together with the stones', () => {
-    const f = parseSgf('(;GM[1]PL[B]AB[aa]C[B to play: Black captures]AW[bb];B[cc]C[W answers, White lives])');
+    const f = parseSgf('(;GM[1]PL[B]AB[aa]C[Black to play: is A or B right?]AW[bb];B[cc]C[B is right, White lives])');
     flipColors(f);
-    assert.equal(f.props.C[0], 'W to play: White captures');
-    assert.equal(f.children[0].props.C[0], 'B answers, Black lives');
+    assert.equal(f.props.C[0], 'White to play: is A or B right?');
+    assert.equal(f.children[0].props.C[0], 'B is right, Black lives');
   });
 
   it('flipColors swaps colors in the SGF, including words in comments', () => {
