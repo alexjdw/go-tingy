@@ -8,6 +8,8 @@ Facts these answers rest on (verified in the repo):
 
 - No network calls of any kind besides what the OS does for the app. The only `fetch` reads a local file the user
   picked. No analytics or ad SDKs. (`package.json` has none.)
+- The one exception is outside the stores: the APK built by `release.yml` for GitHub asks GitHub for the latest
+  release. It is enabled by `EXPO_PUBLIC_UPDATE_REPO`, which store builds must never set.
 - Android permissions in the generated manifest: `INTERNET` and `MODIFY_AUDIO_SETTINGS` only. Microphone,
   storage, overlay and vibration are blocked or disabled. (See `app.json` and `npm run check:store`.)
 - iOS: no usage-description strings (no microphone, camera, photos, location, tracking). No background modes.

@@ -2,6 +2,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/AppText';
 import { SyncIndicator } from '../components/SyncIndicator';
 import { Btn, theme } from '../components/theme';
+import { UpdateBanner } from '../components/UpdateBanner';
 import type { SyncApi } from '../useSync';
 
 interface Props {
@@ -49,6 +50,8 @@ export function Home({
         <SyncIndicator sync={sync} onPress={sync?.status === 'signin' ? () => void sync.connect() : onSettings} />
         <Btn label="Settings" kind="ghost" onPress={onSettings} />
       </View>
+
+      <UpdateBanner />
 
       <ModeCard
         title="Spaced repetition"

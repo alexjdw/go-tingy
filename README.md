@@ -134,6 +134,26 @@ npm run release -- v1.0.0 \
 The release is created for the tag if it does not exist, and an asset with the same name is replaced. A value can
 also be a local file path.
 
+### Signing the APK
+
+The APK that GitHub builds is signed with your own key, and looks for newer releases on this repository (Home shows
+"Update available"). Android only installs an update signed with the same key, so **keep a backup of the keystore and
+its password**: without them, installed copies can never be updated again. Make the key once (Git Bash):
+
+```bash
+keytool -genkeypair -v -keystore release.keystore -alias goflashcards -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 release.keystore > release.keystore.base64
+```
+
+Then add these repository secrets (Settings > Secrets and variables > Actions): `ANDROID_KEYSTORE_BASE64` (the
+contents of the .base64 file), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`goflashcards`) and
+`ANDROID_KEY_PASSWORD` (the same as the keystore password, unless you chose another). Keep both files out of the repo.
+
+To release: raise `version` in `app.json` and `package.json`, then push a tag with the same number (`v1.2.0`). A tag
+build fails without the secrets, or if the tag and version differ. A copy installed from an earlier, debug-signed APK
+must be uninstalled once first, which deletes its data: back up or export before doing that. EAS and store builds do
+not check for updates.
+
 ## Desktop (Windows and Mac)
 
 `desktop/` is a small Electron shell around the web build of the app. It serves the build from a private `app://`
