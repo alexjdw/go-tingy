@@ -29,6 +29,13 @@ sign-in and no server.
 When you import puzzles, you pick files from your device (or paste text). The app reads only the files you select,
 only on your device, and only to add the puzzles in them to your library.
 
+## Update checks (Android APK from GitHub only)
+
+If you installed the Android app from its GitHub releases page (not from a store), the app asks GitHub at most once a
+day whether a newer version has been released. The request contains none of your puzzles, progress or settings; like
+any web request, it shows GitHub your IP address. GitHub's own privacy statement applies to it. Versions installed from
+the App Store or Google Play do not do this.
+
 ## What the app does not do
 
 - It does not collect analytics or usage statistics.
