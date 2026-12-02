@@ -80,5 +80,11 @@ module.exports = defineConfig([
     },
   },
 
+  {
+    // TypeScript already reports a missing member of a namespace import, and this rule is the slowest one.
+    files: ['**/*.ts', '**/*.tsx'],
+    rules: { 'import/namespace': 'off' },
+  },
+
   prettier,
 ]);

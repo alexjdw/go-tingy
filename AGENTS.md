@@ -22,7 +22,8 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run `npm run check` (typecheck + lint + format check + tests) before declaring any task done.
+Run `npm run check` (typecheck + lint + format check + tests) before declaring any task done. It runs the four at once
+with caches (`scripts/check.mjs`); `npm run check:full` ignores the caches: use it before a release.
 
 ## Navigation
 
