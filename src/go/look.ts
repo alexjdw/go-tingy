@@ -114,8 +114,8 @@ export interface StoneLook {
   /** which set of shell lines, and how far it (and the slate flecks) is turned, in degrees */
   shell: number;
   turn: number;
-  /** the faint sheen on a black stone: its angle, and its radii as parts of the stone's radius */
-  sheen: { angle: number; rx: number; ry: number };
+  /** which of the shared slate shadings (`SLATES`) a black stone has: its faint sheen differs a little */
+  slate: number;
 }
 
 /** How the stone on a point differs from the others. The same puzzle and point always give the same stone. */
@@ -128,9 +128,20 @@ export function stoneLook(seed: string, x: number, y: number): StoneLook {
     scale: 1 + around(MAX_RESIZE),
     shell: Math.floor(r() * SHELLS.length),
     turn: Math.round(r() * 360),
-    sheen: { angle: -37 + around(11), rx: 0.64 + around(0.07), ry: 0.45 + around(0.04) },
+    slate: Math.floor(r() * SLATES.length),
   };
 }
+
+/**
+ * The shadings of black stones: where the soft light patch is (always toward the upper left) and how pale it is. A few
+ * shared ones, so that a stone is one shape.
+ */
+export const SLATES = [
+  { x: 0.38, y: 0.33, r: 0.75, light: '#47494e' },
+  { x: 0.42, y: 0.34, r: 0.71, light: '#424448' },
+  { x: 0.35, y: 0.37, r: 0.78, light: '#4a4c51' },
+  { x: 0.4, y: 0.3, r: 0.73, light: '#45474c' },
+];
 
 const SHELLS = [
   { at: [-0.55, -0.18, 0.2, 0.58], bend: 0.24 },
@@ -140,13 +151,26 @@ const SHELLS = [
 
 const n = (v: number) => Math.round(v * 100) / 100;
 
-/** The growth lines of a white shell stone of radius `r`, centered on 0,0. They stay inside the stone. */
-export function shellPath(variant: number, r: number): string {
+/** A whole circle as path data, so that many can be one shape. */
+export const circlePath = (cx: number, cy: number, r: number) =>
+  `M${n(cx - r)} ${n(cy)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0`;
+
+/** Maps a spot relative to a stone's middle to the board, turned by `turn` degrees. */
+const placer = (cx: number, cy: number, turn: number) => {
+  const a = (turn * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  return (x: number, y: number) => `${n(cx + x * cos - y * sin)} ${n(cy + x * sin + y * cos)}`;
+};
+
+/** The growth lines of a white shell stone of radius `r` at `cx`,`cy`, turned. They stay inside the stone. */
+export function shellPath(variant: number, r: number, cx = 0, cy = 0, turn = 0): string {
   const s = SHELLS[variant % SHELLS.length];
+  const at = placer(cx, cy, turn);
   return s.at
     .map((h) => {
       const w = Math.sqrt(1 - h * h) * 0.95;
-      return `M${n(-w * r)} ${n(h * r)}Q0 ${n((h + s.bend) * r)} ${n(w * r)} ${n(h * r)}`;
+      return `M${at(-w * r, h * r)}Q${at(0, (h + s.bend) * r)} ${at(w * r, h * r)}`;
     })
     .join('');
 }
@@ -160,15 +184,31 @@ const FLECKS = [
   [-0.59, -0.15, 0.016],
 ];
 
-/** The pale flecks in a black slate stone of radius `r`, centered on 0,0. */
-export const fleckPath = (r: number) =>
-  FLECKS.map(
-    ([x, y, s]) =>
-      `M${n((x - s) * r)} ${n(y * r)}a${n(s * r)} ${n(s * r)} 0 1 0 ${n(2 * s * r)} 0a${n(s * r)} ${n(s * r)} 0 1 0 ${n(-2 * s * r)} 0`,
+/** The pale flecks in a black slate stone of radius `r` at `cx`,`cy`, turned. */
+export function fleckPath(r: number, cx = 0, cy = 0, turn = 0): string {
+  const a = (turn * Math.PI) / 180;
+  return FLECKS.map(([x, y, s]) =>
+    circlePath(cx + (x * Math.cos(a) - y * Math.sin(a)) * r, cy + (x * Math.sin(a) + y * Math.cos(a)) * r, s * r),
   ).join('');
+}
 
-/** The wood grain of a surface on a board of this size: one path per layer, running top to bottom. */
-export function grainPaths(id: SurfaceId, width: number, height: number): (GrainLayer & { d: string })[] {
+export type Grain = GrainLayer & { d: string };
+
+const grains = new Map<string, Grain[]>();
+
+/** The wood grain of a surface on a board of this size: one path per layer. Boards of one size share it. */
+export function grainPaths(id: SurfaceId, width: number, height: number): Grain[] {
+  const key = `${id}:${width}x${height}`;
+  let found = grains.get(key);
+  if (!found) {
+    if (grains.size >= 40) grains.clear(); // a window being resized must not pile them up
+    found = drawGrain(id, width, height);
+    grains.set(key, found);
+  }
+  return found;
+}
+
+function drawGrain(id: SurfaceId, width: number, height: number): Grain[] {
   // a board is never drawn with grain finer than half size, so a small board stays calm
   const k = Math.max(0.5, width / 640);
   return SURFACES[id].layers.map((layer, i) => {

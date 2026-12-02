@@ -1,9 +1,10 @@
-import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import Svg, { Circle, G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import Svg, { Circle, G, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import type { Board as GoBoard } from '../../go/board';
-import { SURFACES, hashText, stoneLook } from '../../go/look';
+import { SURFACES, circlePath, hashText, stoneLook } from '../../go/look';
+import { BoardDefs } from './BoardDefs';
 import { LookContext } from './look';
-import { StoneDefs, TexturedStone, Wood } from './Textures';
+import { type PlacedStone, TexturedStones, Wood } from './Textures';
 import type { Markup } from '../../study/engine';
 import { type Viewport, gridGeometry } from '../../go/viewport';
 import { FONT_HEAVY } from '../fonts';
@@ -87,7 +88,6 @@ export function BoardView({
   const surface = SURFACES[look.surface];
   // paper mode is a flat diagram whatever the player chose
   const textured = !paper && look.stones === 'shell';
-  const uid = `go${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const seedKey = useMemo(() => String(hashText(seed)), [seed]);
   const C = paper ? PAPER : { ...WOOD, board: surface.patch, line: surface.line, mark: surface.mark };
   // 0..1 progress of the newest stone's placement animation (1 = idle).
@@ -134,92 +134,73 @@ export function BoardView({
   const points: Point[] = [];
   for (let y = view.y0; y <= view.y1; y++) for (let x = view.x0; x <= view.x1; x++) points.push({ x, y });
 
-  const lookAt = (p: Point) => stoneLook(seedKey, p.x, p.y);
   const stones = points.filter((p) => board.get(p));
   const isFresh = (p: Point) => !!last && last.x === p.x && last.y === p.y;
   // where a textured stone sits: a touch off its point, a touch bigger or smaller
-  const placed = textured
-    ? stones.map((p) => {
-        const l = lookAt(p);
-        const grow = isFresh(p) ? 0.82 + 0.18 * ease : 1;
-        return { p, look: l, cx: px(p.x) + l.dx * cell, cy: py(p.y) + l.dy * cell, r: stoneR * l.scale * grow };
-      })
-    : [];
+  const placed: PlacedStone[] = [];
+  // the stone still being put down is drawn by itself, fading and growing in; all others share their shapes
+  let landing: PlacedStone | null = null;
+  if (textured) {
+    for (const p of stones) {
+      const l = stoneLook(seedKey, p.x, p.y);
+      const moving = isFresh(p) && ease < 1;
+      const stone = {
+        key: `${p.x},${p.y}`,
+        black: board.get(p) === 'B',
+        cx: px(p.x) + l.dx * cell,
+        cy: py(p.y) + l.dy * cell,
+        r: stoneR * l.scale * (moving ? 0.82 + 0.18 * ease : 1),
+        look: l,
+      };
+      if (moving) landing = stone;
+      else placed.push(stone);
+    }
+  }
+  const lines = [...vertical, ...horizontal];
+  const linePath = (heavy: boolean) =>
+    lines
+      .filter((l) => !!l.heavy === heavy)
+      .map((l) => `M${l.x1} ${l.y1}L${l.x2} ${l.y2}`)
+      .join('');
+  const thin = linePath(false);
+  const heavy = linePath(true);
+  const shadow = surface.shadow || 0.27;
 
   return (
     <Svg width={width} height={height}>
       {paper ? (
         <Rect x={0} y={0} width={width} height={height} fill={C.board} rx={6} />
       ) : (
-        <Wood uid={uid} surface={look.surface} width={width} height={height} />
+        <>
+          <BoardDefs surface={look.surface} textured={textured} />
+          <Wood surface={look.surface} width={width} height={height} />
+        </>
       )}
-      {textured ? <StoneDefs uid={uid} /> : null}
-      {vertical.map((l, i) => (
-        <Line
-          key={`v${i}`}
-          x1={l.x1}
-          x2={l.x2}
-          y1={l.y1}
-          y2={l.y2}
-          stroke={C.line}
-          strokeWidth={l.heavy ? BORDER : 1}
-        />
-      ))}
-      {horizontal.map((l, i) => (
-        <Line
-          key={`h${i}`}
-          x1={l.x1}
-          x2={l.x2}
-          y1={l.y1}
-          y2={l.y2}
-          stroke={C.line}
-          strokeWidth={l.heavy ? BORDER : 1}
-        />
-      ))}
-      {stars.map((p) => (
-        <Circle key={`s${p.x},${p.y}`} cx={px(p.x)} cy={py(p.y)} r={cell * 0.1} fill={C.line} />
-      ))}
+      {thin ? <Path d={thin} stroke={C.line} strokeWidth={1} fill="none" /> : null}
+      {heavy ? <Path d={heavy} stroke={C.line} strokeWidth={BORDER} fill="none" /> : null}
+      {stars.length ? (
+        <Path d={stars.map((p) => circlePath(px(p.x), py(p.y), cell * 0.1)).join('')} fill={C.line} />
+      ) : null}
 
-      {/* all shadows first, so none falls on a neighbouring stone */}
-      {placed.map((s) => (
-        <Circle
-          key={`sh${s.p.x},${s.p.y}`}
-          cx={s.cx + cell * 0.04}
-          cy={s.cy + cell * 0.07}
-          r={s.r}
-          fill="#241605"
-          fillOpacity={surface.shadow || 0.27}
-          opacity={isFresh(s.p) ? ease : 1}
-        />
-      ))}
-      {placed.map((s) => (
-        <G key={`st${s.p.x},${s.p.y}`} opacity={isFresh(s.p) ? ease : 1}>
-          <TexturedStone
-            uid={uid}
-            black={board.get(s.p) === 'B'}
-            cx={s.cx}
-            cy={s.cy}
-            r={s.r}
-            look={s.look}
-            detail={!small}
-          />
-        </G>
-      ))}
+      <TexturedStones stones={placed} cell={cell} shadow={shadow} detail={!small} />
+      {landing ? (
+        <TexturedStones stones={[landing]} cell={cell} shadow={shadow} detail={!small} opacity={ease} />
+      ) : null}
 
       {(textured ? [] : stones).map((p) => {
         const c = board.get(p);
         const fresh = isFresh(p);
         return (
-          <G key={`st${p.x},${p.y}`} opacity={fresh ? ease : 1}>
-            <Circle
-              cx={px(p.x)}
-              cy={py(p.y)}
-              r={fresh ? stoneR * (0.82 + 0.18 * ease) : stoneR}
-              fill={c === 'B' ? C.black : C.white}
-              stroke={c === 'B' ? C.blackEdge : C.whiteEdge}
-              strokeWidth={1}
-            />
-          </G>
+          <Circle
+            key={`st${p.x},${p.y}`}
+            cx={px(p.x)}
+            cy={py(p.y)}
+            r={fresh ? stoneR * (0.82 + 0.18 * ease) : stoneR}
+            fill={c === 'B' ? C.black : C.white}
+            stroke={c === 'B' ? C.blackEdge : C.whiteEdge}
+            strokeWidth={1}
+            opacity={fresh ? ease : 1}
+          />
         );
       })}
 

@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   MAX_NUDGE,
   MAX_RESIZE,
+  SLATES,
   SURFACES,
   type SurfaceId,
+  circlePath,
   grainPaths,
   shellPath,
   stoneLook,
@@ -41,17 +43,45 @@ describe('how each stone differs', () => {
     assert.ok(2 * 0.47 * (1 + MAX_RESIZE) + 2 * MAX_NUDGE <= 1);
   });
 
-  it('keeps the shell lines inside the stone', () => {
-    for (let v = 0; v < 3; v++) {
-      for (const part of shellPath(v, 100).split('M').slice(1)) {
+  /** Points along the curves of a shell path. */
+  const along = (d: string) =>
+    d
+      .split('M')
+      .slice(1)
+      .flatMap((part) => {
         const [x0, y0, cx, cy, x1, y1] = part.split(/[Q ]/).map(Number);
-        for (let t = 0; t <= 1; t += 0.05) {
-          const x = (1 - t) ** 2 * x0 + 2 * t * (1 - t) * cx + t * t * x1;
-          const y = (1 - t) ** 2 * y0 + 2 * t * (1 - t) * cy + t * t * y1;
-          assert.ok(Math.hypot(x, y) < 100, `shell ${v} leaves the stone at ${x},${y}`);
+        return Array.from({ length: 21 }, (_, i) => {
+          const t = i / 20;
+          return [
+            (1 - t) ** 2 * x0 + 2 * t * (1 - t) * cx + t * t * x1,
+            (1 - t) ** 2 * y0 + 2 * t * (1 - t) * cy + t * t * y1,
+          ];
+        });
+      });
+
+  it('keeps the shell lines inside the stone, wherever it is and however it is turned', () => {
+    for (let v = 0; v < 3; v++) {
+      for (const turn of [0, 37, 90, 211]) {
+        for (const [x, y] of along(shellPath(v, 100, 500, 300, turn))) {
+          assert.ok(Math.hypot(x - 500, y - 300) < 100, `shell ${v} turned ${turn} leaves the stone at ${x},${y}`);
         }
       }
     }
+  });
+
+  it('turns the shell lines about the middle of the stone', () => {
+    const still = along(shellPath(0, 100));
+    const quarter = along(shellPath(0, 100, 0, 0, 90));
+    quarter.forEach(([x, y], i) => assert.ok(Math.hypot(x + still[i][1], y - still[i][0]) < 0.05));
+  });
+
+  it('uses every shared slate shading, all lit from the upper left', () => {
+    assert.equal(new Set(everyPoint.map(([x, y]) => stoneLook('p', x, y).slate)).size, SLATES.length);
+    for (const s of SLATES) assert.ok(s.x < 0.5 && s.y < 0.5);
+  });
+
+  it('draws a whole circle as a path', () => {
+    assert.equal(circlePath(10, 20, 5), 'M5 20a5 5 0 1 0 10 0a5 5 0 1 0 -10 0');
   });
 });
 
