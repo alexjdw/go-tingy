@@ -46,6 +46,7 @@ import type { Mode } from './study/engine';
 import type { Snapshot } from './sync/snapshot';
 import { applyTheme, theme, themed } from './ui/components/theme';
 import { LookContext } from './ui/components/look';
+import { SharedDefs } from './ui/components/BoardDefs';
 import { type ThemeId, themeFor } from './ui/palettes';
 import { surfaceFor } from './go/look';
 import { DiamondPrompt } from './ui/components/DiamondPrompt';
@@ -427,6 +428,7 @@ export default function App() {
     <LookContext.Provider value={look}>
       <SafeAreaView style={styles.root}>
         <StatusBar style={colors.light ? 'dark' : 'light'} />
+        <SharedDefs />
         <Fragment key={shownTheme}>
           {screen.name === 'home' && (
             <Home

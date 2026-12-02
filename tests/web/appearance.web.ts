@@ -46,26 +46,31 @@ describe('appearance settings in the browser', { skip: skipWithoutChrome }, () =
     await app?.close();
   });
 
-  it('starts dark, with wooden boards and textured stones, each gradient with its own id', async () => {
+  it('starts dark, with wooden boards and textured stones, all sharing one set of gradients', async () => {
     await click(page, 'Browse');
     await sleep(500);
     const d = await drawn(page);
     assert.equal(d.background, 'rgb(20, 22, 26)');
     assert.ok(d.woods.length >= 3, 'the tiles have wood');
-    assert.ok(d.stoneGradients >= 3, 'and shaded stones');
-    assert.equal(d.unique, d.ids, 'no two boards share a gradient id');
+    assert.equal(d.stoneGradients, 5, 'one white and four black shadings, however many boards');
+    assert.equal(d.ids, 6, 'and one wood');
+    assert.equal(d.unique, d.ids);
+    const missing = (await page.evaluate(`[...document.querySelectorAll('[fill^="url("]')]
+      .filter((e) => !document.getElementById(e.getAttribute('fill').slice(5, -1))).length`)) as number;
+    assert.equal(missing, 0, 'every shading a board asks for exists');
     await shot(page, 'dojo-browse');
     await click(page, '‹ Back');
   });
 
-  it('turns the shell lines differently on each white stone', async () => {
+  it('draws the lines of all white stones, and all shadows, as one shape each', async () => {
     await click(page, 'Settings');
     await expectText(page, 'Board');
-    const turned =
-      (await page.evaluate(`[...document.querySelectorAll('[aria-label="Board preview"] path[stroke="#a89c7e"]')]
-      .map((p) => { const m = p.getScreenCTM(); return Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI); })`)) as number[];
-    assert.equal(turned.length, 3);
-    assert.equal(new Set(turned).size, 3, `three different angles: ${turned.join(', ')}`);
+    const count = (selector: string) =>
+      page.evaluate(`document.querySelectorAll('[aria-label="Board preview"] ${selector}').length`) as Promise<number>;
+    assert.equal(await count('circle[fill*="#go-"]'), 6, 'a circle for each stone');
+    assert.equal(await count('path[stroke="#a89c7e"]'), 1);
+    assert.equal(await count('path[fill="#241605"]'), 1);
+    assert.equal(await count('line'), 0, 'the grid is a path too');
     await click(page, '‹ Back');
   });
 

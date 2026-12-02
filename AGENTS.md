@@ -133,8 +133,9 @@ Settings has **Theme** (`src/ui/palettes.ts`), **Board** (a surface from `src/go
 waits while the player is somewhere that would lose work (Study, a run, a session, the Editor, New from game, Import).
 Boards read the choice from `LookContext`. Textured stones are matte on purpose (a glossy highlight distracts); the light
 stays at the upper left while grain, flecks and a tiny offset differ per stone, fixed by the `seed` prop (the puzzle) and
-the point. Tiles pass `small` (no grain on stones); paper mode stays a flat diagram. Gradient ids are page-wide on the web,
-so each board prefixes its own. Tests: `tests/go/look.test.ts`, `tests/web/appearance.web.ts`.
+the point. Tiles pass `small` (no grain on stones); paper mode stays a flat diagram. Keep boards cheap: shapes of one kind are one
+path (grid, stars, shadows, shell lines, flecks) and only a stone is a shape of its own; on the web all boards use one
+set of gradients (`BoardDefs.web.tsx`), on a phone each declares them. Tests: `tests/go/look.test.ts`, `tests/web/appearance.web.ts`.
 
 ## Exporting a puzzle
 
