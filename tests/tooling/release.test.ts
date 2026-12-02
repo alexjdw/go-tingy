@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { checkTag, versionCode } from '../../scripts/android-version';
 import { parseAsset, parseRepo } from '../../scripts/release';
 
 describe('release script helpers', () => {
@@ -15,5 +16,20 @@ describe('release script helpers', () => {
     assert.equal(parseAsset('noequals'), null);
     assert.equal(parseAsset('dir/a.apk=x'), null);
     assert.equal(parseAsset('a.apk='), null);
+  });
+});
+
+describe('APK version', () => {
+  it('has a versionCode that grows with the version', () => {
+    assert.equal(versionCode('1.2.3'), 10203);
+    assert.ok(versionCode('1.10.0') > versionCode('1.9.99'));
+    assert.ok(versionCode('2.0.0') > versionCode('1.99.99'));
+    assert.throws(() => versionCode('1.100.0'));
+    assert.throws(() => versionCode('1.2'));
+  });
+
+  it('refuses a tag that is not the app version', () => {
+    checkTag('v1.2.0', '1.2.0');
+    assert.throws(() => checkTag('v1.2.0', '1.1.0'));
   });
 });

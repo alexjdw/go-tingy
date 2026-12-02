@@ -22,7 +22,8 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run `npm run check` (typecheck + lint + format check + tests) before declaring any task done.
+Run `npm run check` (typecheck + lint + format check + tests) before declaring any task done. It runs the four at once
+with caches (`scripts/check.mjs`); `npm run check:full` ignores the caches: use it before a release.
 
 ## Navigation
 
@@ -56,6 +57,7 @@ src/study/treeLayout.ts    the game tree on a grid (rows = lines of play) for th
 src/study/timed.ts         TimedRun: all lines in random order, clock, score                    (pure TS)
 src/study/session.ts      SessionQueue: a spaced-repetition session, missed puzzles retried once (pure TS)
 src/sync/                 cloud sync: snapshot + merge of two devices' data, the sync step, a Google Drive provider  (pure TS)
+src/update/check.ts       is there a newer APK on GitHub Releases (sideloaded Android only)        (pure TS)
 src/nav/stack.ts          the navigation stack                                                   (pure TS)
 src/nav/history.ts        browser Back/Forward <-> stack depth (web history entries)             (pure TS)
 src/progress/skill.ts     attempt history -> skill level, bar colors, spaced-repetition due dates            (pure TS)
@@ -225,6 +227,13 @@ The merge (`src/sync/snapshot.ts`) is pure (a device that never synced keeps the
 each, the more practiced learning record wins, and the newer device wins for settings, joseki and which puzzles are in a
 learning list. A damaged cloud file is never overwritten unless the player asks. Tests: `tests/sync/sync.test.ts`,
 `tests/web/sync.web.ts` (two devices, fake Drive).
+
+## APK updates
+
+The APK built by `release.yml` and signed with our key sets `EXPO_PUBLIC_UPDATE_REPO`; `UpdateBanner` (Home, Android only)
+then asks for GitHub's latest release at most once a day and links to a newer `.apk` (`src/update/check.ts`, pure TS).
+Store and EAS builds must never set it. `scripts/android-version.ts` sets the versionCode in CI and requires tag =
+`v<version>`. See "Signing the APK" in the README. Tests: `tests/update/check.test.ts`, `tests/tooling/release.test.ts`.
 
 ## Desktop
 
