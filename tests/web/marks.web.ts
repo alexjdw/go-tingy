@@ -105,8 +105,11 @@ describe('marks and labels in the editor', { skip: skipWithoutChrome }, () => {
     await tap(page, 1, 5);
     await typeLabel(page, 'ko');
     await tap(page, 2, 5);
+    await typeLabel(page, 'no ko'); // typed key by key: the space must survive
+    await tap(page, 3, 5);
     const texts = (await drawn(page)).texts;
     assert.ok(texts.includes('😀') && texts.includes('ko'), `texts: ${texts.join(',')}`);
+    assert.ok(texts.includes('no ko'), `a label with a space: ${texts.join(',')}`);
   });
 
   it('keeps them when the puzzle is saved', async () => {

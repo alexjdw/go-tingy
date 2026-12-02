@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   type GestureResponderEvent,
   type LayoutChangeEvent,
@@ -27,6 +27,7 @@ import { coordName } from '../../sgf/parser';
 import { fullViewport } from '../../go/viewport';
 import { BoardView } from '../components/Board';
 import { Btn, theme } from '../components/theme';
+import { useArrowKeys } from '../keys';
 
 type Step = 'game' | 'moves' | 'area';
 const TITLES: Record<Step, string> = { game: 'Choose a game', moves: 'Choose the moves', area: 'Choose the area' };
@@ -113,6 +114,11 @@ export function FromGame({ onCancel, onSave }: Props) {
     setShowEnd(true);
     setStep('area');
   };
+
+  const back = useCallback(() => setCursor((c) => clamp(c - 1, 1, total)), [total]);
+  const forward = useCallback(() => setCursor((c) => clamp(c + 1, 1, total)), [total]);
+  const keys = useMemo(() => ({ onLeft: back, onRight: forward }), [back, forward]);
+  useArrowKeys(step === 'moves' && game ? keys : null);
 
   const stepIdx = STEPS.indexOf(step);
   const move = game && cursor >= 1 ? game.moves[cursor - 1] : null;
@@ -205,18 +211,8 @@ export function FromGame({ onCancel, onSave }: Props) {
               accessibilityLabel="Back 10 moves"
               onPress={() => setCursor(clamp(cursor - 10, 1, total))}
             />
-            <Btn
-              label="‹"
-              kind="ghost"
-              accessibilityLabel="Back one move"
-              onPress={() => setCursor(clamp(cursor - 1, 1, total))}
-            />
-            <Btn
-              label="›"
-              kind="ghost"
-              accessibilityLabel="Forward one move"
-              onPress={() => setCursor(clamp(cursor + 1, 1, total))}
-            />
+            <Btn label="‹" kind="ghost" accessibilityLabel="Back one move" onPress={back} />
+            <Btn label="›" kind="ghost" accessibilityLabel="Forward one move" onPress={forward} />
             <Btn
               label="››"
               kind="ghost"

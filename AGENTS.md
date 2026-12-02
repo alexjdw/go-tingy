@@ -147,7 +147,7 @@ Browse records nothing. A joseki counts the worse of its two sides. Tests: `test
 In explore mode `StudyEngine` walks the tree: `back()` (the parent; after leaving the book, the previous position),
 `forward()` (`preferredChild` in `src/study/lines.ts`: a branch leading to a correct move, else one not leading only to
 failure, else the first) and `jumpTo(node)`. The left/right arrow keys (`useArrowKeys`, web only) and the tree picture
-(`TreeView`, tap a move) use them; the Editor's move tree has the same picture and keys. `TreeView` redraws only when
+(`TreeView`, tap a move) use them; the Editor's move tree has the same picture and keys, and New from game's "Choose the moves" step steps one move with them. `TreeView` redraws only when
 its `layout` changes, so callers memoize the layout (`treeSignature` tells an in-place edited tree apart) and pass a
 stable `onSelect`. Tests: `tests/study/explore-walk.test.ts`, `tests/web/tree.web.ts`.
 

@@ -45,6 +45,14 @@ describe('new from game in the browser', { skip: skipWithoutChrome }, () => {
     await clickAria(page, 'Forward one move');
     await expectText(page, 'Move 3 of 5');
     await expectText(page, 'Black');
+    // the arrow keys step too
+    await page.keyboard.press('ArrowRight');
+    await expectText(page, 'Move 4 of 5');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expectText(page, 'Move 2 of 5');
+    await page.keyboard.press('ArrowRight');
+    await expectText(page, 'Move 3 of 5');
     await click(page, 'Last move here');
     await expectText(page, 'moves 1–3');
   });

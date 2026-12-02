@@ -580,7 +580,7 @@ export function Editor({ initial, onCancel, onSave }: Props) {
             <View style={styles.row}>
               <TextInput
                 value={labelText}
-                onChangeText={(v) => setLabelText(cleanLabel(v))}
+                onChangeText={setLabelText} // cleaned when placed (toggleLabel), so a space can be typed
                 placeholder={`Label text or emoji (up to ${MAX_LABEL} characters)`}
                 placeholderTextColor={theme.muted}
                 accessibilityLabel="Label text"
