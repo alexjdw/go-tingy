@@ -1,7 +1,7 @@
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { Text } from './AppText';
 import type { Category } from '../../progress/learning';
-import { Btn, theme } from './theme';
+import { Btn, theme, themed } from './theme';
 
 /** What the greyed-out Edit button says on hover. */
 export const BUILT_IN_HINT = 'This puzzle is built in and cannot be edited.';
@@ -86,7 +86,7 @@ export function PlusMenu({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -97,5 +97,5 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: theme.card, borderRadius: 14, padding: 18, gap: 10, width: '100%', maxWidth: 420 },
   title: { color: theme.text, fontSize: 18, fontWeight: '700' },
   sub: { color: theme.muted, fontSize: 13 },
-  more: { gap: 10, marginTop: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#2c3038' },
-});
+  more: { gap: 10, marginTop: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.line },
+}));

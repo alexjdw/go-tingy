@@ -3,7 +3,6 @@ import {
   type GestureResponderEvent,
   type LayoutChangeEvent,
   ScrollView,
-  StyleSheet,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -26,7 +25,7 @@ import { readPickedFile } from '../../sgf/importer';
 import { coordName } from '../../sgf/parser';
 import { fullViewport } from '../../go/viewport';
 import { BoardView } from '../components/Board';
-import { Btn, theme } from '../components/theme';
+import { Btn, theme, themed } from '../components/theme';
 import { useArrowKeys } from '../keys';
 
 type Step = 'game' | 'moves' | 'area';
@@ -347,7 +346,7 @@ function Scrubber({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   wrap: { padding: 12, alignItems: 'center', gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', width: '100%', maxWidth: 560 },
   title: { color: theme.text, fontSize: 18, fontWeight: '700' },
@@ -357,10 +356,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' },
   hint: { color: theme.muted, fontSize: 14 },
   big: { color: theme.text, fontSize: 16, fontWeight: '700' },
-  warn: { color: '#e5a03d', fontSize: 14 },
+  warn: { color: theme.warn, fontSize: 14 },
   sideName: { width: 64 },
   input: { backgroundColor: theme.card, color: theme.text, borderRadius: 8, padding: 12, fontSize: 15 },
   track: { height: 36, borderRadius: 18, backgroundColor: theme.card, justifyContent: 'center', overflow: 'hidden' },
   range: { position: 'absolute', top: 10, height: 16, borderRadius: 8, backgroundColor: theme.accent, opacity: 0.45 },
   thumb: { position: 'absolute', top: 6, width: 14, height: 24, borderRadius: 7, backgroundColor: theme.text },
-});
+}));

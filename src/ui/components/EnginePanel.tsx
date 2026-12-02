@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from './AppText';
 import type { KataGoStatus } from '../../analysis/bridge';
 import { type Color, type Dims, coordName } from '../../sgf/parser';
 import type { EngineState } from '../engine';
 import { KataGoSetup } from './KataGoSetup';
-import { Btn, theme } from './theme';
+import { Btn, theme, themed } from './theme';
 
 interface Props {
   /** is there an engine in this app at all (the desktop app)? */
@@ -75,11 +75,11 @@ export function EnginePanel({ available, status, state, toMove, dims, onAsk, onR
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   box: { gap: 6 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' },
   hint: { color: theme.muted, fontSize: 14 },
   error: { color: '#e5484d', fontSize: 14 },
   line: { color: theme.text, fontSize: 14 },
   rank: { color: theme.accent, fontWeight: '700' },
-});
+}));

@@ -16,6 +16,7 @@ import {
   skipWithoutChrome,
   sleep,
   startApp,
+  countStones,
 } from '../lib/web';
 
 // the first line is wrong; the second leads to a move marked correct, and has a variation
@@ -43,11 +44,6 @@ window.katago = {
   },
 };
 `;
-
-const stones = (page: Page) =>
-  page.evaluate(
-    `({ black: document.querySelectorAll('circle[fill="#111"]').length, white: document.querySelectorAll('circle[fill="#f6f6f2"]').length })`,
-  ) as Promise<{ black: number; white: number }>;
 
 /** Tap a point of a full 9x9 board (the editor shows the whole board). */
 const tapEditor = async (page: Page, x: number, y: number) => {
@@ -101,7 +97,7 @@ describe('splitting a puzzle off in the desktop app', { skip: skipWithoutChrome 
     await click(page, 'Split off here');
     await expectText(page, 'Edit puzzle');
     assert.equal(await page.evaluate(`document.querySelector('input[placeholder="Title"]').value`), 'Branches (split)');
-    assert.deepEqual(await stones(page), { black: 1, white: 1 }, 'the position after B cc and W dd');
+    assert.deepEqual(await countStones(page), { black: 1, white: 1 }, 'the position after B cc and W dd');
   });
 
   it('KataGo answers a new move with its best reply, and the board follows', async () => {

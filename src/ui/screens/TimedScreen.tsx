@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import { initialViewport } from '../../go/viewport';
@@ -17,7 +17,7 @@ import { SkillBar } from '../components/SkillBar';
 import { allPoints, type Point } from '../../sgf/parser';
 import { TimedRun } from '../../study/timed';
 import { BoardView } from '../components/Board';
-import { Btn, TIMED_COLORS, theme } from '../components/theme';
+import { Btn, TIMED_COLORS, theme, themed } from '../components/theme';
 import { playStone } from '../sound';
 import { useZoom, zoomedTap } from '../zoom';
 
@@ -183,6 +183,7 @@ export function TimedScreen({ problem, best, joseki, bar, auto, onExit, onFirstM
             ]}
           >
             <BoardView
+              seed={problem.sgf}
               board={s.board}
               view={zoom.view}
               width={boardW}
@@ -255,7 +256,7 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   wrap: { padding: 12, alignItems: 'center', gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', width: '100%', maxWidth: 560 },
   title: { color: theme.text, fontSize: 18, fontWeight: '700' },
@@ -274,4 +275,4 @@ const styles = StyleSheet.create({
   statLabel: { color: theme.muted, fontSize: 12 },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16 },
   badgeText: { color: '#111', fontWeight: '700' },
-});
+}));

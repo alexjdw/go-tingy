@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { StoneStyle, SurfaceId } from '../go/look';
+import type { ThemeId } from '../ui/palettes';
 
 export type Tri = 'on' | 'off' | 'random';
 
@@ -13,6 +15,11 @@ export interface Settings {
   backlogCount: number;
   /** Backlog: how many days those puzzles stay a priority. */
   backlogDays: number;
+  /** The app's colors (see src/ui/palettes.ts). */
+  theme: ThemeId;
+  /** The board's surface; "theme" takes the one that goes with the theme. */
+  board: SurfaceId | 'theme';
+  stones: StoneStyle;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -21,6 +28,9 @@ export const DEFAULT_SETTINGS: Settings = {
   paper: 'off',
   backlogCount: 5,
   backlogDays: 7,
+  theme: 'dojo',
+  board: 'theme',
+  stones: 'shell',
 };
 
 const KEY = 'settings.v1';

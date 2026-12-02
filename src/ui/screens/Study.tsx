@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import { StudyEngine, chooseFlip, hasSecondSide, rollTri, type Mode } from '../../study/engine';
@@ -23,7 +23,7 @@ import { RunTutorial } from '../components/RunTutorial';
 import { SolvedStamp } from '../components/SolvedStamp';
 import { SkillBar } from '../components/SkillBar';
 import { TreeView } from '../components/TreeView';
-import { Btn, theme } from '../components/theme';
+import { Btn, theme, themed } from '../components/theme';
 import { useArrowKeys } from '../keys';
 import { playStone } from '../sound';
 import { useZoom, zoomedTap } from '../zoom';
@@ -452,6 +452,7 @@ export function Study({
           accessibilityLabel={paper && phase === 'play' ? 'Diagram: double tap to turn it over' : undefined}
         >
           <BoardView
+            seed={problem.sgf}
             board={answer ? answer.board : s.board}
             view={zoom.view}
             width={boardW}
@@ -561,7 +562,7 @@ export function Study({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   wrap: { padding: 12, alignItems: 'center', gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', width: '100%', maxWidth: 560 },
   title: { color: theme.text, fontSize: 18, fontWeight: '700' },
@@ -573,4 +574,4 @@ const styles = StyleSheet.create({
   comment: { color: theme.text, fontSize: 15, maxWidth: 560, textAlign: 'center' },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' },
   skill: { width: '100%', maxWidth: 560, paddingHorizontal: 12 },
-});
+}));

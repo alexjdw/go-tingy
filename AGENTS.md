@@ -123,6 +123,17 @@ contain colons). `BoardView` sets a label smaller the longer it is and puts a pa
 Only single capital letters are choices in a puzzle (`choicePoints`); numbers and text just show.
 Tests: `tests/sgf/markup.test.ts`, `tests/web/marks.web.ts`.
 
+## Themes, boards and stones
+
+Settings has **Theme** (`src/ui/palettes.ts`), **Board** (a surface from `src/go/look.ts`, or the theme's own) and
+**Stones** (shell and slate, or flat). Never read `theme.*` colors at module load: styles that use them are made with
+`themed(() => ({ ... }))` (`src/ui/components/theme.tsx`), not `StyleSheet.create`. A new theme remounts the screen, and
+waits while the player is somewhere that would lose work (Study, a run, a session, the Editor, New from game, Import).
+Boards read the choice from `LookContext`. Textured stones are matte on purpose (a glossy highlight distracts); the light
+stays at the upper left while grain, flecks and a tiny offset differ per stone, fixed by the `seed` prop (the puzzle) and
+the point. Tiles pass `small` (no grain on stones); paper mode stays a flat diagram. Gradient ids are page-wide on the web,
+so each board prefixes its own. Tests: `tests/go/look.test.ts`, `tests/web/appearance.web.ts`.
+
 ## Exporting a puzzle
 
 The + menu of a tile (Browse, Guided Learning) has **Export SGF**: on the web and in the desktop app the browser downloads

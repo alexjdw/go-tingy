@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Platform, SafeAreaView, StatusBar as RNStatusBar, StyleSheet } from 'react-native';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Platform, SafeAreaView, StatusBar as RNStatusBar } from 'react-native';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { SAMPLES, type Problem } from './data/samples';
@@ -44,7 +44,10 @@ import { loadDeleted, saveDeleted } from './storage/syncState';
 import { cachedLearnerDepth } from './study/lines';
 import type { Mode } from './study/engine';
 import type { Snapshot } from './sync/snapshot';
-import { theme } from './ui/components/theme';
+import { applyTheme, theme, themed } from './ui/components/theme';
+import { LookContext } from './ui/components/look';
+import { type ThemeId, themeFor } from './ui/palettes';
+import { surfaceFor } from './go/look';
 import { DiamondPrompt } from './ui/components/DiamondPrompt';
 import { BacklogPicker } from './ui/screens/BacklogPicker';
 import { useSync } from './ui/useSync';
@@ -395,6 +398,25 @@ export default function App() {
 
   const autoShown = autoInfo();
 
+  // A new theme remounts the screen so that everything is drawn in it. That would lose what is being typed or played,
+  // so a theme that arrives meanwhile (from another device) waits until the player is somewhere safe.
+  const [shownTheme, setShownTheme] = useState<ThemeId>(DEFAULT_SETTINGS.theme);
+  const safeToRepaint = ['home', 'settings', 'browse', 'learning'].includes(screen.name);
+  if (ready && safeToRepaint && settings.theme !== shownTheme) setShownTheme(settings.theme);
+  applyTheme(shownTheme);
+  const colors = themeFor(shownTheme);
+  const look = useMemo(
+    () => ({
+      surface: surfaceFor(settings.board, themeFor(shownTheme).surface),
+      stones: settings.stones === 'flat' ? ('flat' as const) : ('shell' as const),
+    }),
+    [settings.board, settings.stones, shownTheme],
+  );
+  // on the web the page around the app takes the theme's background too
+  useEffect(() => {
+    if (Platform.OS === 'web') document.body.style.backgroundColor = themeFor(shownTheme).colors.bg;
+  }, [shownTheme]);
+
   if (!ready || (!fontsLoaded && !fontError)) return <SafeAreaView style={styles.root} />;
 
   const day = localDay(new Date());
@@ -402,195 +424,199 @@ export default function App() {
   const spacedMembers = problems.filter((p) => inCategory(learning, 'spaced', p.id));
 
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar style="light" />
+    <LookContext.Provider value={look}>
+      <SafeAreaView style={styles.root}>
+        <StatusBar style={colors.light ? 'dark' : 'light'} />
+        <Fragment key={shownTheme}>
+          {screen.name === 'home' && (
+            <Home
+              dueCount={problems.filter((p) => isDueNow(learning, p.id, progress[p.id])).length}
+              spacedCount={spacedMembers.length}
+              learningCount={learningMembers.length}
+              learningReady={
+                learningMembers.filter((p) => learningAction(learning, p.id, cachedLearnerDepth(p.sgf), day).enabled)
+                  .length
+              }
+              puzzleCount={problems.length}
+              onLearning={() => go({ name: 'learning' })}
+              onSpaced={() => go({ name: 'session' })}
+              onBrowse={() => go({ name: 'browse' })}
+              onSettings={() => go({ name: 'settings' })}
+              sync={sync}
+            />
+          )}
 
-      {screen.name === 'home' && (
-        <Home
-          dueCount={problems.filter((p) => isDueNow(learning, p.id, progress[p.id])).length}
-          spacedCount={spacedMembers.length}
-          learningCount={learningMembers.length}
-          learningReady={
-            learningMembers.filter((p) => learningAction(learning, p.id, cachedLearnerDepth(p.sgf), day).enabled).length
-          }
-          puzzleCount={problems.length}
-          onLearning={() => go({ name: 'learning' })}
-          onSpaced={() => go({ name: 'session' })}
-          onBrowse={() => go({ name: 'browse' })}
-          onSettings={() => go({ name: 'settings' })}
-          sync={sync}
-        />
-      )}
+          {screen.name === 'browse' && (
+            <Browse
+              addTo={screen.addTo}
+              onToggleMany={(ids, category, on) => toggleCategoryMany(ids, category, on)}
+              problems={problems}
+              progress={progress}
+              learning={learning}
+              joseki={joseki}
+              onJosekiChange={setJosekiMode}
+              onBack={back}
+              onPlay={(problem) => go({ name: 'study', problem, mode: 'unguided' })}
+              onToggleCategory={toggleCategory}
+              onNew={() => go({ name: 'editor' })}
+              onImport={() => go({ name: 'import' })}
+              onFromGame={() => go({ name: 'fromGame' })}
+              onEdit={(problem) => go({ name: 'editor', problem })}
+              onDelete={(p) => void removeMany([p.id])}
+              onDeleteMany={(ids) => void removeMany(ids)}
+              onRenameCollection={(from, to) => void renameCollection(from, to)}
+            />
+          )}
 
-      {screen.name === 'browse' && (
-        <Browse
-          addTo={screen.addTo}
-          onToggleMany={(ids, category, on) => toggleCategoryMany(ids, category, on)}
-          problems={problems}
-          progress={progress}
-          learning={learning}
-          joseki={joseki}
-          onJosekiChange={setJosekiMode}
-          onBack={back}
-          onPlay={(problem) => go({ name: 'study', problem, mode: 'unguided' })}
-          onToggleCategory={toggleCategory}
-          onNew={() => go({ name: 'editor' })}
-          onImport={() => go({ name: 'import' })}
-          onFromGame={() => go({ name: 'fromGame' })}
-          onEdit={(problem) => go({ name: 'editor', problem })}
-          onDelete={(p) => void removeMany([p.id])}
-          onDeleteMany={(ids) => void removeMany(ids)}
-          onRenameCollection={(from, to) => void renameCollection(from, to)}
-        />
-      )}
+          {screen.name === 'learning' && (
+            <LearningHome
+              problems={problems}
+              progress={progress}
+              learning={learning}
+              joseki={joseki}
+              onJosekiChange={setJosekiMode}
+              onBack={back}
+              onAddPuzzles={() => go({ name: 'browse', addTo: 'learning' })}
+              onPlay={(p, kind) => {
+                setAuto(null);
+                startRun(p, kind);
+              }}
+              onAuto={startAuto}
+              onToggleCategory={toggleCategory}
+            />
+          )}
 
-      {screen.name === 'learning' && (
-        <LearningHome
-          problems={problems}
-          progress={progress}
-          learning={learning}
-          joseki={joseki}
-          onJosekiChange={setJosekiMode}
-          onBack={back}
-          onAddPuzzles={() => go({ name: 'browse', addTo: 'learning' })}
-          onPlay={(p, kind) => {
-            setAuto(null);
-            startRun(p, kind);
-          }}
-          onAuto={startAuto}
-          onToggleCategory={toggleCategory}
-        />
-      )}
+          {screen.name === 'session' && (
+            <SessionScreen
+              problems={problems}
+              learning={learning}
+              progress={progress}
+              settings={settings}
+              record={record}
+              joseki={joseki}
+              onJosekiChange={setJosekiMode}
+              // from the end screen, Add/Prune replace the session so that Back returns home, not to a new session
+              onAddPuzzles={() => swap({ name: 'browse', addTo: 'spaced' })}
+              onPrune={() => swap({ name: 'prune' })}
+              onDone={back}
+            />
+          )}
 
-      {screen.name === 'session' && (
-        <SessionScreen
-          problems={problems}
-          learning={learning}
-          progress={progress}
-          settings={settings}
-          record={record}
-          joseki={joseki}
-          onJosekiChange={setJosekiMode}
-          // from the end screen, Add/Prune replace the session so that Back returns home, not to a new session
-          onAddPuzzles={() => swap({ name: 'browse', addTo: 'spaced' })}
-          onPrune={() => swap({ name: 'prune' })}
-          onDone={back}
-        />
-      )}
+          {screen.name === 'prune' && (
+            <Prune
+              problems={spacedMembers}
+              progress={progress}
+              onRemove={(p) => toggleCategory(p.id, 'spaced', false)}
+              onBack={back}
+            />
+          )}
 
-      {screen.name === 'prune' && (
-        <Prune
-          problems={spacedMembers}
-          progress={progress}
-          onRemove={(p) => toggleCategory(p.id, 'spaced', false)}
-          onBack={back}
-        />
-      )}
+          {screen.name === 'study' && (
+            <Study
+              key={`${screen.problem.id}-${screen.mode}-${screen.run ? 'run' : 'plain'}-${screen.nonce ?? 0}`}
+              problem={screen.problem}
+              mode={screen.mode}
+              settings={settings}
+              run={screen.run ? { freeMoves: screen.run.freeMoves } : undefined}
+              onModeChange={screen.run ? undefined : (mode) => swap({ ...screen, mode })}
+              onSplit={desktop && !screen.run ? (problem) => go({ name: 'editor', problem }) : undefined}
+              flipLock={screen.flipped}
+              onFlipLock={(flipped) => {
+                if (screen.flipped !== flipped) swap({ ...screen, flipped });
+              }}
+              joseki={joseki.includes(screen.problem.id)}
+              onJosekiChange={screen.run ? undefined : (on) => setJosekiMode(screen.problem.id, on)}
+              tutorial={screen.run && seen && !seen.includes('guided-run') ? 'guided-run' : undefined}
+              onTutorialDone={() => markSeen('guided-run')}
+              auto={autoShown ? { ...autoShown, onNext: autoNext } : undefined}
+              runBar={screen.run ? learningProgress(learning, screen.problem.id, screen.run.learnerMoves) : undefined}
+              onExit={screen.run ? leaveRun : back}
+              onRunStart={() => updateLearning((s) => recordAttemptStart(s, screen.problem.id, localDay(new Date())))}
+              onRunResult={({ correct, rating }) => {
+                const id = screen.problem.id;
+                const L = screen.run?.learnerMoves ?? 0;
+                updateLearning((s) => recordGuidedResult(s, id, L, correct, rating));
+                return guidedMessage(id, L, correct, rating);
+              }}
+            />
+          )}
 
-      {screen.name === 'study' && (
-        <Study
-          key={`${screen.problem.id}-${screen.mode}-${screen.run ? 'run' : 'plain'}-${screen.nonce ?? 0}`}
-          problem={screen.problem}
-          mode={screen.mode}
-          settings={settings}
-          run={screen.run ? { freeMoves: screen.run.freeMoves } : undefined}
-          onModeChange={screen.run ? undefined : (mode) => swap({ ...screen, mode })}
-          onSplit={desktop && !screen.run ? (problem) => go({ name: 'editor', problem }) : undefined}
-          flipLock={screen.flipped}
-          onFlipLock={(flipped) => {
-            if (screen.flipped !== flipped) swap({ ...screen, flipped });
-          }}
-          joseki={joseki.includes(screen.problem.id)}
-          onJosekiChange={screen.run ? undefined : (on) => setJosekiMode(screen.problem.id, on)}
-          tutorial={screen.run && seen && !seen.includes('guided-run') ? 'guided-run' : undefined}
-          onTutorialDone={() => markSeen('guided-run')}
-          auto={autoShown ? { ...autoShown, onNext: autoNext } : undefined}
-          runBar={screen.run ? learningProgress(learning, screen.problem.id, screen.run.learnerMoves) : undefined}
-          onExit={screen.run ? leaveRun : back}
-          onRunStart={() => updateLearning((s) => recordAttemptStart(s, screen.problem.id, localDay(new Date())))}
-          onRunResult={({ correct, rating }) => {
-            const id = screen.problem.id;
-            const L = screen.run?.learnerMoves ?? 0;
-            updateLearning((s) => recordGuidedResult(s, id, L, correct, rating));
-            return guidedMessage(id, L, correct, rating);
-          }}
-        />
-      )}
+          {screen.name === 'timedRun' && (
+            <TimedScreen
+              key={`${screen.problem.id}-${screen.nonce ?? 0}`}
+              problem={screen.problem}
+              joseki={joseki.includes(screen.problem.id)}
+              bar={learningProgress(learning, screen.problem.id, cachedLearnerDepth(screen.problem.sgf))}
+              auto={autoShown ? { ...autoShown, onNext: autoNext } : undefined}
+              best={learning.scores[screen.problem.id]?.best}
+              onExit={leaveRun}
+              onFirstMove={() => updateLearning((s) => recordAttemptStart(s, screen.problem.id, localDay(new Date())))}
+              onFinish={(r: TimedResult) => {
+                const id = screen.problem.id;
+                const before = puzzleTimedLevel(learningRef.current, id);
+                const next = updateLearning((s) => recordTimedResult(s, id, r));
+                // reaching diamond for the first time: offer to move the puzzle to spaced repetition
+                if (before !== 'diamond' && puzzleTimedLevel(next, id) === 'diamond') setDiamondId(id);
+              }}
+            />
+          )}
 
-      {screen.name === 'timedRun' && (
-        <TimedScreen
-          key={`${screen.problem.id}-${screen.nonce ?? 0}`}
-          problem={screen.problem}
-          joseki={joseki.includes(screen.problem.id)}
-          bar={learningProgress(learning, screen.problem.id, cachedLearnerDepth(screen.problem.sgf))}
-          auto={autoShown ? { ...autoShown, onNext: autoNext } : undefined}
-          best={learning.scores[screen.problem.id]?.best}
-          onExit={leaveRun}
-          onFirstMove={() => updateLearning((s) => recordAttemptStart(s, screen.problem.id, localDay(new Date())))}
-          onFinish={(r: TimedResult) => {
-            const id = screen.problem.id;
-            const before = puzzleTimedLevel(learningRef.current, id);
-            const next = updateLearning((s) => recordTimedResult(s, id, r));
-            // reaching diamond for the first time: offer to move the puzzle to spaced repetition
-            if (before !== 'diamond' && puzzleTimedLevel(next, id) === 'diamond') setDiamondId(id);
-          }}
-        />
-      )}
+          {screen.name === 'settings' && (
+            <SettingsScreen
+              settings={settings}
+              onChange={(s) => {
+                setSettings(s);
+                void saveSettings(s);
+              }}
+              onBack={back}
+              onAbout={() => go({ name: 'about' })}
+              onPickBacklog={() => go({ name: 'backlog' })}
+              sync={sync}
+            />
+          )}
 
-      {screen.name === 'settings' && (
-        <SettingsScreen
-          settings={settings}
-          onChange={(s) => {
-            setSettings(s);
-            void saveSettings(s);
-          }}
-          onBack={back}
-          onAbout={() => go({ name: 'about' })}
-          onPickBacklog={() => go({ name: 'backlog' })}
-          sync={sync}
-        />
-      )}
+          {screen.name === 'backlog' && (
+            <BacklogPicker
+              problems={problems}
+              progress={progress}
+              learning={learning}
+              joseki={joseki}
+              count={settings.backlogCount}
+              days={settings.backlogDays}
+              onBack={back}
+              onConfirm={(ids) => {
+                updateLearning((s) => setPriority(s, ids, settings.backlogDays));
+                back();
+              }}
+            />
+          )}
 
-      {screen.name === 'backlog' && (
-        <BacklogPicker
-          problems={problems}
-          progress={progress}
-          learning={learning}
-          joseki={joseki}
-          count={settings.backlogCount}
-          days={settings.backlogDays}
-          onBack={back}
-          onConfirm={(ids) => {
-            updateLearning((s) => setPriority(s, ids, settings.backlogDays));
-            back();
-          }}
-        />
-      )}
+          {screen.name === 'about' && <AboutScreen onBack={back} />}
 
-      {screen.name === 'about' && <AboutScreen onBack={back} />}
+          {screen.name === 'editor' && <Editor initial={screen.problem} onCancel={back} onSave={saveProblem} />}
 
-      {screen.name === 'editor' && <Editor initial={screen.problem} onCancel={back} onSave={saveProblem} />}
+          {screen.name === 'fromGame' && <FromGame onCancel={back} onSave={saveAndEdit} />}
 
-      {screen.name === 'fromGame' && <FromGame onCancel={back} onSave={saveAndEdit} />}
-
-      {screen.name === 'import' && (
-        <ImportScreen
-          existing={problems.map((p) => p.sgf)}
-          collectionNames={collectionsOf(problems).map(([c]) => c)}
-          onCancel={back}
-          onImport={addMany}
-        />
-      )}
-      <DiamondPrompt
-        title={diamondId ? (problems.find((p) => p.id === diamondId)?.title ?? 'This puzzle') : null}
-        inSpaced={diamondId ? inCategory(learning, 'spaced', diamondId) : false}
-        onMove={() => answerDiamond(true)}
-        onKeep={() => answerDiamond(false)}
-      />
-    </SafeAreaView>
+          {screen.name === 'import' && (
+            <ImportScreen
+              existing={problems.map((p) => p.sgf)}
+              collectionNames={collectionsOf(problems).map(([c]) => c)}
+              onCancel={back}
+              onImport={addMany}
+            />
+          )}
+          <DiamondPrompt
+            title={diamondId ? (problems.find((p) => p.id === diamondId)?.title ?? 'This puzzle') : null}
+            inSpaced={diamondId ? inCategory(learning, 'spaced', diamondId) : false}
+            onMove={() => answerDiamond(true)}
+            onKeep={() => answerDiamond(false)}
+          />
+        </Fragment>
+      </SafeAreaView>
+    </LookContext.Provider>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: theme.bg, paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight : 0 },
-});
+}));

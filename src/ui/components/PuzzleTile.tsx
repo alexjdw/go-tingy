@@ -1,5 +1,5 @@
 import { memo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from './AppText';
 import type { StatSection } from '../../progress/stats';
 import type { Problem } from '../../data/samples';
@@ -8,7 +8,7 @@ import type { SkillBar as SkillBarData } from '../../progress/skill';
 import { BoardView } from './Board';
 import { SkillBar } from './SkillBar';
 import { StatsHover, StatsSheet } from './TileStats';
-import { Btn, theme } from './theme';
+import { Btn, theme, themed } from './theme';
 
 export interface TileAction {
   label: string;
@@ -53,6 +53,8 @@ const Thumb = memo(function Thumb({ sgf, width }: { sgf: string; width: number }
       onPlay={noop}
       open={p.open}
       disabled
+      seed={sgf}
+      small
     />
   );
 });
@@ -107,7 +109,7 @@ export function PuzzleTile({ problem, width, bar, badge, caption, tags, stats, a
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   tile: { backgroundColor: theme.card, borderRadius: 12, padding: PAD, gap: 6 },
   thumb: { borderRadius: 6, overflow: 'hidden' },
   badge: { position: 'absolute', top: 6, left: 6 },
@@ -116,4 +118,4 @@ const styles = StyleSheet.create({
   tags: { color: theme.muted, fontSize: 11 },
   actions: { flexDirection: 'row', gap: 6, marginTop: 2 },
   grow: { flex: 1 },
-});
+}));

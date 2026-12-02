@@ -3,7 +3,7 @@
  * force() to re-render. Making this immutable (copy-on-write nodes) is a worthwhile refactor, but until then
  * the compiler-oriented immutability rule can't apply here. */
 import { useCallback, useMemo, useReducer, useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import { Board } from '../../go/board';
@@ -47,7 +47,7 @@ import { BoardView } from '../components/Board';
 import { type Check, CheckPanel } from '../components/CheckPanel';
 import { EnginePanel } from '../components/EnginePanel';
 import { TreeView } from '../components/TreeView';
-import { Btn, theme } from '../components/theme';
+import { Btn, theme, themed } from '../components/theme';
 import { useEngine } from '../engine';
 import { useArrowKeys } from '../keys';
 import { nodeByKey, preferredChild } from '../../study/lines';
@@ -438,6 +438,7 @@ export function Editor({ initial, onCancel, onSave }: Props) {
 
       <View style={[styles.boardBox, zoom.mode === 'armed' && { borderColor: theme.accent }]}>
         <BoardView
+          seed={initial?.sgf}
           board={board}
           view={zoom.view}
           width={boardW}
@@ -742,7 +743,7 @@ export function Editor({ initial, onCancel, onSave }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   wrap: { padding: 12, alignItems: 'center', gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', width: '100%', maxWidth: 560 },
   title: { color: theme.text, fontSize: 18, fontWeight: '700' },
@@ -755,4 +756,4 @@ const styles = StyleSheet.create({
   input: { backgroundColor: theme.card, color: theme.text, borderRadius: 8, padding: 12, fontSize: 15 },
   dimInput: { width: 64, textAlign: 'center' },
   invalid: { borderWidth: 2, borderColor: '#e5484d' },
-});
+}));

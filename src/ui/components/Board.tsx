@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Svg, { Circle, G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import type { Board as GoBoard } from '../../go/board';
+import { SURFACES, hashText, stoneLook } from '../../go/look';
+import { LookContext } from './look';
+import { StoneDefs, TexturedStone, Wood } from './Textures';
 import type { Markup } from '../../study/engine';
 import { type Viewport, gridGeometry } from '../../go/viewport';
 import { FONT_HEAVY } from '../fonts';
@@ -23,6 +26,10 @@ interface Props {
   animKey?: number;
   /** Paper mode: a muted, matte diagram instead of the shiny board (soft tones, nothing bright white). */
   paper?: boolean;
+  /** Something that names the puzzle: shell and slate stones differ from point to point, and from puzzle to puzzle. */
+  seed?: string;
+  /** A small picture: textured stones without their shell lines and flecks. */
+  small?: boolean;
 }
 
 /** Colors of the regular board and of the paper diagram. */
@@ -73,8 +80,16 @@ export function BoardView({
   open = NO_OPEN_EDGES,
   animKey = 0,
   paper = false,
+  seed = '',
+  small = false,
 }: Props) {
-  const C = paper ? PAPER : WOOD;
+  const look = useContext(LookContext);
+  const surface = SURFACES[look.surface];
+  // paper mode is a flat diagram whatever the player chose
+  const textured = !paper && look.stones === 'shell';
+  const uid = `go${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const seedKey = useMemo(() => String(hashText(seed)), [seed]);
+  const C = paper ? PAPER : { ...WOOD, board: surface.patch, line: surface.line, mark: surface.mark };
   // 0..1 progress of the newest stone's placement animation (1 = idle).
   const [t, setT] = useState(1);
   const prevKey = useRef(animKey);
@@ -119,9 +134,26 @@ export function BoardView({
   const points: Point[] = [];
   for (let y = view.y0; y <= view.y1; y++) for (let x = view.x0; x <= view.x1; x++) points.push({ x, y });
 
+  const lookAt = (p: Point) => stoneLook(seedKey, p.x, p.y);
+  const stones = points.filter((p) => board.get(p));
+  const isFresh = (p: Point) => !!last && last.x === p.x && last.y === p.y;
+  // where a textured stone sits: a touch off its point, a touch bigger or smaller
+  const placed = textured
+    ? stones.map((p) => {
+        const l = lookAt(p);
+        const grow = isFresh(p) ? 0.82 + 0.18 * ease : 1;
+        return { p, look: l, cx: px(p.x) + l.dx * cell, cy: py(p.y) + l.dy * cell, r: stoneR * l.scale * grow };
+      })
+    : [];
+
   return (
     <Svg width={width} height={height}>
-      <Rect x={0} y={0} width={width} height={height} fill={C.board} rx={6} />
+      {paper ? (
+        <Rect x={0} y={0} width={width} height={height} fill={C.board} rx={6} />
+      ) : (
+        <Wood uid={uid} surface={look.surface} width={width} height={height} />
+      )}
+      {textured ? <StoneDefs uid={uid} /> : null}
       {vertical.map((l, i) => (
         <Line
           key={`v${i}`}
@@ -148,10 +180,35 @@ export function BoardView({
         <Circle key={`s${p.x},${p.y}`} cx={px(p.x)} cy={py(p.y)} r={cell * 0.1} fill={C.line} />
       ))}
 
-      {points.map((p) => {
+      {/* all shadows first, so none falls on a neighbouring stone */}
+      {placed.map((s) => (
+        <Circle
+          key={`sh${s.p.x},${s.p.y}`}
+          cx={s.cx + cell * 0.04}
+          cy={s.cy + cell * 0.07}
+          r={s.r}
+          fill="#241605"
+          fillOpacity={surface.shadow || 0.27}
+          opacity={isFresh(s.p) ? ease : 1}
+        />
+      ))}
+      {placed.map((s) => (
+        <G key={`st${s.p.x},${s.p.y}`} opacity={isFresh(s.p) ? ease : 1}>
+          <TexturedStone
+            uid={uid}
+            black={board.get(s.p) === 'B'}
+            cx={s.cx}
+            cy={s.cy}
+            r={s.r}
+            look={s.look}
+            detail={!small}
+          />
+        </G>
+      ))}
+
+      {(textured ? [] : stones).map((p) => {
         const c = board.get(p);
-        if (!c) return null;
-        const fresh = last && last.x === p.x && last.y === p.y;
+        const fresh = isFresh(p);
         return (
           <G key={`st${p.x},${p.y}`} opacity={fresh ? ease : 1}>
             <Circle
@@ -189,7 +246,8 @@ export function BoardView({
         const cx = px(m.point.x);
         const cy = py(m.point.y);
         const on = board.get(m.point);
-        const col = on === 'B' ? C.onBlack : C.mark;
+        // on a white stone the usual red, even where the board needs a pale mark
+        const col = on === 'B' ? C.onBlack : on === 'W' && !paper ? WOOD.mark : C.mark;
         const r = stoneR * 0.55;
         switch (m.kind) {
           case 'TR':

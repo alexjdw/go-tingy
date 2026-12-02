@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
+import { theme, themed } from './theme';
 import type { SkillBar as Bar } from '../../progress/skill';
 
 /** A progress bar for a puzzle's skill: it fills up and moves through red, yellow and green to gold. No numbers. */
@@ -17,6 +18,6 @@ export function SkillBar({ bar, height = 6, label = 'Skill' }: { bar: Bar; heigh
   );
 }
 
-const styles = StyleSheet.create({
-  track: { width: '100%', borderRadius: 4, backgroundColor: '#2c3038', overflow: 'hidden' },
-});
+const styles = themed(() => ({
+  track: { width: '100%', borderRadius: 4, backgroundColor: theme.line, overflow: 'hidden' },
+}));

@@ -1,7 +1,7 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../components/AppText';
 import { SyncIndicator } from '../components/SyncIndicator';
-import { Btn, theme } from '../components/theme';
+import { Btn, theme, themed } from '../components/theme';
 import type { SyncApi } from '../useSync';
 
 interface Props {
@@ -95,12 +95,12 @@ function ModeCard({
       style={({ pressed }) => [styles.card, highlight && styles.cardHot, pressed && { opacity: 0.8 }]}
     >
       <Text style={styles.cardTitle}>{title}</Text>
-      <Text style={[styles.status, highlight && { color: '#f5c518' }]}>{status}</Text>
+      <Text style={[styles.status, highlight && { color: theme.highlight }]}>{status}</Text>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   wrap: { padding: 16, gap: 14, width: '100%', maxWidth: 640, alignSelf: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
   h1: { color: theme.text, fontSize: 28, fontWeight: '800' },
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: 'transparent',
   },
-  cardHot: { borderColor: '#f5c518' },
+  cardHot: { borderColor: theme.highlight },
   cardTitle: { color: theme.text, fontSize: 22, fontWeight: '800' },
   status: { color: theme.muted, fontSize: 14, marginTop: 4, fontWeight: '600' },
-});
+}));

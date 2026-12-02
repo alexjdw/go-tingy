@@ -1,7 +1,7 @@
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { Text } from './AppText';
 import type { StatSection } from '../../progress/stats';
-import { Btn, theme } from './theme';
+import { Btn, theme, themed } from './theme';
 
 /** The stats as lines of text, grouped by mode. `small` is the hover card over a tile. */
 export function StatsLines({ sections, small }: { sections: StatSection[]; small?: boolean }) {
@@ -56,7 +56,7 @@ export function StatsSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   heading: { color: theme.text, fontSize: 14, fontWeight: '800' },
   headingSmall: { fontSize: 11 },
   row: { color: theme.text, fontSize: 14 },
@@ -82,4 +82,4 @@ const styles = StyleSheet.create({
   },
   sheet: { backgroundColor: theme.card, borderRadius: 14, padding: 18, gap: 12, width: '100%', maxWidth: 420 },
   title: { color: theme.text, fontSize: 18, fontWeight: '700' },
-});
+}));

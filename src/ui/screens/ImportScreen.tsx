@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Platform, Pressable, View } from 'react-native';
 import { Text, TextInput } from '../components/AppText';
 import * as DocumentPicker from 'expo-document-picker';
 import type { Problem } from '../../data/samples';
@@ -16,7 +16,7 @@ import {
 import type { BatchItem, Entry } from '../../sgf/importer';
 import { suggestName } from '../../sgf/folders';
 import { LEVEL_COLORS } from '../../progress/skill';
-import { Btn, theme } from '../components/theme';
+import { Btn, theme, themed } from '../components/theme';
 
 interface Props {
   /** SGF texts already in the library, to flag duplicates. */
@@ -210,7 +210,7 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   wrap: { flex: 1, padding: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
   h1: { color: theme.text, fontSize: 22, fontWeight: '800' },
   hint: { color: theme.muted, fontSize: 13 },
@@ -232,10 +232,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 1,
   },
-  tick: { color: '#111', fontWeight: '900', fontSize: 14 },
+  tick: { color: theme.onAccent, fontWeight: '900', fontSize: 14 },
   title: { color: theme.text, fontSize: 15, fontWeight: '600' },
   sub: { fontSize: 13, marginTop: 2 },
   line: { color: theme.muted, fontSize: 12, marginTop: 2 },
   naming: { gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.card },
   footer: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end', paddingTop: 10 },
-});
+}));

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from './AppText';
-import { Btn, theme } from './theme';
+import { Btn, theme, themed } from './theme';
 
 interface Props {
   title: string;
@@ -31,10 +31,10 @@ export function ScreenHeader({ title, subtitle, onBack, right }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   text: { flex: 1 },
   title: { color: theme.text, fontSize: 22, fontWeight: '800' },
   sub: { color: theme.muted, fontSize: 13, marginTop: 2 },
   right: { flexDirection: 'row', gap: 8 },
-});
+}));

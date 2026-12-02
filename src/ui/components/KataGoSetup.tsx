@@ -1,8 +1,8 @@
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { Text } from './AppText';
 import type { KataGoStatus } from '../../analysis/bridge';
 import { setupGuide } from '../../analysis/setup';
-import { Btn, theme } from './theme';
+import { Btn, theme, themed } from './theme';
 
 interface Props {
   status: KataGoStatus;
@@ -52,7 +52,7 @@ export function KataGoSetup({ status, problem, onCheckAgain, onOpenFolder }: Pro
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   box: { gap: 8, backgroundColor: theme.card, borderRadius: 8, padding: 12 },
   title: { color: theme.text, fontSize: 16, fontWeight: '700' },
   sub: { color: theme.text, fontSize: 14, fontWeight: '600' },
@@ -61,4 +61,4 @@ const styles = StyleSheet.create({
   path: { fontFamily: 'monospace', color: theme.muted },
   link: { color: theme.accent, fontSize: 14, textDecorationLine: 'underline' },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-});
+}));

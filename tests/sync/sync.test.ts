@@ -5,7 +5,16 @@ import { type SyncProvider, SignInRequired, syncOnce } from '../../src/sync/engi
 import { DRIVE_SCOPE, SYNC_FILE_NAME, createDriveProvider } from '../../src/sync/drive';
 import type { Attempt } from '../../src/progress/skill';
 
-const SETTINGS = { markChoices: 'off', flipColors: 'random', paper: 'off', backlogCount: 5, backlogDays: 7 } as const;
+const SETTINGS = {
+  markChoices: 'off',
+  flipColors: 'random',
+  paper: 'off',
+  backlogCount: 5,
+  backlogDays: 7,
+  theme: 'dojo',
+  board: 'theme',
+  stones: 'shell',
+} as const;
 const snap = (over: Partial<Snapshot> = {}): Snapshot => ({
   version: 1,
   updatedAt: 1000,

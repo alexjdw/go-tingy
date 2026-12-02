@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState, type ReactElement } from 'react';
-import { FlatList, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { FlatList, View, useWindowDimensions } from 'react-native';
 import { Text } from './AppText';
 import { BATCH_SIZE, moreLabel, nextCount, remaining, visibleCount } from '../batch';
-import { Btn, theme } from './theme';
+import { Btn, theme, themed } from './theme';
 
 const GAP = 10;
 const MIN_TILE = 150;
@@ -71,11 +71,11 @@ export function PuzzleGrid<T>({ data, keyExtractor, renderTile, header, empty }:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   list: { width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center' },
   content: { padding: PAGE_PAD, gap: GAP, paddingBottom: 48 },
   header: { marginBottom: 6, gap: 10 },
   empty: { color: theme.muted, textAlign: 'center', marginTop: 40, fontSize: 15 },
   footer: { alignItems: 'center', gap: 8, paddingTop: 8 },
   count: { color: theme.muted, fontSize: 13 },
-});
+}));

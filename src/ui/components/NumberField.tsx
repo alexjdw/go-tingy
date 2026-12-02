@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text, TextInput } from './AppText';
 import { clampWhole } from '../../progress/backlog';
-import { theme } from './theme';
+import { theme, themed } from './theme';
 
 interface Props {
   label: string;
@@ -50,7 +50,7 @@ export function NumberField({ label, value, min, max, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   box: { gap: 4 },
   label: { color: theme.muted, fontSize: 13 },
   input: {
@@ -64,4 +64,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontSize: 16,
   },
-});
+}));

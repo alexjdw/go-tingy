@@ -1,13 +1,34 @@
-import { Platform, Pressable, StyleSheet } from 'react-native';
+import { type ImageStyle, Platform, Pressable, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+import { type Palette, type ThemeId, THEMES, themeFor } from '../palettes';
 import { Text } from './AppText';
 
-export const theme = {
-  bg: '#14161a',
-  card: '#1f2228',
-  text: '#f2f3f5',
-  muted: '#9aa0aa',
-  accent: '#4c8dff',
-};
+/** The colors in use. `applyTheme` changes them in place; read them while rendering, or in `themed` styles. */
+export const theme: Palette = { ...THEMES.dojo.colors };
+
+let applied: ThemeId = 'dojo';
+let version = 0;
+
+/** Switch the colors. What is already on screen keeps the old ones until it is drawn again (App remounts it). */
+export function applyTheme(id: ThemeId) {
+  if (id === applied) return;
+  applied = id;
+  version++;
+  Object.assign(theme, themeFor(id).colors);
+}
+
+/** Like StyleSheet.create, for styles that use the theme's colors: they are built again after the theme changes. */
+export function themed<T extends Record<string, ViewStyle | TextStyle | ImageStyle>>(make: () => T): T {
+  let built: T | null = null;
+  let builtAt = -1;
+  const current = (): T => {
+    if (built === null || builtAt !== version) {
+      built = StyleSheet.create(make());
+      builtAt = version;
+    }
+    return built;
+  };
+  return new Proxy({} as T, { get: (_, key) => current()[key as keyof T] });
+}
 
 export function Btn({
   label,
@@ -54,12 +75,12 @@ export function Btn({
         pressed && { opacity: 0.7 },
       ]}
     >
-      <Text style={styles.btnText}>{label}</Text>
+      <Text style={[styles.btnText, kind === 'ghost' && styles.ghostText]}>{label}</Text>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   btn: {
     backgroundColor: theme.accent,
     paddingHorizontal: 14,
@@ -70,8 +91,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ghost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.muted },
-  btnText: { color: '#fff', fontWeight: '600', fontSize: 15 },
-});
+  btnText: { color: theme.onAccent, fontWeight: '600', fontSize: 15 },
+  ghostText: { color: theme.text },
+}));
 
 /** Colors for the levels (guided learning runs). */
 export const TIMED_COLORS = {

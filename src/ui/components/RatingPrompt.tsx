@@ -1,7 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from './AppText';
 import { SELF_LABEL, SELF_RATINGS, type SelfRating } from '../../progress/skill';
-import { Btn, theme } from './theme';
+import { Btn, theme, themed } from './theme';
 
 /** Paper mode: after Done, the player says how the puzzle went. */
 export function RatingPrompt({ onRate }: { onRate: (r: SelfRating) => void }) {
@@ -17,8 +17,8 @@ export function RatingPrompt({ onRate }: { onRate: (r: SelfRating) => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   wrap: { alignItems: 'center', gap: 8 },
   q: { color: theme.text, fontSize: 16, fontWeight: '600' },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' },
-});
+}));

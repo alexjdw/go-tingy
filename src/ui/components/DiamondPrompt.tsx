@@ -1,7 +1,7 @@
-import { Modal, StyleSheet, View } from 'react-native';
+import { Modal, View } from 'react-native';
 import { Text } from './AppText';
 import { LearningBadge } from './LearningBadge';
-import { Btn, theme } from './theme';
+import { Btn, theme, themed } from './theme';
 
 interface Props {
   /** the puzzle that just reached diamond; the prompt is closed when null */
@@ -36,7 +36,7 @@ export function DiamondPrompt({ title, inSpaced, onMove, onKeep }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -48,4 +48,4 @@ const styles = StyleSheet.create({
   badge: { alignItems: 'center' },
   title: { color: theme.text, fontSize: 20, fontWeight: '800', textAlign: 'center' },
   text: { color: theme.text, fontSize: 15 },
-});
+}));

@@ -1,9 +1,13 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Text } from '../components/AppText';
 import { MAX_BACKLOG_COUNT, MAX_BACKLOG_DAYS } from '../../progress/backlog';
 import type { Settings, Tri } from '../../storage/settings';
+import { Board } from '../../go/board';
+import { SURFACES, type SurfaceId } from '../../go/look';
+import { BoardView } from '../components/Board';
 import { NumberField } from '../components/NumberField';
-import { Btn, theme } from '../components/theme';
+import { THEMES, THEME_IDS } from '../palettes';
+import { Btn, theme, themed } from '../components/theme';
 import type { SyncApi } from '../useSync';
 
 type TriKey = 'markChoices' | 'flipColors' | 'paper';
@@ -50,6 +54,7 @@ export function SettingsScreen({
         <Btn label="‹ Back" kind="ghost" onPress={onBack} />
         <Text style={styles.h1}>Settings</Text>
       </View>
+      <AppearanceCard settings={settings} onChange={onChange} />
       {ROWS.map((r) => (
         <View key={r.key} style={styles.card}>
           <Text style={styles.title}>{r.title}</Text>
@@ -97,6 +102,80 @@ export function SettingsScreen({
   );
 }
 
+const BOARDS: { id: Settings['board']; label: string }[] = [
+  { id: 'theme', label: 'Match theme' },
+  ...(Object.keys(SURFACES) as SurfaceId[]).map((id) => ({
+    id,
+    label: id === 'flat' ? 'Flat board' : SURFACES[id].name,
+  })),
+];
+
+const STONES: { id: Settings['stones']; label: string }[] = [
+  { id: 'shell', label: 'Shell and slate' },
+  { id: 'flat', label: 'Flat stones' },
+];
+
+/** A few stones to show what the chosen board and stones look like. */
+const SAMPLE = [
+  [1, 1, 'B'],
+  [2, 1, 'W'],
+  [3, 1, 'B'],
+  [2, 2, 'B'],
+  [3, 2, 'W'],
+  [4, 2, 'W'],
+] as const;
+const sampleBoard = SAMPLE.reduce((b, [x, y, c]) => b.withStone({ x, y }, c), new Board(6, 4));
+const sampleView = { x0: 0, y0: 0, x1: 5, y1: 3 };
+const noop = () => {};
+
+/** Colors, board and stones. */
+function AppearanceCard({ settings, onChange }: { settings: Settings; onChange: (s: Settings) => void }) {
+  const choices = <K extends 'theme' | 'board' | 'stones'>(
+    key: K,
+    title: string,
+    options: { id: Settings[K]; label: string }[],
+  ) => (
+    <>
+      <Text style={styles.title}>{title}</Text>
+      <View style={styles.seg}>
+        {options.map((o) => (
+          <Btn
+            key={o.id}
+            label={o.label}
+            kind={settings[key] === o.id ? 'solid' : 'ghost'}
+            onPress={() => onChange({ ...settings, [key]: o.id })}
+          />
+        ))}
+      </View>
+    </>
+  );
+  return (
+    <View style={styles.card}>
+      {choices(
+        'theme',
+        'Theme',
+        THEME_IDS.map((id) => ({ id, label: THEMES[id].name })),
+      )}
+      {choices('board', 'Board', BOARDS)}
+      {choices('stones', 'Stones', STONES)}
+      <Text style={styles.desc}>Paper mode keeps its own flat diagram.</Text>
+      <View style={styles.preview} accessibilityLabel="Board preview">
+        <BoardView
+          board={sampleBoard}
+          view={sampleView}
+          width={260}
+          last={null}
+          hints={[]}
+          markup={[]}
+          onPlay={noop}
+          disabled
+          seed="preview30" // one whose three white stones are turned well apart
+        />
+      </View>
+    </View>
+  );
+}
+
 const when = (t: number | null) => (t ? new Date(t).toLocaleString() : 'not yet');
 
 /** Keep puzzles and progress in the player's own Google Drive, so every device they sign in on has them. */
@@ -137,12 +216,13 @@ function SyncCard({ sync }: { sync: SyncApi }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   wrap: { padding: 16, gap: 12, width: '100%', maxWidth: 640, alignSelf: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   h1: { color: theme.text, fontSize: 22, fontWeight: '800' },
   card: { backgroundColor: theme.card, borderRadius: 10, padding: 14, gap: 8 },
   title: { color: theme.text, fontSize: 16, fontWeight: '700' },
   desc: { color: theme.muted, fontSize: 13 },
-  seg: { flexDirection: 'row', gap: 8, marginTop: 4 },
-});
+  seg: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  preview: { alignSelf: 'center', marginTop: 4 },
+}));

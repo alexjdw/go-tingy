@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import { guidedOrder, isPriority, priorityDaysLeft } from '../../progress/backlog';
@@ -24,7 +24,7 @@ import { PlusMenu } from '../components/PlusMenu';
 import { PuzzleGrid } from '../components/PuzzleGrid';
 import { PuzzleTile } from '../components/PuzzleTile';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { Btn, theme } from '../components/theme';
+import { Btn, theme, themed } from '../components/theme';
 
 interface Props {
   problems: Problem[];
@@ -170,7 +170,7 @@ export function LearningHome({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   auto: { backgroundColor: theme.card, borderRadius: 12, padding: 14, gap: 10 },
   autoText: { color: theme.muted, fontSize: 13 },
-});
+}));

@@ -1,5 +1,5 @@
 import { useMemo, useReducer, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import { isPriority } from '../../progress/backlog';
@@ -8,7 +8,7 @@ import type { Attempt, ProgressMap } from '../../progress/skill';
 import { SESSION_SIZE, SessionQueue, pickSessionIds } from '../../study/session';
 import type { Settings } from '../../storage/settings';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { Btn, theme } from '../components/theme';
+import { Btn, theme, themed } from '../components/theme';
 import { Study } from './Study';
 
 interface Props {
@@ -141,10 +141,10 @@ export function SessionScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   wrap: { padding: 16, gap: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
   card: { backgroundColor: theme.card, borderRadius: 12, padding: 16, gap: 6 },
   big: { color: theme.text, fontSize: 18, fontWeight: '700' },
   text: { color: theme.text, fontSize: 15 },
   actions: { gap: 10 },
-});
+}));

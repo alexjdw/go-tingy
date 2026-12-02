@@ -129,6 +129,13 @@ export async function clickAria(page: Page, label: string) {
   await sleep(450);
 }
 
+/** How many stones of each color are on the boards: flat ones and shell and slate ones (not the tree's circles). */
+export const countStones = (page: Page) =>
+  page.evaluate(
+    `({ black: document.querySelectorAll('circle[fill="#111"], ellipse[fill$="black)"]').length,
+        white: document.querySelectorAll('circle[fill="#f6f6f2"], ellipse[fill$="white)"]').length })`,
+  ) as Promise<{ black: number; white: number }>;
+
 /** Tap a board point of the puzzle `sgf` (the page's transparent rects, in row order over the visible window). */
 export async function tapBoard(page: Page, sgf: string, p: Point) {
   const root = parseSgf(sgf);

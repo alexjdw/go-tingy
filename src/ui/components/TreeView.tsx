@@ -1,10 +1,10 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, View } from 'react-native';
 import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
 import type { SgfNode } from '../../sgf/parser';
 import type { LayoutNode, TreeLayout } from '../../study/treeLayout';
 import { FONT_HEAVY } from '../fonts';
-import { theme } from './theme';
+import { theme, themed } from './theme';
 
 const GAP = 30;
 const PAD = 18;
@@ -145,6 +145,6 @@ export function TreeView({ layout, current, onSelect, maxHeight = 190 }: Props) 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   box: { width: '100%', maxWidth: 560, backgroundColor: theme.card, borderRadius: 8 },
-});
+}));

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { Modal, View } from 'react-native';
 import { Text } from './AppText';
-import { Btn, theme } from './theme';
+import { Btn, theme, themed } from './theme';
 
 const STEPS = [
   {
@@ -42,7 +42,7 @@ export function RunTutorial({ onDone }: { onDone: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -55,4 +55,4 @@ const styles = StyleSheet.create({
   title: { color: theme.text, fontSize: 18, fontWeight: '700' },
   text: { color: theme.text, fontSize: 15 },
   row: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end', marginTop: 4 },
-});
+}));

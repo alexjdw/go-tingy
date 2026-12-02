@@ -1,10 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from './AppText';
 import { describeFinding, describeVerdict } from '../../analysis/describe';
 import type { Review } from '../../analysis/review';
 import type { Problem } from '../../data/samples';
 import type { Dims } from '../../sgf/parser';
-import { Btn, theme } from './theme';
+import { Btn, theme, themed } from './theme';
 
 /** Where KataGo's check of a puzzle, run before saving, stands. */
 export type Check =
@@ -52,10 +52,10 @@ export function CheckPanel({ check, dims, onJump, onSaveAnyway, onDismiss }: Pro
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   box: { gap: 8, backgroundColor: theme.card, borderRadius: 8, padding: 12 },
   title: { color: theme.text, fontSize: 15, fontWeight: '700' },
   finding: { color: theme.text, fontSize: 14, textDecorationLine: 'underline' },
   hint: { color: theme.muted, fontSize: 14 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-});
+}));

@@ -1,7 +1,7 @@
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { Text } from './AppText';
 import type { Category } from '../../progress/learning';
-import { Btn, theme } from './theme';
+import { Btn, theme, themed } from './theme';
 
 interface Props {
   /** the collection or folder; the menu is closed when null */
@@ -49,7 +49,7 @@ export function BulkMenu({ title, total, have, onToggle, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -61,4 +61,4 @@ const styles = StyleSheet.create({
   title: { color: theme.text, fontSize: 18, fontWeight: '700' },
   sub: { color: theme.muted, fontSize: 13 },
   group: { gap: 6 },
-});
+}));

@@ -1,8 +1,8 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Text } from '../components/AppText';
 import Constants from 'expo-constants';
 import { NOTICES } from '../../data/notices';
-import { Btn, theme } from '../components/theme';
+import { Btn, theme, themed } from '../components/theme';
 
 /** About: the version, the license, and the open-source notices the app's libraries ask to travel with it. */
 export function AboutScreen({ onBack }: { onBack: () => void }) {
@@ -29,7 +29,7 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   wrap: { padding: 16, gap: 12, width: '100%', maxWidth: 640, alignSelf: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   h1: { color: theme.text, fontSize: 22, fontWeight: '800' },
@@ -38,4 +38,4 @@ const styles = StyleSheet.create({
   title: { color: theme.text, fontSize: 16, fontWeight: '700' },
   text: { color: theme.muted, fontSize: 14 },
   notices: { color: theme.muted, fontSize: 12 },
-});
+}));
