@@ -48,6 +48,9 @@ interface Props {
   onDelete: (p: Problem) => void;
   onDeleteMany: (ids: string[]) => void;
   onRenameCollection: (collection: string, name: string) => void;
+  /** names of the collections left out unless "Hidden collections" is chosen */
+  hidden: string[];
+  onHideCollection: (collection: string, hide: boolean) => void;
 }
 
 /**
@@ -72,6 +75,8 @@ export function Browse({
   onDelete,
   onDeleteMany,
   onRenameCollection,
+  hidden,
+  onHideCollection,
 }: Props) {
   const {
     collections,
@@ -81,7 +86,11 @@ export function Browse({
     folder,
     setFolder,
     shown: filtered,
-  } = useCollectionFilter(problems);
+    pool,
+    hiddenCount,
+    showHidden,
+    setShowHidden,
+  } = useCollectionFilter(problems, hidden);
   const [order, setOrder] = useState<AddedOrder>('library');
   useEffect(() => {
     void loadBrowseOrder().then(setOrder);
@@ -106,7 +115,9 @@ export function Browse({
     <View style={{ gap: 12 }}>
       <ScreenHeader
         title={addTo ? 'Add puzzles' : 'Browse'}
-        subtitle={addTo ? `to ${NAMES[addTo]} · ${added} added so far` : `${problems.length} puzzles`}
+        subtitle={
+          addTo ? `to ${NAMES[addTo]} · ${added} added so far` : `${pool.length} ${showHidden ? 'hidden ' : ''}puzzles`
+        }
         onBack={onBack}
       />
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -131,6 +142,10 @@ export function Browse({
         folder={folder}
         onFolder={setFolder}
         onRenameCollection={onRenameCollection}
+        hiddenCount={hiddenCount}
+        showHidden={showHidden}
+        onShowHidden={setShowHidden}
+        onHide={onHideCollection}
         onMenu={({ collection, folder: path }) =>
           setBulk({
             title: path ? `${collection} / ${path.split('/').join(' / ')}` : collection,
@@ -176,7 +191,7 @@ export function Browse({
   return (
     <>
       <PuzzleGrid
-        key={`${active ?? 'all'}/${folder ?? ''}/${order}`}
+        key={`${showHidden}/${active ?? 'all'}/${folder ?? ''}/${order}`}
         data={shown}
         keyExtractor={(p) => p.id}
         header={header}

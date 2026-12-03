@@ -10,6 +10,10 @@ import {
   placeAll,
   renameCollection,
   suggestName,
+  byHidden,
+  pruneHidden,
+  renameHidden,
+  setHidden,
 } from '../../src/sgf/folders';
 import { addToBatch, readPickedFile, readPickedFolder, toProblems } from '../../src/sgf/importer';
 import { zipSync, strToU8 } from 'fflate';
@@ -165,5 +169,35 @@ describe('naming an import', () => {
       entries.map((e) => e.folder),
       ['1.Tesuji', '2.Life', 'many', 'many'],
     );
+  });
+});
+
+describe('hidden collections', () => {
+  const lib = [
+    { id: '1', title: 'a', sgf: '', collection: 'A' },
+    { id: '2', title: 'b', sgf: '', collection: 'B' },
+    { id: '3', title: 'loose', sgf: '' },
+  ];
+  const ids = (l: { id: string }[]) => l.map((p) => p.id);
+
+  it('splits the library, loose puzzles never being hidden', () => {
+    assert.deepEqual(ids(byHidden(lib, ['A'], false)), ['2', '3']);
+    assert.deepEqual(ids(byHidden(lib, ['A'], true)), ['1']);
+  });
+
+  it('hides and unhides by name, once', () => {
+    assert.deepEqual(setHidden(['A'], 'A', true), ['A']);
+    assert.deepEqual(setHidden(['A', 'B'], 'A', false), ['B']);
+  });
+
+  it('follows a rename, but a merge keeps the target as it was', () => {
+    assert.deepEqual(renameHidden(['A'], lib, 'A', ' C '), ['C']);
+    assert.deepEqual(renameHidden(['A'], lib, 'A', 'B'), []);
+    assert.deepEqual(renameHidden(['B'], lib, 'A', 'B'), ['B']);
+    assert.deepEqual(renameHidden(['A'], lib, 'A', ' '), ['A']);
+  });
+
+  it('forgets collections that are gone', () => {
+    assert.deepEqual(pruneHidden(['A', 'Gone'], lib), ['A']);
   });
 });

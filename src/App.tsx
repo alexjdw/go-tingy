@@ -57,7 +57,13 @@ import { Editor } from './ui/screens/Editor';
 import { FONT_FILES } from './ui/fonts';
 import { FromGame } from './ui/screens/FromGame';
 import { Home } from './ui/screens/Home';
-import { collectionsOf, renameCollection as renameCollectionIn } from './sgf/folders';
+import {
+  collectionsOf,
+  pruneHidden,
+  renameCollection as renameCollectionIn,
+  renameHidden,
+  setHidden,
+} from './sgf/folders';
 import { ImportScreen } from './ui/screens/ImportScreen';
 import { LearningHome } from './ui/screens/LearningHome';
 import { TimedScreen } from './ui/screens/TimedScreen';
@@ -236,9 +242,16 @@ export default function App() {
     back();
   };
 
+  const saveHidden = (hiddenCollections: string[]) => {
+    const next = { ...settings, hiddenCollections };
+    setSettings(next);
+    void saveSettings(next);
+  };
+
   const renameCollection = async (from: string, to: string) => {
     const next = renameCollectionIn(custom, from, to);
     setCustom(next);
+    saveHidden(renameHidden(settings.hiddenCollections, problems, from, to));
     await saveLibrary(next);
   };
 
@@ -246,6 +259,8 @@ export default function App() {
     const drop = new Set(ids);
     const next = custom.filter((c) => !drop.has(c.id));
     setCustom(next);
+    const hidden = pruneHidden(settings.hiddenCollections, [...SAMPLES, ...next]);
+    if (hidden.length !== settings.hiddenCollections.length) saveHidden(hidden);
     await saveLibrary(next);
     const now = Date.now();
     const marks = { ...deleted, ...Object.fromEntries(ids.map((id) => [id, now])) };
@@ -467,6 +482,8 @@ export default function App() {
               onDelete={(p) => void removeMany([p.id])}
               onDeleteMany={(ids) => void removeMany(ids)}
               onRenameCollection={(from, to) => void renameCollection(from, to)}
+              hidden={settings.hiddenCollections}
+              onHideCollection={(c, hide) => saveHidden(setHidden(settings.hiddenCollections, c, hide))}
             />
           )}
 
