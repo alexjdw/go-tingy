@@ -115,8 +115,8 @@ Questions, bug reports and requests: <https://github.com/alexjdw/go-tingy/issues
 
 ## Releases
 
-The phone builds are made by hand and attached to a GitHub release. The Windows and Mac builds are made by GitHub
-Actions (see Desktop below).
+GitHub Actions builds the Android APK (see "The APK from GitHub" below). Phone builds can also be made with EAS and
+attached to a release by hand:
 
 1. Build in the cloud: `npx eas-cli build --platform android --profile preview` (an installable `.apk`) and
    `npx eas-cli build --platform ios --profile ios-simulator` (a `.tar.gz` that runs in the iOS Simulator on a Mac).
@@ -134,11 +134,19 @@ npm run release -- v1.0.0 \
 The release is created for the tag if it does not exist, and an asset with the same name is replaced. A value can
 also be a local file path.
 
-### Signing the APK
+### The APK from GitHub
 
-The APK that GitHub builds is signed with your own key, and looks for newer releases on this repository (Home shows
-"Update available"). Android only installs an update signed with the same key, so **keep a backup of the keystore and
-its password**: without them, installed copies can never be updated again. Make the key once (Git Bash):
+To release: raise `version` in `app.json` and `package.json`, then push a tag with the same number (`v1.2.0`).
+`.github/workflows/release.yml` builds the APK and attaches it to that tag's release (a tag that differs from the version
+fails). It looks for newer releases on this repository (Home shows "Update available"). EAS and store builds do not.
+
+### Signing the APK (optional)
+
+Without signing secrets the APK is signed with the debug key of Expo's Android template. It installs and updates like any
+other, but that key is public: anyone can sign an APK that Android accepts as an update of this app, so only install
+APKs from this repository's releases. To sign with your own key instead, **keep a backup of the keystore and its
+password** (without them, installed copies can never be updated again), and expect to uninstall a debug-signed copy once,
+which deletes its data: back up or export first. Make the key once (Git Bash):
 
 ```bash
 keytool -genkeypair -v -keystore release.keystore -alias goflashcards -keyalg RSA -keysize 2048 -validity 10000
@@ -149,11 +157,6 @@ Then add these repository secrets (Settings > Secrets and variables > Actions): 
 contents of the .base64 file), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`goflashcards`) and
 `ANDROID_KEY_PASSWORD` (the same as the keystore password, unless you chose another). Keep both files out of the repo.
 
-To release: raise `version` in `app.json` and `package.json`, then push a tag with the same number (`v1.2.0`). A tag
-build fails without the secrets, or if the tag and version differ. A copy installed from an earlier, debug-signed APK
-must be uninstalled once first, which deletes its data: back up or export before doing that. EAS and store builds do
-not check for updates.
-
 ## Desktop (Windows and Mac)
 
 `desktop/` is a small Electron shell around the web build of the app. It serves the build from a private `app://`
@@ -163,11 +166,10 @@ phone app.
 - **Windows, on this machine:** `npm run desktop:prepare`, then in `desktop/`: `npm install` and `npm run dist:win`.
   The installer is `desktop/dist/go-flashcards-<version>-windows-x64-setup.exe`. `npm start` in `desktop/` runs the app
   without packaging it.
-- **All four platforms, on GitHub:** `.github/workflows/release.yml` builds the Windows installer, the Mac `.dmg`
-  files (Intel and Apple Silicon), an Android APK and an iOS simulator build (unsigned, for testing; the store builds
-  come from EAS) at most once per 24 hours (a manual run with "force" ticked overrides that) when a version tag is pushed, and attaches them to that tag's release:
-  `git tag v1.0.0 && git push origin v1.0.0`. It can also be started by hand from the Actions tab, which keeps the
-  files as workflow artifacts only.
+- **On GitHub:** a manual run of `.github/workflows/release.yml` with "all" ticked also builds the Windows installer, the
+  Mac `.dmg` files (Intel and Apple Silicon) and an iOS simulator build (unsigned, for testing; the store builds come from
+  EAS). Run on a version tag, it attaches them to that tag's release; otherwise they are kept as workflow artifacts. A
+  pushed tag builds only the APK. At most one run per 24 hours (a manual run with "force" ticked overrides that).
 - **KataGo second opinions (desktop only).** In the Editor's move tree, **Ask KataGo** shows the engine's favorite moves
   for the position on the board, numbered on the board and listed with win chance, score lead and its line of play.
   The engine is not bundled. Until it is set up, the Editor shows step-by-step instructions for the player's system

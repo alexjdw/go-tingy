@@ -246,10 +246,10 @@ learning list. A damaged cloud file is never overwritten unless the player asks.
 
 ## APK updates
 
-The APK built by `release.yml` and signed with our key sets `EXPO_PUBLIC_UPDATE_REPO`; `UpdateBanner` (Home, Android only)
+The APK built by `release.yml` for a version tag sets `EXPO_PUBLIC_UPDATE_REPO`; `UpdateBanner` (Home, Android only)
 then asks for GitHub's latest release at most once a day and links to a newer `.apk` (`src/update/check.ts`, pure TS).
 Store and EAS builds must never set it. `scripts/android-version.ts` sets the versionCode in CI and requires tag =
-`v<version>`. See "Signing the APK" in the README. Tests: `tests/update/check.test.ts`, `tests/tooling/release.test.ts`.
+`v<version>`. Without signing secrets it is signed with the public debug key. See "Signing the APK" in the README. Tests: `tests/update/check.test.ts`, `tests/tooling/release.test.ts`.
 
 ## Desktop
 
@@ -257,7 +257,8 @@ Store and EAS builds must never set it. `scripts/android-version.ts` sets the ve
 the page `window.katago` (status/query) and `katago.js` pipes JSON lines to a user-installed `katago analysis` (the Editor's
 "Ask KataGo", `src/ui/engine.ts`; tested in `tests/tooling/desktop-katago.test.ts` and `tests/web/engine.web.ts`);
 `npm run desktop:prepare` fills `desktop/web`. Metro, ESLint and tsc ignore it. `.github/workflows/release.yml` builds the
-Windows and Mac installers, an Android APK and an iOS simulator app when a version tag is pushed, at most one run per 24 hours
+Android APK when a version tag is pushed (the Windows and Mac installers and an iOS simulator app only on a manual run
+with "all"), at most one run per 24 hours
 (a `gate` job skips the rest; "force" on a manual run overrides it). Store builds (.aab, .ipa) stay on EAS.
 
 ## Copyrighted and scraped puzzles
