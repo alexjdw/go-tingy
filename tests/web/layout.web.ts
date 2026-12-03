@@ -128,7 +128,10 @@ const VIEWPORTS: [string, number, number][] = [
   ['unfolded foldable', 717, 512],
 ];
 
-describe('web layout', { skip: skipWithoutChrome }, () => {
+/** Screen sizes checked at once. More saves little and needs more memory. */
+const SIZES_AT_ONCE = 3;
+
+describe('web layout', { skip: skipWithoutChrome, concurrency: SIZES_AT_ONCE }, () => {
   let site: Site;
 
   before(async () => {
@@ -141,7 +144,9 @@ describe('web layout', { skip: skipWithoutChrome }, () => {
 
   for (const [name, width, height] of VIEWPORTS) {
     it(`no covered, clipped or collapsed buttons on any screen (${name}, ${width}x${height})`, async () => {
-      const page = await site.browser.newPage();
+      // a context of its own: sizes run side by side and must not share what the app stores
+      const context = await site.browser.createBrowserContext();
+      const page = await context.newPage();
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(String(e)));
       await page.setViewport({ width, height });
@@ -177,7 +182,7 @@ describe('web layout', { skip: skipWithoutChrome }, () => {
         }
         for (const c of found) problems.push(`${label}: ${c}`);
       }
-      await page.close();
+      await context.close();
 
       assert.deepEqual(errors, [], 'the page threw errors');
       assert.deepEqual(problems, [], `layout problems at ${width}x${height}:\n  ${problems.join('\n  ')}`);

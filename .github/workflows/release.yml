@@ -157,6 +157,8 @@ jobs:
       - run: npm ci
       - name: Generate the ios project (never committed)
         run: npx expo prebuild --platform ios --no-install
+      - name: Install the pods (this creates the .xcworkspace)
+        run: pod install --project-directory=ios
       - name: Build for the simulator (unsigned)
         run: |
           workspace=$(ls -d ios/*.xcworkspace | head -1)

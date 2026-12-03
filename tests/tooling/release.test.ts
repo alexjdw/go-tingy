@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { describe, it } from 'node:test';
 import { checkTag, versionCode } from '../../scripts/android-version';
 import { parseAsset, parseRepo } from '../../scripts/release';
@@ -16,6 +17,16 @@ describe('release script helpers', () => {
     assert.equal(parseAsset('noequals'), null);
     assert.equal(parseAsset('dir/a.apk=x'), null);
     assert.equal(parseAsset('a.apk='), null);
+  });
+});
+
+describe('release workflow', () => {
+  // `expo prebuild --no-install` makes no .xcworkspace: CocoaPods does
+  it('installs the pods before building for iOS', () => {
+    const yml = fs.readFileSync('.github/workflows/release.yml', 'utf8');
+    const pods = yml.indexOf('pod install --project-directory=ios');
+    assert.ok(pods > yml.indexOf('expo prebuild --platform ios --no-install'));
+    assert.ok(pods < yml.indexOf('xcodebuild -workspace'));
   });
 });
 

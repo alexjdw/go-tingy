@@ -21,17 +21,24 @@ export interface Site {
   /** The served app. */
   url: string;
   browser: Browser;
-  /** Shut everything down and delete the build. */
+  /** Shut everything down (and delete the build, if this site made its own). */
   close: () => Promise<void>;
 }
 
-/** Build the web app, serve it and start headless Chrome. `name` only labels the temporary build folder. */
-export async function startSite(name: string): Promise<Site> {
-  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), `go-${name}-`));
-  const removeBuild = () => fs.rmSync(outDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+/**
+ * Serve the web app and start headless Chrome. `npm run test:web` builds the app once and names the folder in
+ * `WEB_BUILD`; a file run on its own, or one that needs a build with other settings (`ownBuild`), builds it here.
+ * `name` only labels such a temporary build folder.
+ */
+export async function startSite(name: string, options: { ownBuild?: boolean } = {}): Promise<Site> {
+  const shared = options.ownBuild ? undefined : process.env.WEB_BUILD;
+  const outDir = shared ?? fs.mkdtempSync(path.join(os.tmpdir(), `go-${name}-`));
+  const removeBuild = () => {
+    if (!shared) fs.rmSync(outDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  };
   let server: Awaited<ReturnType<typeof serveDir>> | undefined;
   try {
-    buildWeb(outDir);
+    if (!shared) buildWeb(outDir);
     server = await serveDir(outDir);
     const browser = await launch({ executablePath: findChrome(), headless: true, args: ['--no-sandbox'] });
     const served = server;

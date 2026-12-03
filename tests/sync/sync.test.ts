@@ -29,6 +29,36 @@ const snap = (over: Partial<Snapshot> = {}): Snapshot => ({
 const puzzle = (id: string, sgf = '(;SZ[19])') => ({ id, title: id, sgf });
 const attempt = (at: number, correct = true): Attempt => ({ correct, ms: 1000, parMs: 2000, at });
 
+describe('collections the player made', () => {
+  it('are kept in the file', () => {
+    assert.deepEqual(parseSnapshot(stringifySnapshot(snap({ collections: ['A'] })))?.collections, ['A']);
+  });
+
+  it('count as no change when there are none, so an upgrade does not make this device "newer"', () => {
+    assert.ok(sameContent(snap(), snap({ collections: [] })));
+    assert.ok(!sameContent(snap(), snap({ collections: ['A'] })));
+  });
+
+  it('follow the newer device, and a deleted one stays deleted', () => {
+    const had = snap({ updatedAt: 1, collections: ['A'] });
+    const dropped = snap({ updatedAt: 2, collections: [] });
+    const merged = mergeSnapshots(had, dropped);
+    assert.deepEqual(merged.collections, []);
+    const back = parseSnapshot(stringifySnapshot(merged))!;
+    assert.deepEqual(mergeSnapshots(had, { ...back, updatedAt: 3 }).collections, []);
+  });
+
+  it('are not lost to a newer file from an app that did not know them', () => {
+    const merged = mergeSnapshots(snap({ updatedAt: 1, collections: ['A'] }), snap({ updatedAt: 2 }));
+    assert.deepEqual(merged.collections, ['A']);
+  });
+
+  it('are all kept when a device syncs for the first time', () => {
+    const merged = mergeSnapshots(snap({ collections: ['A'] }), snap({ collections: ['B'] }), { first: true });
+    assert.deepEqual(merged.collections?.sort(), ['A', 'B']);
+  });
+});
+
 describe('merging two devices', () => {
   it('keeps the puzzles of both', () => {
     const m = mergeSnapshots(snap({ library: [puzzle('a')] }), snap({ library: [puzzle('b')] }));

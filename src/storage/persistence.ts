@@ -40,6 +40,20 @@ export async function loadJoseki(): Promise<string[]> {
 
 export const saveJoseki = (ids: string[]) => AsyncStorage.setItem(JOSEKI, JSON.stringify(ids));
 
+const COLLECTIONS = 'collections.v1';
+
+/** Names of the collections the player made; they exist even with no puzzles in them. */
+export async function loadCollections(): Promise<string[]> {
+  try {
+    const v = JSON.parse((await AsyncStorage.getItem(COLLECTIONS)) ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export const saveCollections = (names: string[]) => AsyncStorage.setItem(COLLECTIONS, JSON.stringify(names));
+
 const SEEN = 'seen.v1';
 
 /** Names of the one-time tutorials the player has finished or dismissed. */

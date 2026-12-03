@@ -60,7 +60,7 @@ describe('syncing with Google Drive in the browser', { skip: skipWithoutChrome }
 
   before(async () => {
     process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID = 'test-client.apps.googleusercontent.com';
-    site = await startSite('sync');
+    site = await startSite('sync', { ownBuild: true }); // with the client id built in
   });
   after(async () => {
     delete process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID;

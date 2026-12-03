@@ -19,6 +19,8 @@ export interface Snapshot {
   deleted: Record<string, number>;
   progress: ProgressMap;
   joseki: string[];
+  /** names of the collections the player made, empty ones included (missing from older versions of the app) */
+  collections?: string[];
   learning: LearningState;
   settings: Settings;
 }
@@ -49,6 +51,9 @@ export function parseSnapshot(text: string): Snapshot | null {
     joseki: v.joseki.filter((x): x is string => typeof x === 'string'),
     learning: v.learning as unknown as LearningState,
     settings: v.settings as unknown as Settings,
+    ...(Array.isArray(v.collections)
+      ? { collections: v.collections.filter((x): x is string => typeof x === 'string') }
+      : {}),
   };
 }
 
@@ -68,6 +73,8 @@ function canonical(s: Snapshot): unknown {
     deleted: sortKeys(s.deleted),
     progress: sortKeys(s.progress),
     joseki: [...s.joseki].sort(),
+    // left out when there are none, so that data synced before collections could be made counts as unchanged
+    ...(s.collections?.length ? { collections: [...s.collections].sort() } : {}),
     learning: {
       spaced: sortKeys(s.learning.spaced),
       learning: sortKeys(s.learning.learning),
@@ -154,7 +161,15 @@ export function mergeSnapshots(a: Snapshot, b: Snapshot, opts: { first?: boolean
     for (const [id, end] of Object.entries(src ?? {})) if (alive(id)) priority[id] = Math.max(end, priority[id] ?? 0);
   if (Object.keys(priority).length) learning.priority = priority;
 
+  // made collections follow the joseki list's rule; a snapshot without the list (an older app) has no say
+  const collections = opts.first
+    ? a.collections || b.collections
+      ? [...new Set([...(a.collections ?? []), ...(b.collections ?? [])])]
+      : undefined
+    : (newer.collections ?? older.collections);
+
   return {
+    ...(collections ? { collections } : {}),
     version: 1,
     updatedAt: Math.max(a.updatedAt, b.updatedAt),
     library: [...byId.values()],

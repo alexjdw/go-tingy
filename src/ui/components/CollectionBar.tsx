@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { TextInput } from './AppText';
 import type { Problem } from '../../data/samples';
-import { childFolders, collectionsOf, inFolder } from '../../sgf/folders';
+import { type Placement, childFolders, collectionsOf, inFolder } from '../../sgf/folders';
 import { ChipRow } from './ChipRow';
 import { Btn, theme } from './theme';
 
@@ -12,10 +12,10 @@ export { collectionsOf };
  * A hook for the collection filter: which collection (and folder inside it) is selected, and the puzzles that match.
  * A selection that no longer exists (the collection was deleted or renamed) falls back to "all".
  */
-export function useCollectionFilter(problems: Problem[]) {
-  const [selected, setSelected] = useState<string | null>(null);
-  const [folderPath, setFolder] = useState<string | null>(null);
-  const collections = useMemo(() => collectionsOf(problems), [problems]);
+export function useCollectionFilter(problems: Problem[], created?: string[], start?: Placement) {
+  const [selected, setSelected] = useState<string | null>(start?.collection ?? null);
+  const [folderPath, setFolder] = useState<string | null>(start?.folder ?? null);
+  const collections = useMemo(() => collectionsOf(problems, created), [problems, created]);
   const active = selected && collections.some(([c]) => c === selected) ? selected : null;
   const folder =
     active && folderPath && problems.some((p) => p.collection === active && inFolder(p, folderPath))
@@ -172,7 +172,13 @@ export function CollectionBar({
           ) : null}
           {onDeleteCollection ? (
             <Btn
-              label={confirm ? `Tap again to delete ${deleteCount} puzzles` : 'Delete collection'}
+              label={
+                !confirm
+                  ? 'Delete collection'
+                  : deleteCount
+                    ? `Tap again to delete ${deleteCount} puzzles`
+                    : 'Tap again to delete'
+              }
               kind="ghost"
               onPress={() => {
                 if (!confirm) return setConfirm(true);

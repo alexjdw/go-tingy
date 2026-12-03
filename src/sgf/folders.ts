@@ -37,11 +37,34 @@ export function layoutPaths(paths: string[], label?: string): { collection?: str
 export const captionOf = (p: Problem): string | undefined =>
   p.collection ? [p.collection, p.folder?.split('/').pop()].filter(Boolean).join(' › ') : undefined;
 
-/** The collections in a library, with how many puzzles each holds (in order of first appearance). */
-export function collectionsOf(problems: Problem[]): [string, number][] {
+/**
+ * The collections in a library, with how many puzzles each holds (in order of first appearance). `created` names the
+ * collections the player made: they are listed even while empty, after the others.
+ */
+export function collectionsOf(problems: Problem[], created: string[] = []): [string, number][] {
   const m = new Map<string, number>();
   for (const p of problems) if (p.collection) m.set(p.collection, (m.get(p.collection) ?? 0) + 1);
+  for (const name of created) if (!m.has(name)) m.set(name, 0);
   return [...m.entries()];
+}
+
+/** The player's own collection names with one more; unchanged for an empty name or one already there. */
+export function addName(created: string[], name: string): string[] {
+  const n = name.trim();
+  return !n || created.includes(n) ? created : [...created, n];
+}
+
+/** The player's own collection names after a rename (two names that become one are listed once). */
+export function renameName(created: string[], from: string, to: string): string[] {
+  const name = to.trim();
+  if (!name || name === from || !created.includes(from)) return created;
+  return [...new Set(created.map((c) => (c === from ? name : c)))];
+}
+
+/** Put these puzzles in a collection (and folder), or in none. */
+export function movePuzzles(problems: Problem[], ids: string[], to: Placement): Problem[] {
+  const moving = new Set(ids);
+  return problems.map((p) => (moving.has(p.id) ? { ...p, collection: to.collection, folder: to.folder } : p));
 }
 
 /** Is the puzzle in `folder` (a path) of its collection, or in a folder below it? An empty path is the whole collection. */

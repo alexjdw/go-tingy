@@ -25,6 +25,8 @@ interface Props {
   onImport: (items: Problem[]) => void;
   /** Names of the collections that exist, to warn when an import adds to one. */
   collectionNames?: string[];
+  /** The collection the player was looking at: imports go there unless another name is chosen. */
+  into?: string;
 }
 
 /** On the web: let the player pick a folder (the browser lists every file in it). Null when nothing was picked. */
@@ -40,7 +42,7 @@ function pickFolderFiles(): Promise<File[] | null> {
   });
 }
 
-export function ImportScreen({ existing, onCancel, onImport, collectionNames = [] }: Props) {
+export function ImportScreen({ existing, onCancel, onImport, collectionNames = [], into }: Props) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [paste, setPaste] = useState('');
   const [notice, setNotice] = useState('');
@@ -97,7 +99,9 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
   const { invalid, duplicates: dups, selected: selectedCount } = summarize(entries);
   // Two or more puzzles at once (a folder, an archive, a file of several puzzles) are asked a collection name first.
   const doImport = () =>
-    selectedCount > 1 ? setNaming(suggestName(entries.filter((e) => e.include))) : onImport(toProblems(entries));
+    selectedCount > 1
+      ? setNaming(into ?? suggestName(entries.filter((e) => e.include)))
+      : onImport(toProblems(entries, Date.now(), into));
   const finishNaming = (name: string | null) => {
     setNaming(null);
     onImport(toProblems(entries, Date.now(), name));

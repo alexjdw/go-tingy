@@ -28,10 +28,12 @@ import { type Attempt, type ProgressMap, type SelfRating, recordAttempt } from '
 import { depthOf, toDepth } from './nav/history';
 import { canGoBack, current, pop, push, replace, reset, type Stack } from './nav/stack';
 import {
+  loadCollections,
   loadJoseki,
   loadLibrary,
   loadProgress,
   loadSeen,
+  saveCollections,
   saveJoseki,
   saveLibrary,
   saveProgress,
@@ -57,7 +59,14 @@ import { Editor } from './ui/screens/Editor';
 import { FONT_FILES } from './ui/fonts';
 import { FromGame } from './ui/screens/FromGame';
 import { Home } from './ui/screens/Home';
-import { collectionsOf, renameCollection as renameCollectionIn } from './sgf/folders';
+import {
+  type Placement,
+  addName,
+  collectionsOf,
+  movePuzzles,
+  renameCollection as renameCollectionIn,
+  renameName,
+} from './sgf/folders';
 import { ImportScreen } from './ui/screens/ImportScreen';
 import { LearningHome } from './ui/screens/LearningHome';
 import { TimedScreen } from './ui/screens/TimedScreen';
@@ -70,16 +79,18 @@ import { getBridge } from './analysis/bridge';
 
 type Screen =
   | { name: 'home' }
-  | { name: 'browse'; addTo?: Category }
+  /** `place`: the collection and folder being looked at, kept for coming back */
+  | { name: 'browse'; addTo?: Category; place?: Placement }
   | { name: 'learning' }
   | { name: 'session' }
   | { name: 'prune' }
   | { name: 'settings' }
   | { name: 'backlog' }
   | { name: 'about' }
-  | { name: 'import' }
-  | { name: 'fromGame' }
-  | { name: 'editor'; problem?: Problem }
+  /** `into`: the collection new puzzles go into */
+  | { name: 'import'; into?: Placement }
+  | { name: 'fromGame'; into?: Placement }
+  | { name: 'editor'; problem?: Problem; into?: Placement }
   | {
       name: 'study';
       problem: Problem;
@@ -108,6 +119,8 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [learning, setLearning] = useState<LearningState>(emptyLearningState());
   const [joseki, setJoseki] = useState<string[]>([]);
+  /** names of the collections the player made (they exist even while empty) */
+  const [collections, setCollections] = useState<string[]>([]);
   const [seen, setSeen] = useState<string[] | null>(null);
   /** puzzles the player deleted -> when, so the deletion reaches their other devices (see src/sync) */
   const [deleted, setDeleted] = useState<Record<string, number>>({});
@@ -147,6 +160,7 @@ export default function App() {
       loadProgress().then(setProgress),
       loadSettings().then(setSettings),
       loadJoseki().then(setJoseki),
+      loadCollections().then(setCollections),
       loadSeen().then(setSeen),
       loadDeleted().then(setDeleted),
       // the saved state, or the newest backup if it is missing or damaged
@@ -215,14 +229,18 @@ export default function App() {
   const problems = [...SAMPLES, ...custom];
 
   const saveProblem = async (p: Problem) => {
-    const next = custom.some((c) => c.id === p.id) ? custom.map((c) => (c.id === p.id ? p : c)) : [...custom, p];
+    const into = screen.name === 'editor' && !screen.problem ? screen.into : undefined;
+    const next = custom.some((c) => c.id === p.id)
+      ? custom.map((c) => (c.id === p.id ? p : c))
+      : [...custom, { ...p, ...into }];
     setCustom(next);
     await saveLibrary(next);
     back();
   };
 
   /** A puzzle made from a game is saved, then opened in the Editor (Back from there returns to the list). */
-  const saveAndEdit = async (p: Problem) => {
+  const saveAndEdit = async (made: Problem) => {
+    const p = { ...made, ...(screen.name === 'fromGame' ? screen.into : undefined) };
     const next = [...custom, p];
     setCustom(next);
     await saveLibrary(next);
@@ -236,10 +254,27 @@ export default function App() {
     back();
   };
 
+  const changeCollections = async (names: string[]) => {
+    setCollections(names);
+    await saveCollections(names);
+  };
+
   const renameCollection = async (from: string, to: string) => {
     const next = renameCollectionIn(custom, from, to);
     setCustom(next);
     await saveLibrary(next);
+    await changeCollections(renameName(collections, from, to));
+  };
+
+  const moveToCollection = async (id: string, to: Placement) => {
+    const next = movePuzzles(custom, [id], to);
+    setCustom(next);
+    await saveLibrary(next);
+  };
+
+  const deleteCollection = async (name: string) => {
+    await removeMany(custom.filter((p) => p.collection === name).map((p) => p.id));
+    await changeCollections(collections.filter((c) => c !== name));
   };
 
   const removeMany = async (ids: string[]) => {
@@ -258,6 +293,7 @@ export default function App() {
   const progressRef = useRef(progress);
   const josekiRef = useRef(joseki);
   const settingsRef = useRef(settings);
+  const collectionsRef = useRef(collections);
   const deletedRef = useRef(deleted);
   useEffect(() => {
     customRef.current = custom;
@@ -265,7 +301,8 @@ export default function App() {
     josekiRef.current = joseki;
     settingsRef.current = settings;
     deletedRef.current = deleted;
-  }, [custom, progress, joseki, settings, deleted]);
+    collectionsRef.current = collections;
+  }, [custom, progress, joseki, settings, deleted, collections]);
   const sync = useSync({
     ready: ready && seen !== null,
     busy: screen.name === 'study' || screen.name === 'timedRun',
@@ -275,6 +312,7 @@ export default function App() {
       deleted: deletedRef.current,
       progress: progressRef.current,
       joseki: josekiRef.current,
+      collections: collectionsRef.current,
       learning: learningRef.current,
       settings: settingsRef.current,
     }),
@@ -285,6 +323,7 @@ export default function App() {
       void saveProgress(m.progress);
       setJoseki(m.joseki);
       void saveJoseki(m.joseki);
+      void changeCollections(m.collections ?? []);
       setDeleted(m.deleted);
       void saveDeleted(m.deleted);
       setSettings(m.settings);
@@ -293,7 +332,7 @@ export default function App() {
       setLearning(m.learning);
       void learningStore.save(m.learning);
     },
-    version: [custom, progress, joseki, learning, settings, deleted],
+    version: [custom, progress, joseki, learning, settings, deleted, collections],
   });
 
   /** A one-time tutorial was finished or dismissed; it is not shown again. */
@@ -460,12 +499,17 @@ export default function App() {
               onBack={back}
               onPlay={(problem) => go({ name: 'study', problem, mode: 'unguided' })}
               onToggleCategory={toggleCategory}
-              onNew={() => go({ name: 'editor' })}
-              onImport={() => go({ name: 'import' })}
-              onFromGame={() => go({ name: 'fromGame' })}
+              created={collections}
+              place={screen.place}
+              onPlaceChange={(place) => swap({ ...screen, place })}
+              onNew={(into) => go({ name: 'editor', into })}
+              onImport={(into) => go({ name: 'import', into })}
+              onFromGame={(into) => go({ name: 'fromGame', into })}
+              onCreateCollection={(name) => void changeCollections(addName(collections, name))}
+              onMove={(id, to) => void moveToCollection(id, to)}
+              onDeleteCollection={(name) => void deleteCollection(name)}
               onEdit={(problem) => go({ name: 'editor', problem })}
               onDelete={(p) => void removeMany([p.id])}
-              onDeleteMany={(ids) => void removeMany(ids)}
               onRenameCollection={(from, to) => void renameCollection(from, to)}
             />
           )}
@@ -602,7 +646,8 @@ export default function App() {
           {screen.name === 'import' && (
             <ImportScreen
               existing={problems.map((p) => p.sgf)}
-              collectionNames={collectionsOf(problems).map(([c]) => c)}
+              collectionNames={collectionsOf(problems, collections).map(([c]) => c)}
+              into={screen.into?.collection}
               onCancel={back}
               onImport={addMany}
             />

@@ -24,6 +24,16 @@ async function typeInto(page: Page, label: string, text: string) {
   await sleep(200);
 }
 
+/** Tap a point of the full 19x19 board in the editor. */
+async function tapPoint(page: Page, x: number, y: number) {
+  const box = (await page.evaluate(
+    `(() => { const r = [...document.querySelectorAll('svg rect')].filter((e) => e.getAttribute('fill') === 'transparent')[${y * 19 + x}];
+      const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`,
+  )) as { x: number; y: number };
+  await page.mouse.click(box.x, box.y);
+  await sleep(300);
+}
+
 describe('collections', { skip: skipWithoutChrome }, () => {
   let app: App;
   let page: Page;
@@ -138,6 +148,64 @@ describe('collections', { skip: skipWithoutChrome }, () => {
     await click(page, 'Remove all from spaced repetition');
     await expectText(page, '0 of 2 already in spaced repetition');
     await click(page, 'Close');
+  });
+
+  it('makes a new, empty collection that is still there after a reload', async () => {
+    await click(page, 'All puzzles');
+    await click(page, 'New collection');
+    await typeInto(page, 'New collection name', 'Life and death');
+    await click(page, 'Create');
+    await expectText(page, 'Life and death (0)');
+    await expectText(page, 'No puzzles here. Move some here');
+    await sleep(300);
+    await page.reload({ waitUntil: 'networkidle0' });
+    await click(page, 'Browse');
+    await expectText(page, 'Life and death (0)');
+  });
+
+  it('moves puzzles into it, and back where they came from', async () => {
+    await click(page, 'Life and death (0)');
+    await click(page, 'Move puzzles here');
+    await expectText(page, 'to Life and death · 0 in it');
+    await clickAria(page, 'Move Peep one to Life and death');
+    await expectText(page, '1 in it');
+    await clickAria(page, 'Move Dent one to Life and death');
+    await expectText(page, '2 in it');
+    await clickAria(page, 'Take Dent one out of Life and death');
+    await expectText(page, '1 in it');
+    await click(page, 'Done');
+    await expectText(page, 'Life and death (1)');
+    await expectText(page, 'Tesuji (2)');
+  });
+
+  it('puts a new puzzle in the collection being looked at, and comes back to it', async () => {
+    await click(page, 'New puzzle');
+    // size, black stones, white stones, then the move tree
+    for (let i = 0; i < 3; i++) await click(page, 'Next ›');
+    await tapPoint(page, 4, 4);
+    await click(page, 'Save puzzle');
+    await expectText(page, 'Life and death (2)');
+    await expectText(page, 'Move puzzles here');
+  });
+
+  it('imports into the collection being looked at', async () => {
+    await clickAria(page, 'Import SGF files');
+    await page.type('textarea', SGF(7));
+    await click(page, 'Add pasted text');
+    await click(page, 'Import 1');
+    await expectText(page, 'Life and death (3)');
+  });
+
+  it('deletes an empty collection', async () => {
+    await click(page, 'All puzzles');
+    await click(page, 'New collection');
+    await typeInto(page, 'New collection name', 'Scratch');
+    await click(page, 'Create');
+    await click(page, 'Delete collection');
+    await click(page, 'Tap again to delete');
+    await expectText(page, 'New collection');
+    await sleep(300);
+    assert.doesNotMatch(await bodyText(page), /Scratch/);
   });
 
   it('threw no errors', () => {

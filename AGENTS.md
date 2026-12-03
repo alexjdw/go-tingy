@@ -212,8 +212,12 @@ A collection is a named folder of puzzles: `Problem.collection` is its name and 
 (`Part 1/Peep`). Importing two or more puzzles at once (a folder, a zip with folders, a file of several puzzles) first
 asks the player for the collection's name (`suggestName` offers one; "No collection" skips it). The folders of a zip or
 a picked folder (web: "Choose folder…") are kept. Browse (also as Add puzzles) shows collection chips, then the
-folders inside the chosen one; Browse can rename and delete a collection. The logic is in `src/sgf/folders.ts`, tested
-in `tests/sgf/folders.test.ts` and `tests/web/collections.web.ts`.
+folders inside the chosen one; Browse can rename and delete a collection. **New collection** makes an empty one: the
+names of made collections are stored (`collections.v1`, synced as `Snapshot.collections`), so they stay while empty.
+With a collection chosen, **Move puzzles here** shows the player's own puzzles to move in or out (built-in ones cannot
+be moved), and New puzzle, New from game and Import put their puzzles there; Browse comes back to it afterwards
+(`place` on the browse screen). The logic is in `src/sgf/folders.ts`, tested in `tests/sgf/folders.test.ts` and
+`tests/web/collections.web.ts`.
 
 ## Cloud sync and the web app
 
@@ -263,7 +267,10 @@ the rest, and show a cheap placeholder instead of making the player wait. Check 
 ## Testing
 
 `npm run check` runs the typecheck, ESLint, the Prettier check and the tests (`node:test` via `tsx`, no device needed). `npm run test:native` is another opt-in test: it runs `expo prebuild` into `.native-test/` (git-ignored, excluded from Metro) and checks the generated iOS and Android projects. It cannot compile or run the app (no Xcode here). On Windows the iOS step reports the platform as Linux, because Expo's CLI otherwise refuses to generate the iOS project. After adding a native dependency, run `npm run privacy:sync` and `npm run test:native`. Never put a symlink or junction to `node_modules` in a scratch project: Expo's Android generation hangs on it.
-`npm run test:web` is a separate, slower browser test (needs Chrome, builds the web app): it walks every screen at several sizes with a large library and fails on covered, clipped or collapsed buttons. Run it after layout changes; unit tests can't see layout bugs. It also runs `tests/web/journeys.web.ts` (the Home, Browse, Learning and spaced-repetition session flows, end to end) and `tests/web/batching.web.ts` (tiles load 10 at a time) `tests/web/from-game.web.ts` (New from game, end to end) and `tests/web/joseki.web.ts` (joseki mode) and `tests/web/stats.web.ts` (tile stats) and `tests/web/follow.web.ts` (guided runs and their tutorial) and `tests/web/collections.web.ts` (collections, folders, naming an import). Change a flow or a button label and these tell you what broke.
+`npm run test:web` is a separate, slower browser test (needs Chrome). `scripts/test-web.ts` builds the web app once,
+shares it (`WEB_BUILD`) and runs four files at once, the layout check first. While working, run only the files a change
+touches (`npm run test:web -- collections journeys`) and the whole suite once, before committing or merging. A test
+that needs its own build settings passes `ownBuild` to `startSite`. The suite walks every screen at several sizes with a large library and fails on covered, clipped or collapsed buttons. Run it after layout changes; unit tests can't see layout bugs. It also runs `tests/web/journeys.web.ts` (the Home, Browse, Learning and spaced-repetition session flows, end to end) and `tests/web/batching.web.ts` (tiles load 10 at a time) `tests/web/from-game.web.ts` (New from game, end to end) and `tests/web/joseki.web.ts` (joseki mode) and `tests/web/stats.web.ts` (tile stats) and `tests/web/follow.web.ts` (guided runs and their tutorial) and `tests/web/collections.web.ts` (collections, folders, naming an import). Change a flow or a button label and these tell you what broke.
 
 Puzzle tiles (`PuzzleGrid`) are drawn in batches of `BATCH_SIZE` (10): more load on scroll or from a "Show N more" button. A screen whose list changes (a filter) must give the grid a new `key` so it restarts at the first batch. FlatList unmounts tiles far off screen, so tests must not expect every loaded tile to be in the DOM. In React Native Web a bare horizontal `ScrollView` shrinks when a long list is below it, so use `ChipRow` for rows of buttons.
 `tests/fixtures/` holds real

@@ -2,13 +2,16 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Problem } from '../../src/data/samples';
 import {
+  addName,
   captionOf,
   childFolders,
   collectionsOf,
   inFolder,
   layoutPaths,
+  movePuzzles,
   placeAll,
   renameCollection,
+  renameName,
   suggestName,
 } from '../../src/sgf/folders';
 import { addToBatch, readPickedFile, readPickedFolder, toProblems } from '../../src/sgf/importer';
@@ -46,6 +49,35 @@ describe('layoutPaths', () => {
 
   it('gives a lone file no collection', () => {
     assert.deepEqual(layoutPaths(['one.sgf'], 'one'), { items: [{ name: 'one.sgf' }] });
+  });
+});
+
+describe('collections the player makes', () => {
+  const lib = [p('1', 'A', 'x'), p('2')];
+
+  it('are listed while empty, once each', () => {
+    assert.deepEqual(collectionsOf(lib, ['New', 'A']), [
+      ['A', 1],
+      ['New', 0],
+    ]);
+  });
+
+  it('keep a list of names without blanks or repeats', () => {
+    assert.deepEqual(addName(['A'], '  B '), ['A', 'B']);
+    assert.deepEqual(addName(['A'], 'A'), ['A']);
+    assert.deepEqual(addName(['A'], '  '), ['A']);
+    assert.deepEqual(renameName(['A', 'B'], 'A', ' C '), ['C', 'B']);
+    assert.deepEqual(renameName(['A', 'B'], 'A', 'B'), ['B']);
+    assert.deepEqual(renameName(['A'], 'imported', 'C'), ['A']);
+  });
+
+  it('take puzzles in, and let them go', () => {
+    const moved = movePuzzles(lib, ['2'], { collection: 'New', folder: 'f' });
+    assert.deepEqual([moved[1].collection, moved[1].folder], ['New', 'f']);
+    assert.equal(moved[0], lib[0]);
+    const out = movePuzzles(moved, ['1', '2'], {});
+    assert.deepEqual(collectionsOf(out), []);
+    assert.equal(out[0].folder, undefined);
   });
 });
 
