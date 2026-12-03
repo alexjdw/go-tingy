@@ -64,8 +64,11 @@ import {
   addName,
   collectionsOf,
   movePuzzles,
+  pruneHidden,
   renameCollection as renameCollectionIn,
+  renameHidden,
   renameName,
+  setHidden,
 } from './sgf/folders';
 import { ImportScreen } from './ui/screens/ImportScreen';
 import { LearningHome } from './ui/screens/LearningHome';
@@ -254,6 +257,12 @@ export default function App() {
     back();
   };
 
+  const saveHidden = (hiddenCollections: string[]) => {
+    const next = { ...settings, hiddenCollections };
+    setSettings(next);
+    void saveSettings(next);
+  };
+
   const changeCollections = async (names: string[]) => {
     setCollections(names);
     await saveCollections(names);
@@ -262,6 +271,7 @@ export default function App() {
   const renameCollection = async (from: string, to: string) => {
     const next = renameCollectionIn(custom, from, to);
     setCustom(next);
+    saveHidden(renameHidden(settings.hiddenCollections, problems, from, to, collections));
     await saveLibrary(next);
     await changeCollections(renameName(collections, from, to));
   };
@@ -275,12 +285,15 @@ export default function App() {
   const deleteCollection = async (name: string) => {
     await removeMany(custom.filter((p) => p.collection === name).map((p) => p.id));
     await changeCollections(collections.filter((c) => c !== name));
+    saveHidden(setHidden(settings.hiddenCollections, name, false));
   };
 
   const removeMany = async (ids: string[]) => {
     const drop = new Set(ids);
     const next = custom.filter((c) => !drop.has(c.id));
     setCustom(next);
+    const hidden = pruneHidden(settings.hiddenCollections, [...SAMPLES, ...next], collections);
+    if (hidden.length !== settings.hiddenCollections.length) saveHidden(hidden);
     await saveLibrary(next);
     const now = Date.now();
     const marks = { ...deleted, ...Object.fromEntries(ids.map((id) => [id, now])) };
@@ -511,6 +524,8 @@ export default function App() {
               onEdit={(problem) => go({ name: 'editor', problem })}
               onDelete={(p) => void removeMany([p.id])}
               onRenameCollection={(from, to) => void renameCollection(from, to)}
+              hidden={settings.hiddenCollections}
+              onHideCollection={(c, hide) => saveHidden(setHidden(settings.hiddenCollections, c, hide))}
             />
           )}
 

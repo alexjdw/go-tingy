@@ -4,7 +4,17 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { type App, startApp, skipWithoutChrome, expectText, click, clickAria, bodyText, sleep } from '../lib/web';
+import {
+  type App,
+  startApp,
+  skipWithoutChrome,
+  expectText,
+  expectNoText,
+  click,
+  clickAria,
+  bodyText,
+  sleep,
+} from '../lib/web';
 import type { Page } from 'puppeteer-core';
 
 const SGF = (n: number) => `(;GM[1]SZ[9]PL[B]AB[a${'abcdefghi'[n]}]AW[bb](;B[cc]))`;
@@ -210,5 +220,74 @@ describe('collections', { skip: skipWithoutChrome }, () => {
 
   it('threw no errors', () => {
     assert.deepEqual(errors, []);
+  });
+});
+
+describe('hiding a collection', { skip: skipWithoutChrome }, () => {
+  let app: App;
+  let page: Page;
+
+  before(async () => {
+    app = await startApp('hidden-collections', { viewport: { width: 700, height: 1100 }, library: SEEDED });
+    ({ page } = app);
+    await click(page, 'Browse');
+  });
+
+  after(async () => {
+    await app?.close();
+  });
+
+  it('leaves it out until "Hidden collections" is chosen, also after a reload, and brings it back', async () => {
+    await click(page, 'Tesuji (3)');
+    await click(page, 'Hide collection');
+    await expectText(page, 'Hidden collections (1)');
+    await expectNoText(page, 'Tesuji (3)');
+    await expectNoText(page, 'Peep one');
+
+    await page.reload();
+    await expectText(page, 'How do you want to study?');
+    await click(page, 'Browse');
+    await expectText(page, 'Hidden collections (1)');
+    await expectNoText(page, 'Peep one');
+
+    await click(page, 'Hidden collections (1)');
+    await expectText(page, 'Peep one');
+    await click(page, 'Tesuji (3)');
+    await click(page, 'Unhide collection');
+    await expectText(page, 'Tesuji (3)');
+    await expectNoText(page, 'Hidden collections');
+    assert.deepEqual(app.errors, []);
+  });
+});
+
+describe('hiding an empty collection', { skip: skipWithoutChrome }, () => {
+  let app: App;
+  let page: Page;
+
+  before(async () => {
+    app = await startApp('hidden-empty', { viewport: { width: 700, height: 1100 }, library: SEEDED });
+    ({ page } = app);
+    await click(page, 'Browse');
+  });
+
+  after(async () => {
+    await app?.close();
+  });
+
+  it('leaves a new, still empty collection out too, and can delete it for good', async () => {
+    await click(page, 'New collection');
+    await typeInto(page, 'New collection name', 'Later');
+    await click(page, 'Create');
+    await click(page, 'Hide collection');
+    await expectText(page, 'Hidden collections (1)');
+    await expectNoText(page, 'Later (0)');
+
+    await click(page, 'Hidden collections (1)');
+    await click(page, 'Later (0)');
+    await click(page, 'Delete collection');
+    await click(page, 'Tap again to delete');
+    await expectNoText(page, 'Hidden collections');
+    await expectNoText(page, 'Later (0)');
+    assert.deepEqual(app.errors, []);
   });
 });

@@ -93,6 +93,41 @@ export function renameCollection(problems: Problem[], from: string, to: string):
   return problems.map((p) => (p.collection === from ? { ...p, collection: name } : p));
 }
 
+/** The puzzles of the hidden collections (`want` true), or all the others. */
+export function byHidden(problems: Problem[], hidden: readonly string[], want: boolean): Problem[] {
+  const set = new Set(hidden);
+  return problems.filter((p) => (!!p.collection && set.has(p.collection)) === want);
+}
+
+/** Hide or unhide a collection, by name. */
+export function setHidden(hidden: readonly string[], collection: string, on: boolean): string[] {
+  const rest = hidden.filter((c) => c !== collection);
+  return on ? [...rest, collection] : rest;
+}
+
+/**
+ * The hidden list after a rename. The new name is hidden if the old one was, unless it merged into a collection that
+ * exists: then that collection stays as it was. `problems` is the library before the rename.
+ */
+export function renameHidden(
+  hidden: readonly string[],
+  problems: Problem[],
+  from: string,
+  to: string,
+  created: readonly string[] = [],
+): string[] {
+  const name = to.trim();
+  if (!name || name === from || !hidden.includes(from)) return [...hidden];
+  const merged = created.includes(name) || problems.some((p) => p.collection === name);
+  return merged ? setHidden(hidden, from, false) : setHidden(setHidden(hidden, from, false), name, true);
+}
+
+/** Forget hidden names whose collection is gone, so a later collection of the same name is not hidden from the start. */
+export function pruneHidden(hidden: readonly string[], problems: Problem[], created: readonly string[] = []): string[] {
+  const names = new Set([...problems.map((p) => p.collection), ...created]);
+  return hidden.filter((c) => names.has(c));
+}
+
 /** Where an imported puzzle goes. */
 export interface Placement {
   collection?: string;

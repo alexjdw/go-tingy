@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { TextInput } from './AppText';
 import type { Problem } from '../../data/samples';
-import { type Placement, childFolders, collectionsOf, inFolder } from '../../sgf/folders';
+import { type Placement, byHidden, childFolders, collectionsOf, inFolder } from '../../sgf/folders';
 import { ChipRow } from './ChipRow';
 import { Btn, theme } from './theme';
 
@@ -10,12 +10,38 @@ export { collectionsOf };
 
 /**
  * A hook for the collection filter: which collection (and folder inside it) is selected, and the puzzles that match.
- * A selection that no longer exists (the collection was deleted or renamed) falls back to "all".
+ * A selection that no longer exists (the collection was deleted, renamed or hidden) falls back to "all".
+ * Hidden collections are left out of everything, until the player chooses to look at them: then only they are shown.
  */
-export function useCollectionFilter(problems: Problem[], created?: string[], start?: Placement) {
+export function useCollectionFilter(
+  all: Problem[],
+  hidden: readonly string[] = [],
+  created: readonly string[] = [],
+  start?: Placement,
+) {
+  // coming back to a hidden collection (after adding a puzzle to it) opens the hidden view
+  const [wantHidden, setWantHidden] = useState(() => !!start?.collection && hidden.includes(start.collection));
+  const hiddenCount = useMemo(
+    () =>
+      collectionsOf(
+        byHidden(all, hidden, true),
+        created.filter((c) => hidden.includes(c)),
+      ).length,
+    [all, hidden, created],
+  );
+  // with nothing left to unhide, the hidden view ends
+  const showHidden = wantHidden && hiddenCount > 0;
+  const problems = useMemo(() => byHidden(all, hidden, showHidden), [all, hidden, showHidden]);
   const [selected, setSelected] = useState<string | null>(start?.collection ?? null);
   const [folderPath, setFolder] = useState<string | null>(start?.folder ?? null);
-  const collections = useMemo(() => collectionsOf(problems, created), [problems, created]);
+  const collections = useMemo(
+    () =>
+      collectionsOf(
+        problems,
+        created.filter((c) => hidden.includes(c) === showHidden),
+      ),
+    [problems, created, hidden, showHidden],
+  );
   const active = selected && collections.some(([c]) => c === selected) ? selected : null;
   const folder =
     active && folderPath && problems.some((p) => p.collection === active && inFolder(p, folderPath))
@@ -30,7 +56,24 @@ export function useCollectionFilter(problems: Problem[], created?: string[], sta
     setSelected(c);
     setFolder(null);
   };
-  return { collections, active, setSelected: select, folders, folder, setFolder, shown };
+  const toggleHidden = (on: boolean) => {
+    setWantHidden(on);
+    select(null);
+  };
+  return {
+    collections,
+    active,
+    setSelected: select,
+    folders,
+    folder,
+    setFolder,
+    shown,
+    /** the puzzles of the view being looked at: the hidden ones, or all the others */
+    pool: problems,
+    hiddenCount,
+    showHidden,
+    setShowHidden: toggleHidden,
+  };
 }
 
 interface Props {
@@ -51,6 +94,12 @@ interface Props {
    * the whole collection. Everything inside it, folders included, is meant.
    */
   onMenu?: (target: { collection: string; folder: string | null }) => void;
+  /** how many collections are hidden; with `showHidden`, the chips listed are those */
+  hiddenCount?: number;
+  showHidden?: boolean;
+  onShowHidden?: (on: boolean) => void;
+  /** shown for a selected collection: hide it, or bring it back while looking at the hidden ones */
+  onHide?: (collection: string, hide: boolean) => void;
 }
 
 /** A double tap is two taps on the same chip within this many milliseconds. */
@@ -68,6 +117,10 @@ export function CollectionBar({
   deleteCount = 0,
   onRenameCollection,
   onMenu,
+  hiddenCount = 0,
+  showHidden = false,
+  onShowHidden,
+  onHide,
 }: Props) {
   const lastTap = useRef<{ key: string; at: number } | null>(null);
   /** The press handlers of a chip: the tap does `act`, a second quick tap or a long press opens the menu instead. */
@@ -86,20 +139,32 @@ export function CollectionBar({
   });
   const [confirm, setConfirm] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
-  if (!collections.length) return null;
+  if (!collections.length && !hiddenCount) return null;
   const up = folder ? (folder.includes('/') ? folder.slice(0, folder.lastIndexOf('/')) : null) : null;
   return (
     <View style={{ gap: 8 }}>
       <ChipRow>
         <Btn
           label="All puzzles"
-          kind={active ? 'ghost' : 'solid'}
+          kind={active || showHidden ? 'ghost' : 'solid'}
           onPress={() => {
+            if (showHidden) onShowHidden?.(false);
             onSelect(null);
             setConfirm(false);
             setRenaming(null);
           }}
         />
+        {hiddenCount > 0 && onShowHidden ? (
+          <Btn
+            label={`Hidden collections (${hiddenCount})`}
+            kind={showHidden && !active ? 'solid' : 'ghost'}
+            onPress={() => {
+              onShowHidden(true);
+              setConfirm(false);
+              setRenaming(null);
+            }}
+          />
+        ) : null}
         {collections.map(([c, n]) => (
           <Btn
             key={c}
@@ -165,10 +230,20 @@ export function CollectionBar({
           />
           <Btn label="Cancel" kind="ghost" onPress={() => setRenaming(null)} />
         </View>
-      ) : active && (onDeleteCollection || onRenameCollection) ? (
+      ) : active && (onDeleteCollection || onRenameCollection || onHide) ? (
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           {onRenameCollection ? (
             <Btn label="Rename collection" kind="ghost" onPress={() => setRenaming(active)} />
+          ) : null}
+          {onHide ? (
+            <Btn
+              label={showHidden ? 'Unhide collection' : 'Hide collection'}
+              kind="ghost"
+              onPress={() => {
+                onHide(active, !showHidden);
+                setConfirm(false);
+              }}
+            />
           ) : null}
           {onDeleteCollection ? (
             <Btn

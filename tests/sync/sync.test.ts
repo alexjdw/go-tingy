@@ -14,6 +14,7 @@ const SETTINGS = {
   theme: 'dojo',
   board: 'theme',
   stones: 'shell',
+  hiddenCollections: [] as string[],
 } as const;
 const snap = (over: Partial<Snapshot> = {}): Snapshot => ({
   version: 1,

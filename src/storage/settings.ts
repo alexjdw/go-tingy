@@ -20,6 +20,8 @@ export interface Settings {
   /** The board's surface; "theme" takes the one that goes with the theme. */
   board: SurfaceId | 'theme';
   stones: StoneStyle;
+  /** Names of the collections Browse leaves out unless "Hidden collections" is chosen. */
+  hiddenCollections: string[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'dojo',
   board: 'theme',
   stones: 'shell',
+  hiddenCollections: [],
 };
 
 const KEY = 'settings.v1';

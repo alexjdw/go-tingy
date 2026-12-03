@@ -21,7 +21,7 @@ import { exportPuzzle, exportPuzzles } from '../exportSgf';
 import { loadBrowseOrder, saveBrowseOrder } from '../../storage/persistence';
 import { PlusMenu } from '../components/PlusMenu';
 import { PuzzleGrid } from '../components/PuzzleGrid';
-import { type Placement, captionOf, inFolder } from '../../sgf/folders';
+import { type Placement, captionOf, inFolder, collectionsOf } from '../../sgf/folders';
 import { PuzzleTile } from '../components/PuzzleTile';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Btn, theme, themed } from '../components/theme';
@@ -58,6 +58,9 @@ interface Props {
   onEdit: (p: Problem) => void;
   onDelete: (p: Problem) => void;
   onRenameCollection: (collection: string, name: string) => void;
+  /** names of the collections left out unless "Hidden collections" is chosen */
+  hidden: string[];
+  onHideCollection: (collection: string, hide: boolean) => void;
 }
 
 /**
@@ -87,6 +90,8 @@ export function Browse({
   onEdit,
   onDelete,
   onRenameCollection,
+  hidden,
+  onHideCollection,
 }: Props) {
   const {
     collections,
@@ -96,7 +101,11 @@ export function Browse({
     folder,
     setFolder,
     shown: filtered,
-  } = useCollectionFilter(problems, created, place);
+    pool,
+    hiddenCount,
+    showHidden,
+    setShowHidden,
+  } = useCollectionFilter(problems, hidden, created, place);
   /** the destination as new puzzles take it; undefined while all puzzles are shown */
   const here: Placement | undefined = active ? { collection: active, folder: folder ?? undefined } : undefined;
   useEffect(() => {
@@ -109,6 +118,8 @@ export function Browse({
     const name = naming?.trim();
     if (!name) return;
     onCreateCollection(name);
+    // a name that is already a hidden collection is looked at among the hidden ones
+    setShowHidden(hidden.includes(name) && collectionsOf(problems, created).some(([c]) => c === name));
     setSelected(name);
     setNaming(null);
   };
@@ -136,14 +147,16 @@ export function Browse({
     void saveBrowseOrder(next);
   };
   const shown = useMemo(() => sortByAdded(filtered, order), [filtered, order]);
-  /** only the player's own puzzles can be moved */
+  /** only the player's own puzzles can be moved; hidden ones stay out unless they are in the destination */
   const movable = useMemo(
     () =>
       sortByAdded(
-        problems.filter((p) => !p.builtin),
+        problems.filter(
+          (p) => !p.builtin && (!hidden.includes(p.collection ?? '') || p.collection === moving?.to.collection),
+        ),
         order,
       ),
-    [problems, order],
+    [problems, order, hidden, moving],
   );
   /** the puzzles shown that the player made or imported (not the built-in samples) */
   const mine = useMemo(() => shown.filter((p) => !p.builtin), [shown]);
@@ -170,7 +183,9 @@ export function Browse({
     <View style={{ gap: 12 }}>
       <ScreenHeader
         title={addTo ? 'Add puzzles' : 'Browse'}
-        subtitle={addTo ? `to ${NAMES[addTo]} · ${added} added so far` : `${problems.length} puzzles`}
+        subtitle={
+          addTo ? `to ${NAMES[addTo]} · ${added} added so far` : `${pool.length} ${showHidden ? 'hidden ' : ''}puzzles`
+        }
         onBack={onBack}
       />
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -212,6 +227,10 @@ export function Browse({
         folder={folder}
         onFolder={setFolder}
         onRenameCollection={onRenameCollection}
+        hiddenCount={hiddenCount}
+        showHidden={showHidden}
+        onShowHidden={setShowHidden}
+        onHide={onHideCollection}
         onMenu={({ collection, folder: path }) =>
           setBulk({
             title: path ? `${collection} / ${path.split('/').join(' / ')}` : collection,
@@ -262,7 +281,7 @@ export function Browse({
   return (
     <>
       <PuzzleGrid
-        key={`${moving ? 'moving' : ''}/${active ?? 'all'}/${folder ?? ''}/${order}`}
+        key={`${moving ? 'moving' : ''}/${showHidden}/${active ?? 'all'}/${folder ?? ''}/${order}`}
         data={moving ? movable : shown}
         keyExtractor={(p) => p.id}
         header={header}

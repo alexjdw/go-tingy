@@ -212,11 +212,13 @@ A collection is a named folder of puzzles: `Problem.collection` is its name and 
 (`Part 1/Peep`). Importing two or more puzzles at once (a folder, a zip with folders, a file of several puzzles) first
 asks the player for the collection's name (`suggestName` offers one; "No collection" skips it). The folders of a zip or
 a picked folder (web: "Choose folder…") are kept. Browse (also as Add puzzles) shows collection chips, then the
-folders inside the chosen one; Browse can rename and delete a collection. **New collection** makes an empty one: the
+folders inside the chosen one; Browse can rename, delete and hide a collection. **New collection** makes an empty one: the
 names of made collections are stored (`collections.v1`, synced as `Snapshot.collections`), so they stay while empty.
 With a collection chosen, **Move puzzles here** shows the player's own puzzles to move in or out (built-in ones cannot
 be moved), and New puzzle, New from game and Import put their puzzles there; Browse comes back to it afterwards
-(`place` on the browse screen). The logic is in `src/sgf/folders.ts`, tested in `tests/sgf/folders.test.ts` and
+(`place` on the browse screen). Hidden names are `Settings.hiddenCollections` (synced): Browse (and Add puzzles) leaves
+them out, "All puzzles", Export mine and Move puzzles here included, until the "Hidden collections" chip is chosen.
+Study modes are not affected. The logic is in `src/sgf/folders.ts`, tested in `tests/sgf/folders.test.ts` and
 `tests/web/collections.web.ts`.
 
 ## Cloud sync and the web app
