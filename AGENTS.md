@@ -258,8 +258,7 @@ the page `window.katago` (status/query) and `katago.js` pipes JSON lines to a us
 "Ask KataGo", `src/ui/engine.ts`; tested in `tests/tooling/desktop-katago.test.ts` and `tests/web/engine.web.ts`);
 `npm run desktop:prepare` fills `desktop/web`. Metro, ESLint and tsc ignore it. `.github/workflows/release.yml` builds the
 Android APK when a version tag is pushed (the Windows and Mac installers and an iOS simulator app only on a manual run
-with "all"), at most one run per 24 hours
-(a `gate` job skips the rest; "force" on a manual run overrides it). Store builds (.aab, .ipa) stay on EAS.
+with "all"). Store builds (.aab, .ipa) stay on EAS.
 
 ## Copyrighted and scraped puzzles
 

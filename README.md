@@ -169,7 +169,7 @@ phone app.
 - **On GitHub:** a manual run of `.github/workflows/release.yml` with "all" ticked also builds the Windows installer, the
   Mac `.dmg` files (Intel and Apple Silicon) and an iOS simulator build (unsigned, for testing; the store builds come from
   EAS). Run on a version tag, it attaches them to that tag's release; otherwise they are kept as workflow artifacts. A
-  pushed tag builds only the APK. At most one run per 24 hours (a manual run with "force" ticked overrides that).
+  pushed tag builds only the APK.
 - **KataGo second opinions (desktop only).** In the Editor's move tree, **Ask KataGo** shows the engine's favorite moves
   for the position on the board, numbered on the board and listed with win chance, score lead and its line of play.
   The engine is not bundled. Until it is set up, the Editor shows step-by-step instructions for the player's system

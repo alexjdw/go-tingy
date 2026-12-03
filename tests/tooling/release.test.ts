@@ -24,7 +24,9 @@ describe('release workflow', () => {
   it('releases the APK on a tag without signing secrets or the other platforms', () => {
     const yml = fs.readFileSync('.github/workflows/release.yml', 'utf8');
     assert.doesNotMatch(yml, /exit 1\r?\n\s+else\r?\n\s+echo "::warning::No signing secrets/);
-    assert.equal(yml.match(/needs\.gate\.outputs\.go == 'true' && inputs\.all/g)?.length, 2);
+    assert.equal(yml.match(/if: inputs\.all/g)?.length, 2);
+    // every tag push builds: nothing waits for a manual run
+    assert.doesNotMatch(yml, /gate|inputs\.force/);
     assert.match(yml, /!cancelled\(\).*needs\.android\.result == 'success'/);
   });
 
