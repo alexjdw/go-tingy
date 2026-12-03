@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'reac
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import { StudyEngine, chooseFlip, hasSecondSide, rollTri, type Mode } from '../../study/engine';
+import { graphicsPoints } from '../../sgf/graphics';
 import { allPoints, boardDims, type Point, type SgfNode } from '../../sgf/parser';
 import { canSplitAt, splitAt } from '../../sgf/split';
 import { layoutTree } from '../../study/treeLayout';
@@ -147,7 +148,15 @@ export function Study({
   );
   /** The first side of a joseki is done, and the other side is still to play. */
   const sidePending = twoSided && side === 'first' && (paper ? rating !== null : engine.snap.status === 'solved');
-  const base = useMemo(() => initialViewport(allPoints(engine.root), engine.dims, engine.open), [engine]);
+  const base = useMemo(
+    () =>
+      initialViewport(
+        [...allPoints(engine.root), ...graphicsPoints(engine.root, engine.dims)],
+        engine.dims,
+        engine.open,
+      ),
+    [engine],
+  );
   const zoom = useZoom(base);
   // a tall puzzle is drawn smaller, so the "to play" line under it is on screen without scrolling
   const boardW = fitWidth(zoom.view, Math.min(width - 24, 560), screenH - BOARD_CHROME);
@@ -464,6 +473,7 @@ export function Study({
                 ? answer.numbers.map((m) => ({ kind: 'LB' as const, point: m.point, label: String(m.n) }))
                 : engine.markup()
             }
+            graphics={answer ? undefined : engine.graphics()}
             onPlay={onTap}
             open={engine.open}
             animKey={engine.placed}

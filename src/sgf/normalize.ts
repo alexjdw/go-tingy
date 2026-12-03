@@ -6,8 +6,8 @@ export interface Prepared {
   notes: string[];
 }
 
-const ADDITIVE = new Set(['AB', 'AW', 'AE']);
-const SETUP_ONLY = new Set(['AB', 'AW', 'AE', 'PL', 'C', 'GM', 'FF', 'SZ', 'GN']);
+const ADDITIVE = new Set(['AB', 'AW', 'AE', 'GFX']);
+const SETUP_ONLY = new Set(['AB', 'AW', 'AE', 'PL', 'C', 'GM', 'FF', 'SZ', 'GN', 'GFX']);
 const PLAYER: Record<string, 'B' | 'W'> = { '1': 'B', b: 'B', black: 'B', '2': 'W', w: 'W', white: 'W' };
 
 /**

@@ -351,7 +351,13 @@ export function flipColors(root: SgfNode) {
     const props: Record<string, string[]> = {};
     for (const [k, v] of Object.entries(n.props)) {
       props[KEY_SWAP[k] ?? k] =
-        k === 'PL' ? v.map((x) => (x === 'B' ? 'W' : x === 'W' ? 'B' : x)) : k === 'C' ? v.map(swapWords) : v;
+        k === 'PL'
+          ? v.map((x) => (x === 'B' ? 'W' : x === 'W' ? 'B' : x))
+          : k === 'C'
+            ? v.map(swapWords)
+            : k === 'GFX' // shaded territory (see graphics.ts)
+              ? v.map((x) => x.replace(/^(black|white):/, (m) => (m === 'black:' ? 'white:' : 'black:')))
+              : v;
     }
     n.props = props;
     n.children.forEach(walk);

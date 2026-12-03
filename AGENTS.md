@@ -137,6 +137,15 @@ the point. Tiles pass `small` (no grain on stones); paper mode stays a flat diag
 path (grid, stars, shadows, shell lines, flecks) and only a stone is a shape of its own; on the web all boards use one
 set of gradients (`BoardDefs.web.tsx`), on a phone each declares them. Tests: `tests/go/look.test.ts`, `tests/web/appearance.web.ts`.
 
+## Board graphics (arrows and territory)
+
+The Editor's **Arrow** and **Territory** tools put graphics on the current node, kept in the custom SGF property `GFX`
+(`arrow:cc:ee`; territory `black:aa` one point, `black:aa:ee` a line through its points, and a path ending where it
+began is a filled shape; see `src/sgf/graphics.ts`, pure). Points tapped one by one make a line or shape; a drag a box. The values only describe shapes: never render
+SVG markup from a file. `flipColors` swaps the shades. A tap or drag goes through `DragLayer` over the board;
+`BoardGraphics` draws the shade under the stones and the arrows above them, their dashes moving (still in paper mode).
+Thumbnails leave them out. Tests: `tests/sgf/graphics.test.ts`, `tests/web/graphics.web.ts`.
+
 ## Exporting a puzzle
 
 The + menu of a tile (Browse, Guided Learning) has **Export SGF**: on the web and in the desktop app the browser downloads

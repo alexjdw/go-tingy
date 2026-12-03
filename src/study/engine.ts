@@ -1,5 +1,6 @@
 import { type Board } from '../go/board';
 import { initialBoard } from '../go/setup';
+import { type Graphics, NO_GRAPHICS, readGraphics } from '../sgf/graphics';
 import { splitLabel } from '../sgf/markup';
 import { preferredChild, solutionKids } from './lines';
 import type { Attempt } from '../progress/skill';
@@ -458,6 +459,11 @@ export class StudyEngine {
       if (point) out.push({ kind: 'LB', point, label });
     }
     return out;
+  }
+
+  /** Arrows and shaded territory of the current position. */
+  graphics(): Graphics {
+    return this.snap.node ? readGraphics(this.snap.node.props, this.dims) : NO_GRAPHICS;
   }
 
   comment(): string {

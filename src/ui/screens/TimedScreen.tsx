@@ -14,6 +14,7 @@ import {
 import type { SkillBar as SkillBarData } from '../../progress/skill';
 import { SolvedStamp } from '../components/SolvedStamp';
 import { SkillBar } from '../components/SkillBar';
+import { graphicsPoints } from '../../sgf/graphics';
 import { allPoints, type Point } from '../../sgf/parser';
 import { TimedRun } from '../../study/timed';
 import { BoardView } from '../components/Board';
@@ -60,7 +61,10 @@ export function TimedScreen({ problem, best, joseki, bar, auto, onExit, onFirstM
   const finished = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const base = useMemo(() => initialViewport(allPoints(run.engine.root), run.engine.dims, run.engine.open), [run]);
+  const base = useMemo(() => {
+    const { root, dims, open } = run.engine;
+    return initialViewport([...allPoints(root), ...graphicsPoints(root, dims)], dims, open);
+  }, [run]);
   const zoom = useZoom(base);
 
   // keep the clock display moving
@@ -190,6 +194,7 @@ export function TimedScreen({ problem, best, joseki, bar, auto, onExit, onFirstM
               last={s.last}
               hints={[]}
               markup={run.engine.markup()}
+              graphics={run.engine.graphics()}
               onPlay={onTap}
               open={run.engine.open}
               animKey={run.engine.placed}

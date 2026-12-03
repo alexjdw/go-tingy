@@ -2,7 +2,9 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Circle, G, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import type { Board as GoBoard } from '../../go/board';
 import { SURFACES, circlePath, hashText, stoneLook } from '../../go/look';
+import { type Graphics, NO_GRAPHICS } from '../../sgf/graphics';
 import { BoardDefs } from './BoardDefs';
+import { Arrows, TerritoryShade } from './BoardGraphics';
 import { LookContext } from './look';
 import { type PlacedStone, TexturedStones, Wood } from './Textures';
 import type { Markup } from '../../study/engine';
@@ -19,6 +21,8 @@ interface Props {
   /** User-placed candidate marks (choose-the-moves phase). */
   marks?: Point[];
   markup: Markup[];
+  /** Arrows and shaded territory. */
+  graphics?: Graphics;
   onPlay: (p: Point) => void;
   disabled?: boolean;
   /** Sides drawn without a border (the diagram is a crop there). */
@@ -76,6 +80,7 @@ export function BoardView({
   hints,
   marks = [],
   markup,
+  graphics = NO_GRAPHICS,
   onPlay,
   disabled,
   open = NO_OPEN_EDGES,
@@ -181,6 +186,8 @@ export function BoardView({
       {stars.length ? (
         <Path d={stars.map((p) => circlePath(px(p.x), py(p.y), cell * 0.1)).join('')} fill={C.line} />
       ) : null}
+
+      <TerritoryShade graphics={graphics} cell={cell} px={px} py={py} />
 
       <TexturedStones stones={placed} cell={cell} shadow={shadow} detail={!small} />
       {landing ? (
@@ -298,6 +305,8 @@ export function BoardView({
           }
         }
       })}
+
+      <Arrows arrows={graphics.arrows} still={paper} cell={cell} px={px} py={py} />
 
       {/* Touch targets: per-intersection so it works identically on web and native. */}
       {!disabled &&

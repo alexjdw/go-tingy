@@ -29,6 +29,7 @@ import {
   toSgf,
 } from '../../sgf/parser';
 import { fullViewport } from '../../go/viewport';
+import { GFX, type Shape, boxShape, readGraphics, removeArrowsAt, shade, toggleArrow } from '../../sgf/graphics';
 import { BOARD_PRESETS, resizeSetup, writeBoardProps } from '../../sgf/editing';
 import {
   type MarkKind,
@@ -44,6 +45,7 @@ import { describeExchange } from '../../analysis/describe';
 import { favoriteOf, reviewPuzzle } from '../../analysis/review';
 import { isRefuted, judgeMove, suggestMoves } from '../../analysis/suggest';
 import { BoardView } from '../components/Board';
+import { DragLayer } from '../components/DragLayer';
 import { type Check, CheckPanel } from '../components/CheckPanel';
 import { EnginePanel } from '../components/EnginePanel';
 import { TreeView } from '../components/TreeView';
@@ -55,8 +57,17 @@ import { layoutTree, treeSignature } from '../../study/treeLayout';
 import { useZoom, zoomedTap } from '../zoom';
 
 type Step = 'size' | 'black' | 'white' | 'tree';
-/** What a tap does: play a move, put a mark (triangle, square, circle, cross), or a label (letter, number, own text). */
-type Tool = 'move' | MarkKind | 'label' | 'number' | 'text';
+/**
+ * What a tap does: play a move, put a mark (triangle, square, circle, cross) or a label (letter, number, own text), or
+ * draw a graphic (an arrow, shaded territory) by tapping or dragging.
+ */
+type Tool = 'move' | MarkKind | 'label' | 'number' | 'text' | 'arrow' | 'territory';
+type Shade = Color | null;
+const SHADES: [Shade, string][] = [
+  ['B', 'Shade black'],
+  ['W', 'Shade white'],
+  [null, 'Erase shade'],
+];
 const MARK_TOOLS: [MarkKind, string, string][] = [
   ['TR', '△', 'Triangle'],
   ['SQ', '□', 'Square'],
@@ -118,6 +129,12 @@ export function Editor({ initial, onCancel, onSave }: Props) {
   const [swap, setSwap] = useState(false);
   const [tool, setTool] = useState<Tool>('move');
   const [labelText, setLabelText] = useState('');
+  const [shadeColor, setShadeColor] = useState<Shade>('B');
+  /** the drag going on over the board, and the first end of an arrow made with two taps */
+  const [drag, setDrag] = useState<{ from: Point; to: Point } | null>(null);
+  const [anchor, setAnchor] = useState<{ node: SgfNode; point: Point } | null>(null);
+  /** the points picked one by one for a line or shape of territory, while it is being made */
+  const [picked, setPicked] = useState<{ node: SgfNode; points: Point[] } | null>(null);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [error, setError] = useState('');
   // KataGo helping with the tree: answers each new move, and checks the puzzle before it is saved. Can be switched off.
@@ -308,6 +325,7 @@ export function Editor({ initial, onCancel, onSave }: Props) {
     if (step === 'black') return toggleStone(p, 'B');
     if (step === 'white') return toggleStone(p, 'W');
     if (step !== 'tree') return;
+    if (tool === 'arrow' || tool === 'territory') return; // drawn through the DragLayer instead
 
     if (tool !== 'move') {
       const props = cursor.props;
@@ -344,6 +362,61 @@ export function Editor({ initial, onCancel, onSave }: Props) {
   };
 
   const onTap = (p: Point) => zoomedTap(zoom, p, tap);
+
+  const drawing = step === 'tree' && (tool === 'arrow' || tool === 'territory');
+  const arrowStart = anchor && anchor.node === cursor ? anchor.point : null;
+
+  const corners = picked && picked.node === cursor ? picked.points : [];
+  const samePoint = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
+
+  /** Apply the graphic tool to a drag on a node's properties: a box of territory, or an arrow. */
+  const draw = (props: SgfNode['props'], from: Point, to: Point) => {
+    if (tool === 'territory') shade(props, boxShape(from, to), shadeColor, dims);
+    else toggleArrow(props, from, to);
+  };
+
+  const drawn = () => {
+    setAnchor(null);
+    setPicked(null);
+    setCheck(null);
+    force();
+  };
+
+  const finishShape = (shape: Shape) => {
+    shade(cursor.props, shape, shadeColor, dims);
+    drawn();
+  };
+
+  /** A tap with the territory tool: one more point; the first again closes the shape, the last again ends the line. */
+  const pick = (p: Point) => {
+    if (corners.length > 2 && samePoint(p, corners[0])) return finishShape({ corners, closed: true });
+    if (corners.length && samePoint(p, corners[corners.length - 1])) return finishShape({ corners, closed: false });
+    setPicked({ node: cursor, points: [...corners, p] });
+  };
+
+  const select = (from: Point, to: Point) => {
+    setError('');
+    const tapped = samePoint(from, to);
+    if (tool === 'territory' && (tapped || corners.length)) pick(to);
+    else if (tool === 'arrow' && tapped) {
+      // two taps make an arrow; the same point twice takes off the arrows there
+      if (!arrowStart) return setAnchor({ node: cursor, point: to });
+      if (samePoint(arrowStart, to)) removeArrowsAt(cursor.props, to, dims);
+      else toggleArrow(cursor.props, arrowStart, to);
+      drawn();
+    } else {
+      draw(cursor.props, from, to);
+      drawn();
+    }
+    // a zoomed view goes back after each thing drawn, but not between the points of one shape
+    if (zoom.mode === 'zoomed' && !(tool === 'territory' && tapped)) zoom.reset();
+  };
+
+  // what the board shows: the node's graphics, with the drag in progress already applied
+  const preview = { ...cursor.props };
+  if (preview[GFX]) preview[GFX] = [...preview[GFX]];
+  if (tool === 'territory' && corners.length) shade(preview, { corners, closed: false }, shadeColor, dims);
+  else if (drawing && drag && !samePoint(drag.from, drag.to)) draw(preview, drag.from, drag.to);
 
   const setMark = (m: Mark) => {
     if (cursor === root) return;
@@ -437,31 +510,38 @@ export function Editor({ initial, onCancel, onSave }: Props) {
       </View>
 
       <View style={[styles.boardBox, zoom.mode === 'armed' && { borderColor: theme.accent }]}>
-        <BoardView
-          seed={initial?.sgf}
-          board={board}
-          view={zoom.view}
-          width={boardW}
-          last={lastMove}
-          hints={[]}
-          markup={
-            step === 'tree'
-              ? [
-                  ...marks,
-                  ...labels
-                    .filter((l) => l.point)
-                    .map((l) => ({ kind: 'LB' as const, point: l.point, label: l.label })),
-                  ...suggestions.flatMap((m, i) =>
-                    m.point && !board.get(m.point)
-                      ? [{ kind: 'LB' as const, point: m.point, label: String(i + 1) }]
-                      : [],
-                  ),
-                ]
-              : []
-          }
-          onPlay={onTap}
-          open={open}
-        />
+        <View>
+          <BoardView
+            graphics={step === 'tree' ? readGraphics(preview, dims) : undefined}
+            marks={tool === 'territory' ? corners : tool === 'arrow' && arrowStart ? [arrowStart] : []}
+            seed={initial?.sgf}
+            board={board}
+            view={zoom.view}
+            width={boardW}
+            last={lastMove}
+            hints={[]}
+            markup={
+              step === 'tree'
+                ? [
+                    ...marks,
+                    ...labels
+                      .filter((l) => l.point)
+                      .map((l) => ({ kind: 'LB' as const, point: l.point, label: l.label })),
+                    ...suggestions.flatMap((m, i) =>
+                      m.point && !board.get(m.point)
+                        ? [{ kind: 'LB' as const, point: m.point, label: String(i + 1) }]
+                        : [],
+                    ),
+                  ]
+                : []
+            }
+            onPlay={onTap}
+            open={open}
+          />
+          {drawing && zoom.mode !== 'armed' ? (
+            <DragLayer view={zoom.view} width={boardW} onDrag={setDrag} onSelect={select} />
+          ) : null}
+        </View>
       </View>
 
       {step === 'size' && (
@@ -571,6 +651,12 @@ export function Editor({ initial, onCancel, onSave }: Props) {
               kind={tool === 'text' ? 'solid' : 'ghost'}
               onPress={() => setTool('text')}
             />
+            <Btn label="Arrow" kind={tool === 'arrow' ? 'solid' : 'ghost'} onPress={() => setTool('arrow')} />
+            <Btn
+              label="Territory"
+              kind={tool === 'territory' ? 'solid' : 'ghost'}
+              onPress={() => setTool('territory')}
+            />
             <Btn
               label={`Next: ${nextColor === 'B' ? 'White' : 'Black'}`}
               kind="ghost"
@@ -590,7 +676,55 @@ export function Editor({ initial, onCancel, onSave }: Props) {
               />
             </View>
           ) : null}
-          {tool !== 'move' ? (
+          {tool === 'territory' ? (
+            <View style={styles.row}>
+              {SHADES.map(([color, name]) => (
+                <Btn
+                  key={name}
+                  label={name}
+                  kind={shadeColor === color ? 'solid' : 'ghost'}
+                  onPress={() => setShadeColor(color)}
+                />
+              ))}
+            </View>
+          ) : null}
+          {tool === 'territory' && corners.length ? (
+            <View style={styles.row}>
+              <Btn
+                label="Fill shape"
+                disabled={corners.length < 3}
+                onPress={() => finishShape({ corners, closed: true })}
+              />
+              <Btn label="Finish line" onPress={() => finishShape({ corners, closed: false })} />
+              <Btn
+                label="Undo point"
+                kind="ghost"
+                onPress={() => setPicked({ node: cursor, points: corners.slice(0, -1) })}
+              />
+              <Btn label="Cancel shape" kind="ghost" onPress={() => setPicked(null)} />
+            </View>
+          ) : null}
+          {drawing ? (
+            <Text style={styles.hint}>
+              {tool === 'territory'
+                ? 'Tap points one by one, then Fill shape (or tap the first again) or Finish line (or tap the last again). Drag for a box. Selecting shaded points again takes the shade off.'
+                : 'Drag from the start of the arrow to its end, or tap both. Tap one point twice to remove its arrows.'}
+            </Text>
+          ) : null}
+          {cursor.props[GFX] ? (
+            <View style={styles.row}>
+              <Btn
+                label="Clear graphics"
+                kind="ghost"
+                onPress={() => {
+                  delete cursor.props[GFX];
+                  setAnchor(null);
+                  force();
+                }}
+              />
+            </View>
+          ) : null}
+          {tool !== 'move' && !drawing ? (
             <Text style={styles.hint}>
               {tool === 'text' && !cleanLabel(labelText)
                 ? 'Type the label above, then tap points to put it on the board.'
