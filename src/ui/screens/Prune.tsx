@@ -1,32 +1,63 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
-import { easiestFirst, isEasy } from '../../progress/practice';
+import { easiestFirst, isEasy, zeroScore } from '../../progress/practice';
 import { type ProgressMap, computeSkill } from '../../progress/skill';
+import { CollectionBar, useCollectionFilter } from '../components/CollectionBar';
 import { PuzzleGrid } from '../components/PuzzleGrid';
 import { PuzzleTile } from '../components/PuzzleTile';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { Btn, theme, themed } from '../components/theme';
 
 interface Props {
   /** the puzzles in spaced repetition */
   problems: Problem[];
   progress: ProgressMap;
   onRemove: (p: Problem) => void;
+  onRemoveMany: (ids: string[]) => void;
   onBack: () => void;
 }
 
 /**
- * "Prune puzzles": the spaced-repetition puzzles, easiest first, each with a Remove button. Removing keeps its
- * scores, so the puzzle can be added back later.
+ * "Prune puzzles": the spaced-repetition puzzles, easiest first, each with a Remove button. A collection (or a folder
+ * of it) can be chosen and removed whole, and so can every puzzle with a score of 0 among those shown; both ask twice.
+ * Removing keeps a puzzle's scores, so it can be added back later.
  */
-export function Prune({ problems, progress, onRemove, onBack }: Props) {
+export function Prune({ problems, progress, onRemove, onRemoveMany, onBack }: Props) {
+  const { collections, active, setSelected, folders, folder, setFolder, shown } = useCollectionFilter(problems);
   const ordered = useMemo(() => {
-    const byId = new Map(problems.map((p) => [p.id, p]));
+    const byId = new Map(shown.map((p) => [p.id, p]));
     return easiestFirst(
-      problems.map((p) => p.id),
+      shown.map((p) => p.id),
       progress,
     ).map((id) => byId.get(id)!);
-  }, [problems, progress]);
+  }, [shown, progress]);
+  const unscored = useMemo(
+    () =>
+      zeroScore(
+        shown.map((p) => p.id),
+        progress,
+      ),
+    [shown, progress],
+  );
+  /** which bulk button was tapped once, and for which list: another list asks afresh */
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const scope = `${active ?? ''}/${folder ?? ''}`;
+  const bulk = (name: string, label: string, ids: string[]) => {
+    const key = `${name}:${scope}`;
+    return (
+      <Btn
+        label={confirm === key ? `Tap again to remove ${ids.length}` : `${label} (${ids.length})`}
+        kind="ghost"
+        onPress={() => {
+          if (confirm !== key) return setConfirm(key);
+          setConfirm(null);
+          onRemoveMany(ids);
+        }}
+      />
+    );
+  };
   const easy = ordered.filter((p) => isEasy(computeSkill(progress[p.id]).level)).length;
 
   const header = (
@@ -40,11 +71,35 @@ export function Prune({ problems, progress, onRemove, onBack }: Props) {
         }
         onBack={onBack}
       />
+      <CollectionBar
+        collections={collections}
+        active={active}
+        onSelect={setSelected}
+        folders={folders}
+        folder={folder}
+        onFolder={setFolder}
+      />
+      {active || unscored.length ? (
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          {active
+            ? bulk(
+                'all',
+                folder ? 'Remove this folder' : 'Remove this collection',
+                shown.map((p) => p.id),
+              )
+            : null}
+          {unscored.length ? bulk('zero', 'Remove all with 0 score', unscored) : null}
+        </View>
+      ) : null}
+      {unscored.length ? (
+        <Text style={styles.note}>0 score: never attempted, or never solved. Removing keeps the scores.</Text>
+      ) : null}
     </View>
   );
 
   return (
     <PuzzleGrid
+      key={scope}
       data={ordered}
       keyExtractor={(p) => p.id}
       header={header}
@@ -75,3 +130,7 @@ export function Prune({ problems, progress, onRemove, onBack }: Props) {
     />
   );
 }
+
+const styles = themed(() => ({
+  note: { color: theme.muted, fontSize: 13 },
+}));

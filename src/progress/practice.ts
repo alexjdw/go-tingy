@@ -42,6 +42,10 @@ export function learningAction(s: LearningState, id: string, learnerMoves: numbe
 /** A puzzle is "easy" for pruning when its skill level is gold or silver. */
 export const isEasy = (level: Level) => level === 'gold' || level === 'silver';
 
+/** Ids with a score of 0: never attempted, or every recent attempt failed. */
+export const zeroScore = (ids: readonly string[], progress: Record<string, Attempt[]>) =>
+  ids.filter((id) => computeSkill(progress[id]).score === 0);
+
 const LEVEL_RANK: Record<Level, number> = { gold: 5, silver: 4, green: 3, yellow: 2, red: 1, new: 0 };
 
 /**

@@ -46,6 +46,7 @@ src/sgf/                  parser, validator, normalizer, editing helpers, encodi
                           fromGame (a game -> a puzzle: moves + crop), folders (collections and their
                           folders: naming an import, browsing, rename) (pure TS)
 src/go/board.ts           board rules (cols x rows): captures, suicide, simple ko                (pure TS)
+src/go/graphicsShapes.ts   territory and arrow outlines as SVG paths                            (pure TS)
 src/go/viewport.ts        what part of the board is shown, and where the grid lines go           (pure TS)
 src/go/thumbnail.ts       the 7x7 window a puzzle tile draws                                     (pure TS)
 src/go/setup.ts           a puzzle's starting position from its SGF                              (pure TS)
@@ -115,6 +116,13 @@ ten perfect attempts (gold, due in three weeks). Long press or double tap on a c
 with View more. Letters (LB) on a puzzle only force a choice when one of them is a correct branch (`choicePoints`); otherwise they just explain. Tests: `tests/progress/backlog.test.ts`, `tests/study/auto.test.ts`, `tests/web/backlog.web.ts`,
 `tests/web/chips.web.ts`, `tests/web/collections.web.ts`.
 
+## Pruning
+
+Prune puzzles (from the end of a spaced session) lists the spaced puzzles easiest first. Collection and folder chips
+narrow the list (hidden collections included: study modes ignore hiding); **Remove this collection / folder** and
+**Remove all with 0 score** (`zeroScore`: never attempted or never solved, among those shown) take many out after a
+second tap. Removing keeps the scores. Tests: `tests/progress/practice.test.ts`, `tests/web/prune.web.ts`.
+
 ## Marks and labels in the Editor
 
 With the move tree open, the tool row has Move, Label A/B/C, triangle, square, circle, cross (TR, SQ, CR, MA), number labels
@@ -143,8 +151,9 @@ The Editor's **Arrow** and **Territory** tools put graphics on the current node,
 (`arrow:cc:ee`; territory `black:aa` one point, `black:aa:ee` a line through its points, and a path ending where it
 began is a filled shape; see `src/sgf/graphics.ts`, pure). Points tapped one by one make a line or shape; a drag a box. The values only describe shapes: never render
 SVG markup from a file. `flipColors` swaps the shades. A tap or drag goes through `DragLayer` over the board;
-`BoardGraphics` draws the shade under the stones and the arrows above them, their dashes moving (still in paper mode).
-Thumbnails leave them out. Tests: `tests/sgf/graphics.test.ts`, `tests/web/graphics.web.ts`.
+`BoardGraphics` draws the shade under the stones and the arrows above them (curved, in the theme's accent color), their
+dashes moving (still in paper mode); the outlines are `src/go/graphicsShapes.ts` (pure).
+Thumbnails leave them out. Tests: `tests/sgf/graphics.test.ts`, `tests/go/graphicsShapes.test.ts`, `tests/web/graphics.web.ts`.
 
 ## Exporting a puzzle
 

@@ -568,6 +568,7 @@ export default function App() {
               problems={spacedMembers}
               progress={progress}
               onRemove={(p) => toggleCategory(p.id, 'spaced', false)}
+              onRemoveMany={(ids) => updateLearning((s) => setCategoryMany(s, 'spaced', ids, false))}
               onBack={back}
             />
           )}

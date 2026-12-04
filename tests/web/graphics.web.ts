@@ -33,9 +33,9 @@ const drawn = (page: Page) =>
   page.evaluate(`(() => {
     const squares = (fill) => [...document.querySelectorAll('svg path[fill="' + fill + '"][fill-opacity]')]
       .reduce((n, p) => n + p.getAttribute('d').split('z').length - 1, 0);
-    const dashes = document.querySelector('svg line[stroke="#ffe08a"]');
+    const dashes = document.querySelector('[data-testid="arrow-dashes"]');
     return { black: squares('#000'), white: squares('#fff'),
-      arrows: document.querySelectorAll('svg polygon[fill="#e5521f"]').length,
+      arrows: document.querySelectorAll('[data-testid="arrow-head"]').length,
       offset: dashes ? dashes.getAttribute('stroke-dashoffset') : null };
   })()`) as Promise<{ black: number; white: number; arrows: number; offset: string | null }>;
 

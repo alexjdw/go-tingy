@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { easiestFirst, isEasy, learningAction } from '../../src/progress/practice';
+import { easiestFirst, isEasy, learningAction, zeroScore } from '../../src/progress/practice';
 import {
   attemptsLeft,
   emptyLearningState,
@@ -10,6 +10,18 @@ import {
   recordTimedResult,
 } from '../../src/progress/learning';
 import type { Attempt } from '../../src/progress/skill';
+
+describe('pruning', () => {
+  it('finds the puzzles with a score of 0: never attempted, or only failed', () => {
+    const tried = (correct: boolean): Attempt => ({ correct, ms: 1000, parMs: 1000, at: 1 });
+    const progress = {
+      missed: [tried(false), tried(false)],
+      solved: [tried(true)],
+      later: [tried(false), tried(true)],
+    };
+    assert.deepEqual(zeroScore(['new', 'missed', 'solved', 'later'], progress), ['new', 'missed']);
+  });
+});
 
 describe('learning mode: what Play does', () => {
   const day = localDay(new Date(2026, 10, 22));
