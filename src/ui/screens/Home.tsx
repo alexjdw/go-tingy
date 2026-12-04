@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../components/AppText';
 import { SyncIndicator } from '../components/SyncIndicator';
 import { Btn, theme, themed } from '../components/theme';
@@ -22,6 +22,9 @@ interface Props {
   /** Google Drive sync, to show whether the player is signed in */
   sync?: SyncApi;
 }
+
+/** Another site's directory of professional games; it opens in the browser. */
+const PRO_GAMES_URL = 'https://kifubara.app/games';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -75,6 +78,16 @@ export function Home({
         onPress={onLearning}
       />
       <ModeCard title="Browse" status={plural(puzzleCount, 'puzzle')} onPress={onBrowse} />
+
+      <Pressable
+        onPress={() => void Linking.openURL(PRO_GAMES_URL)}
+        accessibilityRole="link"
+        accessibilityLabel="Study pro games on kifubara.app (opens in your browser)"
+        style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+      >
+        <Text style={styles.linkText}>Study pro games ↗</Text>
+        <Text style={styles.linkSite}>kifubara.app</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -116,6 +129,10 @@ const styles = themed(() => ({
     borderWidth: 2,
     borderColor: 'transparent',
   },
+  // quieter than the study modes: an outline, small muted text
+  link: { alignItems: 'center', borderRadius: 14, paddingVertical: 12, borderWidth: 1, borderColor: theme.line },
+  linkText: { color: theme.muted, fontSize: 15, fontWeight: '600' },
+  linkSite: { color: theme.muted, fontSize: 12, marginTop: 2 },
   cardHot: { borderColor: theme.highlight },
   cardTitle: { color: theme.text, fontSize: 22, fontWeight: '800' },
   status: { color: theme.muted, fontSize: 14, marginTop: 4, fontWeight: '600' },
