@@ -33,6 +33,8 @@ shows the last one; Back pops it, and the Android back button does the same (fro
 
 The app opens on **Home**, where the player picks one of three modes: **Spaced repetition** (a review session that starts at once; Add puzzles and Prune puzzles are on its
 end screen), **Guided Learning** (a list of tiles with Add puzzles at the top) or **Browse** (every puzzle as tiles with Play and +; New puzzle, New from game and Import SGF live here).
+Below the modes, Home has a muted **Study pro games** link to Kifubara's game directory (`https://kifubara.app/games`,
+another site; opened in the browser; `tests/web/pro-games.web.ts`).
 **Add puzzles** (on the Guided Learning screen and the spaced-repetition end screen) opens that same Browse screen with `addTo`
 set to the study mode: the title reads "Add puzzles", each tile has an Add button instead of Play (the + menu is still there),
 and with a collection chosen one button adds the whole collection or folder. So a new player can also create or import there.
