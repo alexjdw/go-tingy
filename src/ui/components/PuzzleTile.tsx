@@ -3,7 +3,8 @@ import { Pressable, View } from 'react-native';
 import { Text } from './AppText';
 import type { StatSection } from '../../progress/stats';
 import type { Problem } from '../../data/samples';
-import { cachedPreview } from '../../go/thumbnail';
+import { cachedPreview, pictureSgf } from '../../go/thumbnail';
+import { quizOf } from '../../quiz/quiz';
 import type { SkillBar as SkillBarData } from '../../progress/skill';
 import { BoardView } from './Board';
 import { SkillBar } from './SkillBar';
@@ -63,6 +64,9 @@ const Thumb = memo(function Thumb({ sgf, width }: { sgf: string; width: number }
 export function PuzzleTile({ problem, width, bar, badge, caption, tags, stats, actions }: Props) {
   const [hover, setHover] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const quiz = quizOf(problem);
+  const picture = pictureSgf(problem);
+  const line = quiz ? ['Question', caption].filter(Boolean).join(' · ') : caption;
   return (
     <Pressable
       accessible={false}
@@ -73,16 +77,24 @@ export function PuzzleTile({ problem, width, bar, badge, caption, tags, stats, a
       onHoverOut={stats ? () => setHover(false) : undefined}
     >
       <View style={styles.thumb}>
-        <Thumb sgf={problem.sgf} width={width - PAD * 2} />
+        {picture === null ? (
+          <View style={[styles.words, { height: width - PAD * 2 }]}>
+            <Text style={styles.prompt} numberOfLines={5}>
+              {quiz?.prompt}
+            </Text>
+          </View>
+        ) : (
+          <Thumb sgf={picture} width={width - PAD * 2} />
+        )}
         {badge ? <View style={styles.badge}>{badge}</View> : null}
       </View>
       {bar ? <SkillBar bar={bar} /> : null}
       <Text style={styles.title} numberOfLines={1}>
         {problem.title}
       </Text>
-      {caption ? (
+      {line ? (
         <Text style={styles.caption} numberOfLines={2}>
-          {caption}
+          {line}
         </Text>
       ) : null}
       {tags?.length ? (
@@ -113,6 +125,8 @@ const styles = themed(() => ({
   tile: { backgroundColor: theme.card, borderRadius: 12, padding: PAD, gap: 6 },
   thumb: { borderRadius: 6, overflow: 'hidden' },
   badge: { position: 'absolute', top: 6, left: 6 },
+  words: { backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center', padding: 10, overflow: 'hidden' },
+  prompt: { color: theme.text, fontSize: 13, textAlign: 'center' },
   title: { color: theme.text, fontSize: 14, fontWeight: '700' },
   caption: { color: theme.muted, fontSize: 12 },
   tags: { color: theme.muted, fontSize: 11 },

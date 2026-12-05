@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { Problem } from '../../data/samples';
+import { isQuestion } from '../../quiz/quiz';
 import { backlogCandidates } from '../../progress/backlog';
 import { type LearningState, inCategory, localDay, learningProgress, skillMark } from '../../progress/learning';
 import { type ProgressMap, computeSkill } from '../../progress/skill';
@@ -85,6 +86,7 @@ export function BacklogPicker({ problems, progress, learning, joseki, count, day
                 learning,
                 learnerMoves: L,
                 joseki: joseki.includes(p.id),
+                question: isQuestion(p),
                 day: localDay(new Date()),
               })
             }

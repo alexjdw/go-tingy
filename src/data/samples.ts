@@ -1,3 +1,5 @@
+import type { Quiz } from '../quiz/quiz';
+
 export interface Problem {
   id: string;
   title: string;
@@ -7,6 +9,8 @@ export interface Problem {
   /** Folders below the collection, "Part 1/Peep". */
   folder?: string;
   builtin?: boolean;
+  /** present on a multiple choice question (see `src/quiz`) */
+  quiz?: Quiz;
 }
 
 /**

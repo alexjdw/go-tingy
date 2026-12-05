@@ -25,14 +25,17 @@ import { graduateToSpaced, setPriority } from './progress/backlog';
 import { type AutoPlan, autoStatus, nextAutoIndex, pickAutoIds } from './study/auto';
 import { type RunKind, learningAction } from './progress/practice';
 import { type Attempt, type ProgressMap, type SelfRating, recordAttempt } from './progress/skill';
+import { takeBackStep } from './nav/backSteps';
 import { depthOf, toDepth } from './nav/history';
 import { canGoBack, current, pop, push, replace, reset, type Stack } from './nav/stack';
 import {
+  loadCategories,
   loadCollections,
   loadJoseki,
   loadLibrary,
   loadProgress,
   loadSeen,
+  saveCategories,
   saveCollections,
   saveJoseki,
   saveLibrary,
@@ -51,6 +54,10 @@ import { LookContext } from './ui/components/look';
 import { SharedDefs } from './ui/components/BoardDefs';
 import { type ThemeId, themeFor } from './ui/palettes';
 import { surfaceFor } from './go/look';
+import { type QuizCategory, mergeCategories, removePuzzles } from './quiz/categories';
+import { fitsFormat, isQuestion } from './quiz/quiz';
+import { QuestionEditor } from './ui/screens/QuestionEditor';
+import { QuizScreen } from './ui/screens/QuizScreen';
 import { DiamondPrompt } from './ui/components/DiamondPrompt';
 import { BacklogPicker } from './ui/screens/BacklogPicker';
 import { useSync } from './ui/useSync';
@@ -94,6 +101,8 @@ type Screen =
   | { name: 'import'; into?: Placement }
   | { name: 'fromGame'; into?: Placement }
   | { name: 'editor'; problem?: Problem; into?: Placement }
+  | { name: 'questionEditor'; problem?: Problem; into?: Placement }
+  | { name: 'quiz'; problem: Problem }
   | {
       name: 'study';
       problem: Problem;
@@ -124,6 +133,8 @@ export default function App() {
   const [joseki, setJoseki] = useState<string[]>([]);
   /** names of the collections the player made (they exist even while empty) */
   const [collections, setCollections] = useState<string[]>([]);
+  /** quiz categories: ordered lists of puzzle ids (see src/quiz) */
+  const [categories, setCategories] = useState<QuizCategory[]>([]);
   const [seen, setSeen] = useState<string[] | null>(null);
   /** puzzles the player deleted -> when, so the deletion reaches their other devices (see src/sync) */
   const [deleted, setDeleted] = useState<Record<string, number>>({});
@@ -148,6 +159,7 @@ export default function App() {
   // The Android back button goes back one screen; from the first screen it leaves the app.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (takeBackStep()) return true;
       if (!canGoBack(stackRef.current)) return false;
       setAuto(null);
       setStack((st) => pop(st));
@@ -164,6 +176,7 @@ export default function App() {
       loadSettings().then(setSettings),
       loadJoseki().then(setJoseki),
       loadCollections().then(setCollections),
+      loadCategories().then(setCategories),
       loadSeen().then(setSeen),
       loadDeleted().then(setDeleted),
       // the saved state, or the newest backup if it is missing or damaged
@@ -194,6 +207,9 @@ export default function App() {
     window.history.replaceState({ depth: 1 }, '');
     const onPop = (e: PopStateEvent) => {
       const before = stackRef.current;
+      // a view open inside the screen is closed instead: return to the screen's history entry
+      const gone = before.length - depthOf(e.state);
+      if (gone > 0 && takeBackStep()) return window.history.go(gone);
       const next = toDepth({ stack: before, forward: forwardRef.current }, depthOf(e.state));
       forwardRef.current = [...next.forward];
       stackRef.current = next.stack;
@@ -229,15 +245,19 @@ export default function App() {
   /** The desktop app (it has the KataGo bridge): splitting a puzzle is offered there. */
   const desktop = useMemo(() => getBridge() !== null, []);
 
-  const problems = [...SAMPLES, ...custom];
+  // what screens get to see; `custom` keeps everything, so that hiding an entry never deletes it
+  const problems = [...SAMPLES, ...custom.filter(fitsFormat)];
 
-  const saveProblem = async (p: Problem) => {
-    const into = screen.name === 'editor' && !screen.problem ? screen.into : undefined;
+  const saveProblem = async (p: Problem, draft?: QuizCategory[]) => {
+    const editing = screen.name === 'editor' || screen.name === 'questionEditor';
+    const into = editing && !screen.problem ? screen.into : undefined;
     const next = custom.some((c) => c.id === p.id)
       ? custom.map((c) => (c.id === p.id ? p : c))
       : [...custom, { ...p, ...into }];
     setCustom(next);
     await saveLibrary(next);
+    // merged, so that categories which arrived from another device while editing are kept
+    if (draft) await changeQuizCategories(mergeCategories(categories, draft, deleted));
     back();
   };
 
@@ -266,6 +286,11 @@ export default function App() {
   const changeCollections = async (names: string[]) => {
     setCollections(names);
     await saveCollections(names);
+  };
+
+  const changeQuizCategories = async (next: QuizCategory[]) => {
+    setCategories(next);
+    await saveCategories(next);
   };
 
   const renameCollection = async (from: string, to: string) => {
@@ -299,6 +324,8 @@ export default function App() {
     const marks = { ...deleted, ...Object.fromEntries(ids.map((id) => [id, now])) };
     setDeleted(marks);
     await saveDeleted(marks);
+    const pruned = removePuzzles(categories, ids);
+    if (pruned !== categories) await changeQuizCategories(pruned);
   };
 
   // Keep the player's data in step with their Google Drive (web only; see src/sync and src/ui/useSync.ts).
@@ -308,6 +335,7 @@ export default function App() {
   const settingsRef = useRef(settings);
   const collectionsRef = useRef(collections);
   const deletedRef = useRef(deleted);
+  const categoriesRef = useRef(categories);
   useEffect(() => {
     customRef.current = custom;
     progressRef.current = progress;
@@ -315,10 +343,11 @@ export default function App() {
     settingsRef.current = settings;
     deletedRef.current = deleted;
     collectionsRef.current = collections;
-  }, [custom, progress, joseki, settings, deleted, collections]);
+    categoriesRef.current = categories;
+  }, [custom, progress, joseki, settings, deleted, collections, categories]);
   const sync = useSync({
     ready: ready && seen !== null,
-    busy: screen.name === 'study' || screen.name === 'timedRun',
+    busy: screen.name === 'study' || screen.name === 'timedRun' || screen.name === 'quiz',
     getContent: () => ({
       version: 1,
       library: customRef.current,
@@ -326,6 +355,7 @@ export default function App() {
       progress: progressRef.current,
       joseki: josekiRef.current,
       collections: collectionsRef.current,
+      categories: categoriesRef.current,
       learning: learningRef.current,
       settings: settingsRef.current,
     }),
@@ -337,6 +367,7 @@ export default function App() {
       setJoseki(m.joseki);
       void saveJoseki(m.joseki);
       void changeCollections(m.collections ?? []);
+      void changeQuizCategories(m.categories ?? []);
       setDeleted(m.deleted);
       void saveDeleted(m.deleted);
       setSettings(m.settings);
@@ -345,7 +376,7 @@ export default function App() {
       setLearning(m.learning);
       void learningStore.save(m.learning);
     },
-    version: [custom, progress, joseki, learning, settings, deleted, collections],
+    version: [custom, progress, joseki, learning, settings, deleted, collections, categories],
   });
 
   /** A one-time tutorial was finished or dismissed; it is not shown again. */
@@ -362,9 +393,21 @@ export default function App() {
     void saveJoseki(next);
   };
 
-  const toggleCategory = (id: string, cat: Category, on: boolean) => updateLearning((s) => setCategory(s, cat, id, on));
+  /** Questions can't be put into guided learning (not built yet). */
+  const allowed = (id: string, cat: Category, on: boolean) =>
+    !on || cat !== 'learning' || !problems.some((p) => p.id === id && isQuestion(p));
+  const toggleCategory = (id: string, cat: Category, on: boolean) => {
+    if (allowed(id, cat, on)) updateLearning((s) => setCategory(s, cat, id, on));
+  };
   const toggleCategoryMany = (ids: string[], cat: Category, on: boolean) =>
-    updateLearning((s) => setCategoryMany(s, cat, ids, on));
+    updateLearning((s) =>
+      setCategoryMany(
+        s,
+        cat,
+        ids.filter((id) => allowed(id, cat, on)),
+        on,
+      ),
+    );
 
   /** Start the next training step of a learning puzzle: a guided run, or a timed run. */
   const startRun = (problem: Problem, kind: RunKind, nav: (s: Screen) => void = go, nonce?: number) => {
@@ -399,7 +442,7 @@ export default function App() {
   const startAuto = (count: number) => {
     const s = learningRef.current;
     const items = problems
-      .filter((p) => inCategory(s, 'learning', p.id))
+      .filter((p) => !isQuestion(p) && inCategory(s, 'learning', p.id))
       .map((p) => ({ id: p.id, learnerMoves: cachedLearnerDepth(p.sgf) }));
     const ids = pickAutoIds(items, s, localDay(new Date()), count);
     if (!ids.length) return;
@@ -473,7 +516,7 @@ export default function App() {
   if (!ready || (!fontsLoaded && !fontError)) return <SafeAreaView style={styles.root} />;
 
   const day = localDay(new Date());
-  const learningMembers = problems.filter((p) => inCategory(learning, 'learning', p.id));
+  const learningMembers = problems.filter((p) => !isQuestion(p) && inCategory(learning, 'learning', p.id));
   const spacedMembers = problems.filter((p) => inCategory(learning, 'spaced', p.id));
 
   return (
@@ -510,18 +553,21 @@ export default function App() {
               joseki={joseki}
               onJosekiChange={setJosekiMode}
               onBack={back}
-              onPlay={(problem) => go({ name: 'study', problem, mode: 'unguided' })}
+              onPlay={(problem) =>
+                go(isQuestion(problem) ? { name: 'quiz', problem } : { name: 'study', problem, mode: 'unguided' })
+              }
               onToggleCategory={toggleCategory}
               created={collections}
               place={screen.place}
               onPlaceChange={(place) => swap({ ...screen, place })}
               onNew={(into) => go({ name: 'editor', into })}
+              onNewQuestion={(into) => go({ name: 'questionEditor', into })}
               onImport={(into) => go({ name: 'import', into })}
               onFromGame={(into) => go({ name: 'fromGame', into })}
               onCreateCollection={(name) => void changeCollections(addName(collections, name))}
               onMove={(id, to) => void moveToCollection(id, to)}
               onDeleteCollection={(name) => void deleteCollection(name)}
-              onEdit={(problem) => go({ name: 'editor', problem })}
+              onEdit={(problem) => go({ name: isQuestion(problem) ? 'questionEditor' : 'editor', problem })}
               onDelete={(p) => void removeMany([p.id])}
               onRenameCollection={(from, to) => void renameCollection(from, to)}
               hidden={settings.hiddenCollections}
@@ -655,13 +701,33 @@ export default function App() {
 
           {screen.name === 'about' && <AboutScreen onBack={back} />}
 
-          {screen.name === 'editor' && <Editor initial={screen.problem} onCancel={back} onSave={saveProblem} />}
+          {screen.name === 'editor' && (
+            <Editor
+              initial={screen.problem}
+              problems={problems}
+              categories={categories}
+              onCancel={back}
+              onSave={saveProblem}
+            />
+          )}
+
+          {screen.name === 'questionEditor' && (
+            <QuestionEditor
+              initial={screen.problem}
+              problems={problems}
+              categories={categories}
+              onCancel={back}
+              onSave={saveProblem}
+            />
+          )}
+
+          {screen.name === 'quiz' && <QuizScreen problem={screen.problem} onExit={back} />}
 
           {screen.name === 'fromGame' && <FromGame onCancel={back} onSave={saveAndEdit} />}
 
           {screen.name === 'import' && (
             <ImportScreen
-              existing={problems.map((p) => p.sgf)}
+              existing={problems.filter((p) => !isQuestion(p)).map((p) => p.sgf)}
               collectionNames={collectionsOf(problems, collections).map(([c]) => c)}
               into={screen.into?.collection}
               onCancel={back}

@@ -422,3 +422,32 @@ describe('changes made while a sync is running', () => {
     assert.equal(applyAfterSync(sent, current, resultOf(snap({ updatedAt: 10 }), false), 20), null);
   });
 });
+
+describe('quiz categories and questions', () => {
+  const category = { id: 'k', name: 'Attachments', items: ['q', 'x'], updatedAt: 5 };
+  const question = {
+    ...puzzle('q', ''),
+    quiz: { prompt: 'Why?', choices: [{ id: 'a', text: 'yes', correct: true as const }] },
+  };
+
+  it('are kept in the file', () => {
+    const back = parseSnapshot(stringifySnapshot(snap({ library: [question], categories: [category] })))!;
+    assert.deepEqual(back.categories, [category]);
+    assert.deepEqual(back.library, [question]);
+  });
+
+  it('are not lost to a newer file from an app that did not know them', () => {
+    const merged = mergeSnapshots(snap({ categories: [category] }), snap({ updatedAt: 2000 }));
+    assert.deepEqual(merged.categories, [category]);
+  });
+
+  it('lose a puzzle deleted on the other device', () => {
+    const merged = mergeSnapshots(snap({ categories: [category] }), snap({ updatedAt: 2000, deleted: { x: 1500 } }));
+    assert.deepEqual(merged.categories?.[0].items, ['q']);
+  });
+
+  it('count as a change only when there are some', () => {
+    assert.ok(sameContent(snap(), snap({ categories: [] })));
+    assert.ok(!sameContent(snap(), snap({ categories: [category] })));
+  });
+});

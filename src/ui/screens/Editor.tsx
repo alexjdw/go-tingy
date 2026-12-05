@@ -6,16 +6,15 @@ import { useCallback, useMemo, useReducer, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from '../components/AppText';
 import type { Problem } from '../../data/samples';
+import type { QuizCategory } from '../../quiz/categories';
+import { changedCategories } from '../../quiz/draft';
 import { Board } from '../../go/board';
 import {
   type Color,
   type Dims,
-  type Edge,
   type OpenEdges,
   type Point,
   type SgfNode,
-  MAX_DIM,
-  MIN_DIM,
   NO_OPEN_EDGES,
   allPoints,
   boardDims,
@@ -29,22 +28,15 @@ import {
   toSgf,
 } from '../../sgf/parser';
 import { fullViewport } from '../../go/viewport';
-import { GFX, type Shape, boxShape, readGraphics, removeArrowsAt, shade, toggleArrow } from '../../sgf/graphics';
-import { BOARD_PRESETS, resizeSetup, writeBoardProps } from '../../sgf/editing';
-import {
-  type MarkKind,
-  MAX_LABEL,
-  cleanLabel,
-  nextLetter,
-  nextNumber,
-  splitLabel,
-  toggleLabel,
-  toggleMark,
-} from '../../sgf/markup';
+import { readGraphics } from '../../sgf/graphics';
+import { resizeSetup, writeBoardProps } from '../../sgf/editing';
 import { describeExchange } from '../../analysis/describe';
 import { favoriteOf, reviewPuzzle } from '../../analysis/review';
 import { isRefuted, judgeMove, suggestMoves } from '../../analysis/suggest';
 import { BoardView } from '../components/Board';
+import { BoardSizePanel } from '../components/BoardSizePanel';
+import { MarkToolButtons, ToolOptions, nodeMarkup, useBoardTools } from '../components/boardTools';
+import { CategoryField } from '../components/CategoryField';
 import { DragLayer } from '../components/DragLayer';
 import { type Check, CheckPanel } from '../components/CheckPanel';
 import { EnginePanel } from '../components/EnginePanel';
@@ -57,23 +49,6 @@ import { layoutTree, treeSignature } from '../../study/treeLayout';
 import { useZoom, zoomedTap } from '../zoom';
 
 type Step = 'size' | 'black' | 'white' | 'tree';
-/**
- * What a tap does: play a move, put a mark (triangle, square, circle, cross) or a label (letter, number, own text), or
- * draw a graphic (an arrow, shaded territory) by tapping or dragging.
- */
-type Tool = 'move' | MarkKind | 'label' | 'number' | 'text' | 'arrow' | 'territory';
-type Shade = Color | null;
-const SHADES: [Shade, string][] = [
-  ['B', 'Shade black'],
-  ['W', 'Shade white'],
-  [null, 'Erase shade'],
-];
-const MARK_TOOLS: [MarkKind, string, string][] = [
-  ['TR', '△', 'Triangle'],
-  ['SQ', '□', 'Square'],
-  ['CR', '○', 'Circle'],
-  ['MA', '✕', 'Cross'],
-];
 type Mark = 'correct' | 'incorrect' | 'neutral';
 
 const STEPS: Step[] = ['size', 'black', 'white', 'tree'];
@@ -94,10 +69,14 @@ const markOf = (n: SgfNode): Mark => (n.props.TE ? 'correct' : n.props.BM ? 'inc
 interface Props {
   initial?: Problem;
   onCancel: () => void;
-  onSave: (p: Problem) => void;
+  /** the library and the quiz categories, for the optional category field */
+  problems?: Problem[];
+  categories?: QuizCategory[];
+  /** `categories` is given when the author changed them */
+  onSave: (p: Problem, categories?: QuizCategory[]) => void;
 }
 
-export function Editor({ initial, onCancel, onSave }: Props) {
+export function Editor({ initial, onCancel, onSave, problems = [], categories = [] }: Props) {
   const { width } = useWindowDimensions();
   const boardW = Math.min(width - 24, 560);
 
@@ -118,8 +97,6 @@ export function Editor({ initial, onCancel, onSave }: Props) {
   const [step, setStep] = useState<Step>(init ? 'tree' : 'size');
   const [dims, setDims] = useState<Dims>(init?.dims ?? { cols: 19, rows: 19 });
   const [open, setOpen] = useState<OpenEdges>(init?.open ?? NO_OPEN_EDGES);
-  const [colsText, setColsText] = useState(String(init?.dims.cols ?? 19));
-  const [rowsText, setRowsText] = useState(String(init?.dims.rows ?? 19));
   const [notice, setNotice] = useState('');
   const [black, setBlack] = useState<Point[]>(init?.black ?? []);
   const [white, setWhite] = useState<Point[]>(init?.white ?? []);
@@ -127,16 +104,12 @@ export function Editor({ initial, onCancel, onSave }: Props) {
   const [cursor, setCursor] = useState<SgfNode>(root);
   const [first, setFirst] = useState<Color>(init?.first ?? 'B');
   const [swap, setSwap] = useState(false);
-  const [tool, setTool] = useState<Tool>('move');
-  const [labelText, setLabelText] = useState('');
-  const [shadeColor, setShadeColor] = useState<Shade>('B');
-  /** the drag going on over the board, and the first end of an arrow made with two taps */
-  const [drag, setDrag] = useState<{ from: Point; to: Point } | null>(null);
-  const [anchor, setAnchor] = useState<{ node: SgfNode; point: Point } | null>(null);
-  /** the points picked one by one for a line or shape of territory, while it is being made */
-  const [picked, setPicked] = useState<{ node: SgfNode; points: Point[] } | null>(null);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [error, setError] = useState('');
+  // the puzzle's id is settled when the editor opens, so that categories can refer to a puzzle not saved yet
+  const [id] = useState(() => initial?.id ?? `c-${Date.now()}`);
+  const [categoriesBefore] = useState(categories);
+  const [categoryDraft, setCategoryDraft] = useState(categories);
   // KataGo helping with the tree: answers each new move, and checks the puzzle before it is saved. Can be switched off.
   const [ai, setAi] = useState(true);
   const [aiBusy, setAiBusy] = useState(false);
@@ -265,11 +238,17 @@ export function Editor({ initial, onCancel, onSave }: Props) {
     }
   };
 
-  const labels = (cursor.props.LB ?? []).map((v) => {
-    const { pt, text } = splitLabel(v);
-    return { point: pointList([pt], dims)[0], label: text };
+  const tools = useBoardTools({
+    node: cursor,
+    dims,
+    occupied: (p) => !!board.get(p),
+    zoom,
+    onChange: () => {
+      setCheck(null);
+      force();
+    },
   });
-  const marks = MARK_TOOLS.flatMap(([kind]) => pointList(cursor.props[kind], dims).map((point) => ({ kind, point })));
+  const { tool } = tools;
 
   /** Resize the board, keeping whatever still fits. Moves outside the new board can't be kept, so the tree goes. */
   const resizeTo = (next: Dims) => {
@@ -291,24 +270,6 @@ export function Editor({ initial, onCancel, onSave }: Props) {
     zoom.reset();
   };
 
-  const dimValue = (text: string) => (/^\d{1,2}$/.test(text.trim()) ? parseInt(text, 10) : NaN);
-  const dimOk = (n: number) => n >= MIN_DIM && n <= MAX_DIM;
-
-  const applyDim = (axis: 'cols' | 'rows', text: string) => {
-    (axis === 'cols' ? setColsText : setRowsText)(text);
-    const n = dimValue(text);
-    if (dimOk(n)) resizeTo({ ...dims, [axis]: n });
-  };
-
-  const choosePreset = (d: Dims) => {
-    setColsText(String(d.cols));
-    setRowsText(String(d.rows));
-    resizeTo(d);
-  };
-
-  const toggleEdge = (edge: Edge) => setOpen((o) => ({ ...o, [edge]: !o[edge] }));
-  const setAllEdges = (isOpen: boolean) => setOpen({ top: isOpen, right: isOpen, bottom: isOpen, left: isOpen });
-
   const toggleStone = (p: Point, color: Color) => {
     const mine = color === 'B' ? black : white;
     const set = color === 'B' ? setBlack : setWhite;
@@ -325,26 +286,7 @@ export function Editor({ initial, onCancel, onSave }: Props) {
     if (step === 'black') return toggleStone(p, 'B');
     if (step === 'white') return toggleStone(p, 'W');
     if (step !== 'tree') return;
-    if (tool === 'arrow' || tool === 'territory') return; // drawn through the DragLayer instead
-
-    if (tool !== 'move') {
-      const props = cursor.props;
-      if (tool === 'label') {
-        // letters go on empty points, A first; tapping a letter again takes it off
-        if (board.get(p)) return;
-        const here = (props.LB ?? []).find((v) => splitLabel(v).pt === pointToSgf(p));
-        const letter = here ? splitLabel(here).text : nextLetter(props);
-        if (letter) toggleLabel(props, letter, p, dims);
-      } else if (tool === 'number') {
-        const here = (props.LB ?? []).find((v) => splitLabel(v).pt === pointToSgf(p));
-        toggleLabel(props, here ? splitLabel(here).text : String(nextNumber(props)), p, dims);
-      } else if (tool === 'text') {
-        toggleLabel(props, labelText, p, dims);
-      } else toggleMark(props, tool, p, dims);
-      setCheck(null);
-      force();
-      return;
-    }
+    if (tool !== 'move') return tools.mark(p);
 
     if (aiBusy) return; // KataGo is still answering the last move
     if (!board.play(p, nextColor)) return; // occupied, suicide or ko
@@ -363,60 +305,12 @@ export function Editor({ initial, onCancel, onSave }: Props) {
 
   const onTap = (p: Point) => zoomedTap(zoom, p, tap);
 
-  const drawing = step === 'tree' && (tool === 'arrow' || tool === 'territory');
-  const arrowStart = anchor && anchor.node === cursor ? anchor.point : null;
-
-  const corners = picked && picked.node === cursor ? picked.points : [];
-  const samePoint = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
-
-  /** Apply the graphic tool to a drag on a node's properties: a box of territory, or an arrow. */
-  const draw = (props: SgfNode['props'], from: Point, to: Point) => {
-    if (tool === 'territory') shade(props, boxShape(from, to), shadeColor, dims);
-    else toggleArrow(props, from, to);
-  };
-
-  const drawn = () => {
-    setAnchor(null);
-    setPicked(null);
-    setCheck(null);
-    force();
-  };
-
-  const finishShape = (shape: Shape) => {
-    shade(cursor.props, shape, shadeColor, dims);
-    drawn();
-  };
-
-  /** A tap with the territory tool: one more point; the first again closes the shape, the last again ends the line. */
-  const pick = (p: Point) => {
-    if (corners.length > 2 && samePoint(p, corners[0])) return finishShape({ corners, closed: true });
-    if (corners.length && samePoint(p, corners[corners.length - 1])) return finishShape({ corners, closed: false });
-    setPicked({ node: cursor, points: [...corners, p] });
-  };
+  const drawing = step === 'tree' && tools.drawing;
 
   const select = (from: Point, to: Point) => {
     setError('');
-    const tapped = samePoint(from, to);
-    if (tool === 'territory' && (tapped || corners.length)) pick(to);
-    else if (tool === 'arrow' && tapped) {
-      // two taps make an arrow; the same point twice takes off the arrows there
-      if (!arrowStart) return setAnchor({ node: cursor, point: to });
-      if (samePoint(arrowStart, to)) removeArrowsAt(cursor.props, to, dims);
-      else toggleArrow(cursor.props, arrowStart, to);
-      drawn();
-    } else {
-      draw(cursor.props, from, to);
-      drawn();
-    }
-    // a zoomed view goes back after each thing drawn, but not between the points of one shape
-    if (zoom.mode === 'zoomed' && !(tool === 'territory' && tapped)) zoom.reset();
+    tools.select(from, to);
   };
-
-  // what the board shows: the node's graphics, with the drag in progress already applied
-  const preview = { ...cursor.props };
-  if (preview[GFX]) preview[GFX] = [...preview[GFX]];
-  if (tool === 'territory' && corners.length) shade(preview, { corners, closed: false }, shadeColor, dims);
-  else if (drawing && drag && !samePoint(drag.from, drag.to)) draw(preview, drag.from, drag.to);
 
   const setMark = (m: Mark) => {
     if (cursor === root) return;
@@ -457,22 +351,25 @@ export function Editor({ initial, onCancel, onSave }: Props) {
     if (white.length) out.props.AW = white.map(pointToSgf);
     else delete out.props.AW;
     // keep what else the puzzle has (the collection it is in, for one)
-    return { ...initial, id: initial?.id ?? `c-${Date.now()}`, title: title.trim() || 'Untitled', sgf: toSgf(out) };
+    return { ...initial, id, title: title.trim() || 'Untitled', sgf: toSgf(out) };
   };
+
+  /** Hand over the puzzle, with the categories if the author changed them. */
+  const finish = (p: Problem) => onSave(p, changedCategories(categoriesBefore, categoryDraft));
 
   /** Save; with KataGo on, check the puzzle first and let the author decide if it finds something. */
   const save = async () => {
     setError('');
     const problem = build();
     if (!problem) return;
-    if (!aiOn || !engine.analyzer) return onSave(problem);
+    if (!aiOn || !engine.analyzer) return finish(problem);
     setCheck({ kind: 'running' });
     try {
       const review = await reviewPuzzle(problem.sgf, engine.analyzer, {
         maxVisits: CHECK_VISITS,
         maxQueries: CHECK_QUERIES,
       });
-      if (review.verdict === 'agrees') return onSave(problem);
+      if (review.verdict === 'agrees') return finish(problem);
       setCheck({ kind: 'done', review, problem, signature });
     } catch (e) {
       setCheck({ kind: 'failed', message: e instanceof Error ? e.message : String(e), problem, signature });
@@ -512,8 +409,8 @@ export function Editor({ initial, onCancel, onSave }: Props) {
       <View style={[styles.boardBox, zoom.mode === 'armed' && { borderColor: theme.accent }]}>
         <View>
           <BoardView
-            graphics={step === 'tree' ? readGraphics(preview, dims) : undefined}
-            marks={tool === 'territory' ? corners : tool === 'arrow' && arrowStart ? [arrowStart] : []}
+            graphics={step === 'tree' ? readGraphics(tools.preview, dims) : undefined}
+            marks={tools.pending}
             seed={initial?.sgf}
             board={board}
             view={zoom.view}
@@ -523,10 +420,7 @@ export function Editor({ initial, onCancel, onSave }: Props) {
             markup={
               step === 'tree'
                 ? [
-                    ...marks,
-                    ...labels
-                      .filter((l) => l.point)
-                      .map((l) => ({ kind: 'LB' as const, point: l.point, label: l.label })),
+                    ...nodeMarkup(cursor.props, dims),
                     ...suggestions.flatMap((m, i) =>
                       m.point && !board.get(m.point)
                         ? [{ kind: 'LB' as const, point: m.point, label: String(i + 1) }]
@@ -539,73 +433,13 @@ export function Editor({ initial, onCancel, onSave }: Props) {
             open={open}
           />
           {drawing && zoom.mode !== 'armed' ? (
-            <DragLayer view={zoom.view} width={boardW} onDrag={setDrag} onSelect={select} />
+            <DragLayer view={zoom.view} width={boardW} onDrag={tools.setDrag} onSelect={select} />
           ) : null}
         </View>
       </View>
 
       {step === 'size' && (
-        <View style={styles.panel}>
-          <Text style={styles.hint}>
-            Board: {dims.cols}×{dims.rows}. Pick a size, or set the width and height yourself.
-          </Text>
-          <View style={styles.row}>
-            {BOARD_PRESETS.map((d) => (
-              <Btn
-                key={`${d.cols}x${d.rows}`}
-                label={`${d.cols}×${d.rows}`}
-                kind={dims.cols === d.cols && dims.rows === d.rows ? 'solid' : 'ghost'}
-                onPress={() => choosePreset(d)}
-              />
-            ))}
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.hint}>Width</Text>
-            <TextInput
-              value={colsText}
-              onChangeText={(t) => applyDim('cols', t)}
-              keyboardType="number-pad"
-              maxLength={2}
-              accessibilityLabel="Board width"
-              style={[styles.input, styles.dimInput, !dimOk(dimValue(colsText)) && styles.invalid]}
-            />
-            <Text style={styles.hint}>× Height</Text>
-            <TextInput
-              value={rowsText}
-              onChangeText={(t) => applyDim('rows', t)}
-              keyboardType="number-pad"
-              maxLength={2}
-              accessibilityLabel="Board height"
-              style={[styles.input, styles.dimInput, !dimOk(dimValue(rowsText)) && styles.invalid]}
-            />
-            <Text style={styles.hint}>
-              ({MIN_DIM}–{MAX_DIM})
-            </Text>
-          </View>
-
-          <Text style={styles.hint}>
-            Borders: turn one off for a diagram cropped from a bigger board (a corner, a side, or the middle).
-          </Text>
-          <View style={styles.row}>
-            {(['top', 'right', 'bottom', 'left'] as Edge[]).map((edge) => (
-              <Btn
-                key={edge}
-                label={`${edge[0].toUpperCase()}${edge.slice(1)}: ${open[edge] ? 'open' : 'border'}`}
-                kind={open[edge] ? 'ghost' : 'solid'}
-                onPress={() => toggleEdge(edge)}
-              />
-            ))}
-          </View>
-          <View style={styles.row}>
-            <Btn label="Remove all borders" kind="ghost" onPress={() => setAllEdges(true)} />
-            <Btn label="Restore all borders" kind="ghost" onPress={() => setAllEdges(false)} />
-          </View>
-          <Text style={styles.hint}>
-            Open sides only change how the board is drawn. Stones on the last row still have no liberties beyond it, so
-            leave room as you would on the full board.
-          </Text>
-          {notice ? <Text style={styles.hint}>{notice}</Text> : null}
-        </View>
+        <BoardSizePanel dims={dims} open={open} notice={notice} onResize={resizeTo} onOpenChange={setOpen} />
       )}
 
       {(step === 'black' || step === 'white') && (
@@ -628,109 +462,15 @@ export function Editor({ initial, onCancel, onSave }: Props) {
           <TreeView layout={treeLayout} current={cursor} onSelect={setCursor} />
 
           <View style={styles.row}>
-            <Btn label="Move" kind={tool === 'move' ? 'solid' : 'ghost'} onPress={() => setTool('move')} />
-            <Btn label="Label A/B/C" kind={tool === 'label' ? 'solid' : 'ghost'} onPress={() => setTool('label')} />
-            {MARK_TOOLS.map(([kind, glyph, name]) => (
-              <Btn
-                key={kind}
-                label={glyph}
-                accessibilityLabel={`${name} mark`}
-                kind={tool === kind ? 'solid' : 'ghost'}
-                onPress={() => setTool(kind)}
-              />
-            ))}
-            <Btn
-              label="1 2 3"
-              accessibilityLabel="Number labels"
-              kind={tool === 'number' ? 'solid' : 'ghost'}
-              onPress={() => setTool('number')}
-            />
-            <Btn
-              label="Text…"
-              accessibilityLabel="Text label"
-              kind={tool === 'text' ? 'solid' : 'ghost'}
-              onPress={() => setTool('text')}
-            />
-            <Btn label="Arrow" kind={tool === 'arrow' ? 'solid' : 'ghost'} onPress={() => setTool('arrow')} />
-            <Btn
-              label="Territory"
-              kind={tool === 'territory' ? 'solid' : 'ghost'}
-              onPress={() => setTool('territory')}
-            />
+            <Btn label="Move" kind={tool === 'move' ? 'solid' : 'ghost'} onPress={() => tools.setTool('move')} />
+            <MarkToolButtons tools={tools} />
             <Btn
               label={`Next: ${nextColor === 'B' ? 'White' : 'Black'}`}
               kind="ghost"
               onPress={() => setSwap((v) => !v)}
             />
           </View>
-          {tool === 'text' ? (
-            <View style={styles.row}>
-              <TextInput
-                value={labelText}
-                onChangeText={setLabelText} // cleaned when placed (toggleLabel), so a space can be typed
-                placeholder={`Label text or emoji (up to ${MAX_LABEL} characters)`}
-                placeholderTextColor={theme.muted}
-                accessibilityLabel="Label text"
-                style={[styles.input, { flex: 1 }]}
-                maxLength={MAX_LABEL * 2}
-              />
-            </View>
-          ) : null}
-          {tool === 'territory' ? (
-            <View style={styles.row}>
-              {SHADES.map(([color, name]) => (
-                <Btn
-                  key={name}
-                  label={name}
-                  kind={shadeColor === color ? 'solid' : 'ghost'}
-                  onPress={() => setShadeColor(color)}
-                />
-              ))}
-            </View>
-          ) : null}
-          {tool === 'territory' && corners.length ? (
-            <View style={styles.row}>
-              <Btn
-                label="Fill shape"
-                disabled={corners.length < 3}
-                onPress={() => finishShape({ corners, closed: true })}
-              />
-              <Btn label="Finish line" onPress={() => finishShape({ corners, closed: false })} />
-              <Btn
-                label="Undo point"
-                kind="ghost"
-                onPress={() => setPicked({ node: cursor, points: corners.slice(0, -1) })}
-              />
-              <Btn label="Cancel shape" kind="ghost" onPress={() => setPicked(null)} />
-            </View>
-          ) : null}
-          {drawing ? (
-            <Text style={styles.hint}>
-              {tool === 'territory'
-                ? 'Tap points one by one, then Fill shape (or tap the first again) or Finish line (or tap the last again). Drag for a box. Selecting shaded points again takes the shade off.'
-                : 'Drag from the start of the arrow to its end, or tap both. Tap one point twice to remove its arrows.'}
-            </Text>
-          ) : null}
-          {cursor.props[GFX] ? (
-            <View style={styles.row}>
-              <Btn
-                label="Clear graphics"
-                kind="ghost"
-                onPress={() => {
-                  delete cursor.props[GFX];
-                  setAnchor(null);
-                  force();
-                }}
-              />
-            </View>
-          ) : null}
-          {tool !== 'move' && !drawing ? (
-            <Text style={styles.hint}>
-              {tool === 'text' && !cleanLabel(labelText)
-                ? 'Type the label above, then tap points to put it on the board.'
-                : 'Tap a point to put the mark there; tap it again to take it off. Tap Move to play moves again.'}
-            </Text>
-          ) : null}
+          <ToolOptions tools={tools} />
           {root.children.length === 0 && cursor === root ? (
             <View style={styles.row}>
               <Text style={styles.hint}>First to play:</Text>
@@ -839,13 +579,20 @@ export function Editor({ initial, onCancel, onSave }: Props) {
             placeholderTextColor={theme.muted}
             style={styles.input}
           />
+          <CategoryField
+            puzzleId={id}
+            title={title}
+            problems={problems}
+            categories={categoryDraft}
+            onChange={setCategoryDraft}
+          />
           {error ? <Text style={{ color: '#e5484d' }}>{error}</Text> : null}
           {check && (check.kind === 'running' || check.signature === signature) ? (
             <CheckPanel
               check={check}
               dims={dims}
               onJump={jumpToKey}
-              onSaveAnyway={() => check.kind !== 'running' && onSave(check.problem)}
+              onSaveAnyway={() => check.kind !== 'running' && finish(check.problem)}
               onDismiss={() => setCheck(null)}
             />
           ) : null}
@@ -888,6 +635,4 @@ const styles = themed(() => ({
   hint: { color: theme.muted, fontSize: 14 },
   crumbs: { color: theme.text, fontSize: 14 },
   input: { backgroundColor: theme.card, color: theme.text, borderRadius: 8, padding: 12, fontSize: 15 },
-  dimInput: { width: 64, textAlign: 'center' },
-  invalid: { borderWidth: 2, borderColor: '#e5484d' },
 }));

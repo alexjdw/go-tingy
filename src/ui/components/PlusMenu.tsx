@@ -22,6 +22,8 @@ interface Props {
   onDelete?: () => void;
   /** save the puzzle to a file (any puzzle, built-in ones too) */
   onExport?: () => void;
+  /** a multiple choice question: no guided learning (not built yet), joseki mode or SGF export */
+  question?: boolean;
   onClose: () => void;
 }
 
@@ -37,8 +39,10 @@ export function PlusMenu({
   canEdit = true,
   onDelete,
   onExport,
+  question = false,
   onClose,
 }: Props) {
+  const noun = question ? 'question' : 'puzzle';
   return (
     <Modal transparent visible={title !== null} animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close menu">
@@ -46,18 +50,20 @@ export function PlusMenu({
           <Text style={styles.title} numberOfLines={2}>
             {title}
           </Text>
-          <Text style={styles.sub}>Study this puzzle in:</Text>
+          <Text style={styles.sub}>Study this {noun} in:</Text>
           <Btn
             label={spaced ? '✓ Spaced repetition (tap to remove)' : 'Add to spaced repetition'}
             kind={spaced ? 'solid' : 'ghost'}
             onPress={() => onToggle('spaced', !spaced)}
           />
-          <Btn
-            label={learning ? '✓ Guided learning (tap to remove)' : 'Add to guided learning'}
-            kind={learning ? 'solid' : 'ghost'}
-            onPress={() => onToggle('learning', !learning)}
-          />
-          {onJosekiChange ? (
+          {!question || learning ? (
+            <Btn
+              label={learning ? '✓ Guided learning (tap to remove)' : 'Add to guided learning'}
+              kind={learning ? 'solid' : 'ghost'}
+              onPress={() => onToggle('learning', !learning)}
+            />
+          ) : null}
+          {onJosekiChange && !question ? (
             <Btn
               label={joseki ? '✓ Joseki mode (tap to turn off)' : 'Joseki mode: play both sides'}
               kind={joseki ? 'solid' : 'ghost'}
@@ -66,17 +72,17 @@ export function PlusMenu({
           ) : null}
           {onEdit || onDelete || onExport ? (
             <View style={styles.more}>
-              {onExport ? <Btn label="Export SGF" kind="ghost" onPress={onExport} /> : null}
+              {onExport && !question ? <Btn label="Export SGF" kind="ghost" onPress={onExport} /> : null}
               {onEdit ? (
                 <Btn
-                  label="Edit puzzle"
+                  label={`Edit ${noun}`}
                   kind="ghost"
                   onPress={onEdit}
                   disabled={!canEdit}
                   hint={canEdit ? undefined : BUILT_IN_HINT}
                 />
               ) : null}
-              {onDelete ? <Btn label="Delete puzzle" kind="ghost" onPress={onDelete} /> : null}
+              {onDelete ? <Btn label={`Delete ${noun}`} kind="ghost" onPress={onDelete} /> : null}
             </View>
           ) : null}
           <Btn label="Close" kind="ghost" onPress={onClose} />

@@ -132,7 +132,8 @@ describe('collections', { skip: skipWithoutChrome }, () => {
     await expectText(page, '3 of 3 already in spaced repetition');
     await expectText(page, '0 of 3 already in guided learning');
     await click(page, 'Close');
-    assert.doesNotMatch(await bodyText(page), /everything in its folders/);
+    // the menu fades out, which takes longer on a busy machine
+    await page.waitForFunction('!document.body.innerText.includes("everything in its folders")', { timeout: 6000 });
   });
 
   it('a long press on a collection or a folder opens the same menu', async () => {

@@ -1,6 +1,7 @@
 import type { Problem } from '../data/samples';
 import type { LearningState, PuzzleLearning } from '../progress/learning';
 import type { Attempt, ProgressMap } from '../progress/skill';
+import { type QuizCategory, mergeCategories, parseCategories } from '../quiz/categories';
 import type { Settings } from '../storage/settings';
 
 /** Most attempts kept per puzzle, as in `recordAttempt`. */
@@ -21,6 +22,8 @@ export interface Snapshot {
   joseki: string[];
   /** names of the collections the player made, empty ones included (missing from older versions of the app) */
   collections?: string[];
+  /** quiz categories (missing from older versions of the app) */
+  categories?: QuizCategory[];
   learning: LearningState;
   settings: Settings;
 }
@@ -54,6 +57,7 @@ export function parseSnapshot(text: string): Snapshot | null {
     ...(Array.isArray(v.collections)
       ? { collections: v.collections.filter((x): x is string => typeof x === 'string') }
       : {}),
+    ...(Array.isArray(v.categories) ? { categories: parseCategories(v.categories) } : {}),
   };
 }
 
@@ -75,6 +79,7 @@ function canonical(s: Snapshot): unknown {
     joseki: [...s.joseki].sort(),
     // left out when there are none, so that data synced before collections could be made counts as unchanged
     ...(s.collections?.length ? { collections: [...s.collections].sort() } : {}),
+    ...(s.categories?.length ? { categories: [...s.categories].sort((x, y) => (x.id < y.id ? -1 : 1)) } : {}),
     learning: {
       spaced: sortKeys(s.learning.spaced),
       learning: sortKeys(s.learning.learning),
@@ -128,6 +133,7 @@ function mergeDaily(preferred: LearningState['attempts'], other: LearningState['
  *  - puzzles: all of them, by id; a deleted puzzle stays deleted; if both changed one, the newer snapshot's copy wins
  *  - attempts: all of them, once each
  *  - learning scores: the more practiced record per puzzle
+ *  - quiz categories: all of them; of two copies of one, the one changed later; deleted puzzles drop out
  *
  * `first` is for a device that has never synced (so its "newer" stamp only means "not synced yet"): then nothing of
  * the cloud's is dropped. The study lists and the joseki list are the union of both, and the cloud's settings win.
@@ -168,8 +174,11 @@ export function mergeSnapshots(a: Snapshot, b: Snapshot, opts: { first?: boolean
       : undefined
     : (newer.collections ?? older.collections);
 
+  const categories = mergeCategories(older.categories, newer.categories, deleted);
+
   return {
     ...(collections ? { collections } : {}),
+    ...(older.categories || newer.categories ? { categories } : {}),
     version: 1,
     updatedAt: Math.max(a.updatedAt, b.updatedAt),
     library: [...byId.values()],

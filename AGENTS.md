@@ -54,6 +54,7 @@ src/go/thumbnail.ts       the 7x7 window a puzzle tile draws                    
 src/go/setup.ts           a puzzle's starting position from its SGF                              (pure TS)
 src/analysis/             KataGo second opinion: position -> engine query, protocol, review of a puzzle's tree,
                           suggestions for one position, the desktop bridge (pure TS; engine runs behind `Analyzer`)
+src/quiz/                 multiple choice questions (select all that apply) and quiz categories             (pure TS)
 src/study/engine.ts       guided / unguided / explore engine, choice modes, color flipping       (pure TS)
 src/study/lines.ts        a puzzle's solution lines (root-to-leaf paths) and their length        (pure TS)
 src/study/treeLayout.ts    the game tree on a grid (rows = lines of play) for the tree picture                    (pure TS)
@@ -82,7 +83,7 @@ store/                    store listing text, privacy policy/answers, graphics, 
 scripts/                  asset generation (icons, screenshots) and the store-readiness checks
 ```
 
-Keep everything under `src/sgf`, `src/go`, `src/study`, `src/progress`, `src/sync` and `src/nav` free of React and React Native imports so it
+Keep everything under `src/sgf`, `src/go`, `src/quiz`, `src/study`, `src/progress`, `src/sync` and `src/nav` free of React and React Native imports so it
 stays testable in plain Node.
 
 ## Progress bar and joseki
@@ -124,6 +125,21 @@ Prune puzzles (from the end of a spaced session) lists the spaced puzzles easies
 narrow the list (hidden collections included: study modes ignore hiding); **Remove this collection / folder** and
 **Remove all with 0 score** (`zeroScore`: never attempted or never solved, among those shown) take many out after a
 second tap. Removing keeps the scores. Tests: `tests/progress/practice.test.ts`, `tests/web/prune.web.ts`.
+
+## Quiz questions
+
+Multiple choice, "select all that apply"; the plan and what is left is in `docs/quiz-questions.md`. A question is a
+`Problem` with a `quiz` (read it with `quizOf`; App only hands screens the entries that pass `fitsFormat`, and keeps the
+others stored but unseen) whose `sgf` is the optional
+main position (often `''`: never parse it blindly). Positions are drawn with `PositionBoard`, never color flipped.
+`QuizScreen` answers one (also inside a spaced session; Browse records nothing). `QuestionEditor` writes one, with
+`PositionEditor` and `PositionPicker` ("Copy from a puzzle"); `BoardSizePanel` and `boardTools` are shared with the
+puzzle Editor. Questions are made in Browse ("New question", "Questions" filter) and are left out of guided learning
+(App refuses to add them), joseki and SGF export. Categories (`categories.v1`, synced; `CategoryField` in both editors)
+are optional ordered lists of puzzle ids, easiest first; deleting a puzzle takes it out of them (`removePuzzles`, and
+`mergeCategories` for other devices' copies). A view opened inside a screen
+(not on the nav stack) registers with `addBackStep` (`src/nav/backSteps.ts`) so that Back closes it first. Tests: `tests/quiz/`, `tests/progress/quiz-screens.test.ts`,
+`tests/sync/sync.test.ts`, `tests/web/quiz-browse.web.ts`, `quiz-edit.web.ts`, `quiz-play.web.ts`.
 
 ## Marks and labels in the Editor
 
