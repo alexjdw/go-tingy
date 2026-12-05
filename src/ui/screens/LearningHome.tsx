@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
+import { isQuestion } from '../../quiz/quiz';
 import { guidedOrder, isPriority, priorityDaysLeft } from '../../progress/backlog';
 import {
   type Category,
@@ -65,7 +66,8 @@ export function LearningHome({
   const members = useMemo(
     () =>
       guidedOrder(
-        problems.filter((p) => inCategory(learning, 'learning', p.id)),
+        // questions have no guided learning yet
+        problems.filter((p) => inCategory(learning, 'learning', p.id) && !isQuestion(p)),
         learning,
         (p) => cachedLearnerDepth(p.sgf),
       ),

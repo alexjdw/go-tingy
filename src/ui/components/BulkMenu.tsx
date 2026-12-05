@@ -8,6 +8,8 @@ interface Props {
   title: string | null;
   /** how many puzzles it holds, folders inside it included */
   total: number;
+  /** how many of them can go into guided learning (questions can't) */
+  learnable?: number;
   /** how many of them are in each study mode already */
   have: Record<Category, number>;
   onToggle: (category: Category, on: boolean) => void;
@@ -17,7 +19,8 @@ interface Props {
 const NAMES: Record<Category, string> = { spaced: 'spaced repetition', learning: 'guided learning' };
 
 /** Long press (or double tap) on a collection or folder: add all its puzzles to a study mode, or remove them. */
-export function BulkMenu({ title, total, have, onToggle, onClose }: Props) {
+export function BulkMenu({ title, total, learnable = total, have, onToggle, onClose }: Props) {
+  const room: Record<Category, number> = { spaced: total, learning: learnable };
   return (
     <Modal transparent visible={title !== null} animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close menu">
@@ -31,9 +34,10 @@ export function BulkMenu({ title, total, have, onToggle, onClose }: Props) {
           {(['spaced', 'learning'] as Category[]).map((c) => (
             <View key={c} style={styles.group}>
               <Text style={styles.sub}>
-                {have[c]} of {total} already in {NAMES[c]}
+                {have[c]} of {room[c]} already in {NAMES[c]}
+                {room[c] < total ? ' (questions cannot be added)' : ''}
               </Text>
-              <Btn label={`Add all to ${NAMES[c]}`} disabled={have[c] >= total} onPress={() => onToggle(c, true)} />
+              <Btn label={`Add all to ${NAMES[c]}`} disabled={have[c] >= room[c]} onPress={() => onToggle(c, true)} />
               <Btn
                 label={`Remove all from ${NAMES[c]}`}
                 kind="ghost"

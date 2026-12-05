@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { TextInput } from '../components/AppText';
 import { ADDED_LABEL, type AddedOrder, nextAddedOrder, sortByAdded } from '../../data/added';
 import type { Problem } from '../../data/samples';
+import { isQuestion } from '../../quiz/quiz';
 import {
   type Category,
   type LearningState,
@@ -49,6 +50,7 @@ interface Props {
   onPlaceChange: (place: Placement) => void;
   /** `into`: the collection being looked at, where the new puzzles go */
   onNew: (into?: Placement) => void;
+  onNewQuestion: (into?: Placement) => void;
   onImport: (into?: Placement) => void;
   onFromGame: (into?: Placement) => void;
   onCreateCollection: (name: string) => void;
@@ -82,6 +84,7 @@ export function Browse({
   place,
   onPlaceChange,
   onNew,
+  onNewQuestion,
   onImport,
   onFromGame,
   onCreateCollection,
@@ -93,6 +96,12 @@ export function Browse({
   hidden,
   onHideCollection,
 }: Props) {
+  /** questions have no guided learning yet, so they are not offered when adding to it */
+  const learningAdd = addTo === 'learning';
+  const offered = useMemo(
+    () => (learningAdd ? problems.filter((p) => !isQuestion(p)) : problems),
+    [problems, learningAdd],
+  );
   const {
     collections,
     active,
@@ -105,7 +114,10 @@ export function Browse({
     hiddenCount,
     showHidden,
     setShowHidden,
-  } = useCollectionFilter(problems, hidden, created, place);
+  } = useCollectionFilter(offered, hidden, created, place);
+  const [onlyQuestions, setOnlyQuestions] = useState(false);
+  const questions = useMemo(() => filtered.filter((p) => isQuestion(p)), [filtered]);
+  const anyQuestions = useMemo(() => pool.some((p) => isQuestion(p)), [pool]);
   /** the destination as new puzzles take it; undefined while all puzzles are shown */
   const here: Placement | undefined = active ? { collection: active, folder: folder ?? undefined } : undefined;
   useEffect(() => {
@@ -146,7 +158,10 @@ export function Browse({
     setOrder(next);
     void saveBrowseOrder(next);
   };
-  const shown = useMemo(() => sortByAdded(filtered, order), [filtered, order]);
+  const shown = useMemo(
+    () => sortByAdded(onlyQuestions ? questions : filtered, order),
+    [filtered, questions, onlyQuestions, order],
+  );
   /** only the player's own puzzles can be moved; hidden ones stay out unless they are in the destination */
   const movable = useMemo(
     () =>
@@ -158,8 +173,8 @@ export function Browse({
       ),
     [problems, order, hidden, moving],
   );
-  /** the puzzles shown that the player made or imported (not the built-in samples) */
-  const mine = useMemo(() => shown.filter((p) => !p.builtin), [shown]);
+  /** the puzzles shown that the player made or imported (not the built-in samples); questions have no SGF to export */
+  const mine = useMemo(() => shown.filter((p) => !p.builtin && !isQuestion(p)), [shown]);
   const [menu, setMenu] = useState<Problem | null>(null);
   /** a collection or folder whose puzzles are added or removed together (long press or double tap on its chip) */
   const [bulk, setBulk] = useState<{ title: string; ids: string[] } | null>(null);
@@ -190,6 +205,7 @@ export function Browse({
       />
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         <Btn label="New puzzle" onPress={() => onNew(here)} />
+        {learningAdd ? null : <Btn label="New question" kind="ghost" onPress={() => onNewQuestion(here)} />}
         <Btn label="New from game" kind="ghost" onPress={() => onFromGame(here)} />
         <Btn label="+ SGF" kind="ghost" accessibilityLabel="Import SGF files" onPress={() => onImport(here)} />
         <Btn label="New collection" kind="ghost" onPress={() => setNaming('')} />
@@ -237,9 +253,20 @@ export function Browse({
             ids: problems.filter((p) => p.collection === collection && inFolder(p, path)).map((p) => p.id),
           })
         }
-        deleteCount={collections.find(([c]) => c === active)?.[1] ?? 0}
+        // deleting takes everything in the collection, also what this list leaves out
+        deleteCount={active ? problems.filter((p) => p.collection === active).length : 0}
         onDeleteCollection={onDeleteCollection}
       />
+      {onlyQuestions || anyQuestions ? (
+        <View style={{ flexDirection: 'row' }}>
+          <Btn
+            label={`Questions (${questions.length})`}
+            kind={onlyQuestions ? 'solid' : 'ghost'}
+            accessibilityLabel={onlyQuestions ? 'Show everything, not only questions' : 'Show only questions'}
+            onPress={() => setOnlyQuestions((on) => !on)}
+          />
+        </View>
+      ) : null}
       {here && (
         <View style={{ flexDirection: 'row' }}>
           <Btn label="Move puzzles here" kind="ghost" onPress={() => setMoving({ to: here, from: {} })} />
@@ -281,20 +308,24 @@ export function Browse({
   return (
     <>
       <PuzzleGrid
-        key={`${moving ? 'moving' : ''}/${showHidden}/${active ?? 'all'}/${folder ?? ''}/${order}`}
+        key={`${moving ? 'moving' : ''}/${onlyQuestions}/${showHidden}/${active ?? 'all'}/${folder ?? ''}/${order}`}
         data={moving ? movable : shown}
         keyExtractor={(p) => p.id}
         header={header}
         empty={
           moving
             ? 'You have no puzzles of your own yet (built-in ones cannot be moved). Create or import some first.'
-            : active
-              ? 'No puzzles here. Move some here, create one, or import SGF files.'
-              : 'No puzzles here. Create one, or import SGF files.'
+            : onlyQuestions
+              ? 'No questions here. Tap Questions again to see everything.'
+              : active
+                ? 'No puzzles here. Move some here, create one, or import SGF files.'
+                : 'No puzzles here. Create one, or import SGF files.'
         }
         renderTile={(p, width) => {
           const spaced = inCategory(learning, 'spaced', p.id);
-          const inLearning = inCategory(learning, 'learning', p.id);
+          const question = isQuestion(p);
+          const inLearning = !question && inCategory(learning, 'learning', p.id);
+          const isJoseki = !question && joseki.includes(p.id);
           return (
             <PuzzleTile
               problem={p}
@@ -310,11 +341,12 @@ export function Browse({
                   history: progress[p.id],
                   learning,
                   learnerMoves: cachedLearnerDepth(p.sgf),
-                  joseki: joseki.includes(p.id),
+                  joseki: isJoseki,
+                  question,
                   day: localDay(new Date()),
                 })
               }
-              tags={[spaced ? 'Spaced repetition' : '', joseki.includes(p.id) ? 'Joseki' : ''].filter(Boolean)}
+              tags={[spaced ? 'Spaced repetition' : '', isJoseki ? 'Joseki' : ''].filter(Boolean)}
               actions={
                 moving
                   ? [
@@ -352,6 +384,7 @@ export function Browse({
       <BulkMenu
         title={bulk?.title ?? null}
         total={bulk?.ids.length ?? 0}
+        learnable={bulk ? problems.filter((p) => bulk.ids.includes(p.id) && !isQuestion(p)).length : 0}
         have={{
           spaced: bulk ? bulk.ids.filter((id) => inCategory(learning, 'spaced', id)).length : 0,
           learning: bulk ? bulk.ids.filter((id) => inCategory(learning, 'learning', id)).length : 0,
@@ -361,6 +394,7 @@ export function Browse({
       />
       <PlusMenu
         title={menu?.title ?? null}
+        question={!!menu && isQuestion(menu)}
         spaced={menu ? inCategory(learning, 'spaced', menu.id) : false}
         learning={menu ? inCategory(learning, 'learning', menu.id) : false}
         joseki={menu ? joseki.includes(menu.id) : false}

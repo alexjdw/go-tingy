@@ -3,6 +3,8 @@
  * window is drawn, so the window is chosen to show as much of the position as possible, and to show the board
  * edge when the stones are near it.
  */
+import type { Problem } from '../data/samples';
+import { quizOf } from '../quiz/quiz';
 import { type Dims, type OpenEdges, type Point, boardDims, nodeMove, openEdges, parseSgf } from '../sgf/parser';
 import { Board } from './board';
 import { initialBoard } from './setup';
@@ -72,6 +74,16 @@ export function puzzlePreview(sgf: string): Preview {
     view: thumbnailWindow(stones, first, dims),
     stones: stones.length,
   };
+}
+
+/**
+ * The SGF a tile pictures: a puzzle's own; for a question its main position, else the first choice that has one. Null
+ * for a question made of words only.
+ */
+export function pictureSgf(p: Pick<Problem, 'sgf' | 'quiz'>): string | null {
+  const quiz = quizOf(p);
+  if (!quiz) return p.sgf;
+  return p.sgf || (quiz.choices.find((c) => c.position)?.position ?? null);
 }
 
 const cache = new Map<string, Preview>();

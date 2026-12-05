@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ADDED_ORDERS, type AddedOrder } from '../data/added';
 import type { Problem } from '../data/samples';
 import type { ProgressMap } from '../progress/skill';
+import { type QuizCategory, parseCategories } from '../quiz/categories';
 
 const LIB = 'library.v1';
 const PROG = 'progress.v1';
@@ -53,6 +54,18 @@ export async function loadCollections(): Promise<string[]> {
 }
 
 export const saveCollections = (names: string[]) => AsyncStorage.setItem(COLLECTIONS, JSON.stringify(names));
+
+const CATEGORIES = 'categories.v1';
+
+export async function loadCategories(): Promise<QuizCategory[]> {
+  try {
+    return parseCategories(JSON.parse((await AsyncStorage.getItem(CATEGORIES)) ?? '[]'));
+  } catch {
+    return [];
+  }
+}
+
+export const saveCategories = (list: QuizCategory[]) => AsyncStorage.setItem(CATEGORIES, JSON.stringify(list));
 
 const SEEN = 'seen.v1';
 

@@ -141,6 +141,44 @@ describe('syncing with Google Drive in the browser', { skip: skipWithoutChrome }
     assert.equal(drive.writes, writes, 'nothing changed, so nothing was uploaded');
   });
 
+  it('carries questions and categories across, joining two made under the same name', async () => {
+    const seed = (page: Page, id: string, category: string) =>
+      page.evaluate(
+        `(() => { const lib = JSON.parse(localStorage.getItem('library.v1'));
+          lib.push({ id: '${id}', title: '${id}', sgf: '', quiz: { prompt: '${id}?', choices: [{ id: 'a', text: 'Yes', correct: true }, { id: 'b', text: 'No' }] } });
+          localStorage.setItem('library.v1', JSON.stringify(lib));
+          localStorage.setItem('categories.v1', JSON.stringify([{ id: '${category}', name: 'Shapes', items: ['${id}'], updatedAt: Date.now() }])); })()`,
+      );
+    const categories = (page: Page) =>
+      page.evaluate(`JSON.parse(localStorage.getItem('categories.v1'))`) as Promise<{ id: string; items: string[] }[]>;
+    const syncNow = async (page: Page) => {
+      await page.reload({ waitUntil: 'networkidle0' });
+      await sleep(1500);
+      await openSettings(page);
+      await click(page, 'Sync now');
+      await sleep(1200);
+      await page.goBack();
+      await sleep(500);
+    };
+    await seed(one, 'question-one', 'qc-1');
+    await seed(two, 'question-two', 'qc-2');
+    await syncNow(one);
+    await syncNow(two);
+    await syncNow(one);
+    for (const page of [one, two]) {
+      const list = await categories(page);
+      assert.deepEqual(
+        list.map((c) => [c.id, [...c.items].sort()]),
+        [['qc-1', ['question-one', 'question-two']]],
+      );
+    }
+    await click(two, 'Browse');
+    await expectText(two, 'Questions (2)');
+    await two.goBack();
+    await sleep(500);
+    await openSettings(one); // as the tests below expect
+  });
+
   const requests = (page: Page) => page.evaluate('window.__tokenRequests || 0') as Promise<number>;
 
   it('reloading the page syncs with the saved token and never asks Google again', async () => {

@@ -44,12 +44,14 @@ export interface StatsInput {
   /** how many moves the learner makes in the puzzle's longest line */
   learnerMoves: number;
   joseki: boolean;
+  /** a multiple choice question: only spaced repetition applies to it */
+  question?: boolean;
   /** local day, e.g. "2026-11-22" */
   day: string;
   now?: number;
 }
 
-/** Spaced repetition, learning and joseki, whether or not the puzzle is in them. */
+/** Spaced repetition, learning and joseki, whether or not the puzzle is in them. A question has only the first. */
 export function tileStats(i: StatsInput): StatSection[] {
   const skill = computeSkill(i.history);
 
@@ -66,6 +68,8 @@ export function tileStats(i: StatsInput): StatSection[] {
       { label: 'Next review', value: dueText(i.history, i.now) },
     );
   } else spaced.rows.push({ label: 'Reviews', value: 'None yet' });
+
+  if (i.question) return [spaced];
 
   const learning: StatSection = { title: 'Guided learning', rows: [] };
   if (!inCategory(i.learning, 'learning', i.id)) learning.rows.push({ label: 'Status', value: 'Not added' });

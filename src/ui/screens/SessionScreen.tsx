@@ -6,9 +6,11 @@ import { isPriority } from '../../progress/backlog';
 import { type LearningState, inCategory, isDueNow } from '../../progress/learning';
 import type { Attempt, ProgressMap } from '../../progress/skill';
 import { SESSION_SIZE, SessionQueue, pickSessionIds } from '../../study/session';
+import { isQuestion } from '../../quiz/quiz';
 import type { Settings } from '../../storage/settings';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Btn, theme, themed } from '../components/theme';
+import { QuizScreen } from './QuizScreen';
 import { Study } from './Study';
 
 interface Props {
@@ -57,33 +59,39 @@ export function SessionScreen({
   const problem = current ? byId.get(current) : undefined;
 
   if (current && problem) {
+    // a puzzle and a question are shown by different screens, with the same session controls
+    const key = `${batch}-${queue.position}-${problem.id}`;
+    const controls = {
+      problem,
+      session: { position: queue.position, total: queue.total, isLast: queue.position === queue.total },
+      onResult: (a: Attempt) => {
+        queue.complete(a.correct);
+        force();
+        return record(problem.id, a);
+      },
+      onNext: () => {
+        queue.next();
+        force();
+      },
+      onSkip: () => {
+        queue.skip();
+        queue.next();
+        force();
+      },
+      onExit: () => {
+        queue.finish();
+        force();
+      },
+    };
+    if (isQuestion(problem)) return <QuizScreen key={key} {...controls} />;
     return (
       <Study
-        key={`${batch}-${queue.position}-${problem.id}`}
-        problem={problem}
+        key={key}
+        {...controls}
         mode="unguided"
         settings={settings}
         joseki={joseki.includes(problem.id)}
         onJosekiChange={(on) => onJosekiChange(problem.id, on)}
-        session={{ position: queue.position, total: queue.total, isLast: queue.position === queue.total }}
-        onResult={(a) => {
-          queue.complete(a.correct);
-          force();
-          return record(problem.id, a);
-        }}
-        onNext={() => {
-          queue.next();
-          force();
-        }}
-        onSkip={() => {
-          queue.skip();
-          queue.next();
-          force();
-        }}
-        onExit={() => {
-          queue.finish();
-          force();
-        }}
       />
     );
   }
