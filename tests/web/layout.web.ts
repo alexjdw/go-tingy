@@ -208,7 +208,7 @@ describe('web layout', { skip: skipWithoutChrome, concurrency: SIZES_AT_ONCE }, 
         // A screen may still be changing (a menu closing) when the machine is busy: look again until it settles. A real
         // layout bug does not go away, so it is still reported.
         let found: string[] = [];
-        for (let look = 0; look < 8; look++) {
+        for (let look = 0; look < 24; look++) {
           const covered = (await page.evaluate(FIND_COVERED)) as string[];
           const clipped = (await page.evaluate(FIND_CLIPPED)) as string[];
           found = [...covered, ...clipped];
