@@ -22,6 +22,12 @@ interface Props {
   onDelete?: () => void;
   /** save the puzzle to a file (any puzzle, built-in ones too) */
   onExport?: () => void;
+  /** put the puzzle in one more collection (a link; the puzzle is not copied) */
+  onLink?: () => void;
+  /** shown on a puzzle seen in a collection it is only linked into: take it out of that collection */
+  onUnlink?: () => void;
+  /** teacher mode: cut the puzzle into lessons (never shown for a question) */
+  onCreateLessons?: () => void;
   /** a multiple choice question: no guided learning (not built yet), joseki mode or SGF export */
   question?: boolean;
   onClose: () => void;
@@ -39,6 +45,9 @@ export function PlusMenu({
   canEdit = true,
   onDelete,
   onExport,
+  onLink,
+  onUnlink,
+  onCreateLessons,
   question = false,
   onClose,
 }: Props) {
@@ -70,9 +79,14 @@ export function PlusMenu({
               onPress={() => onJosekiChange(!joseki)}
             />
           ) : null}
-          {onEdit || onDelete || onExport ? (
+          {onEdit || onDelete || onExport || onLink || onUnlink || onCreateLessons ? (
             <View style={styles.more}>
+              {onLink ? <Btn label="Add to another collection…" kind="ghost" onPress={onLink} /> : null}
+              {onUnlink ? <Btn label="Remove from this collection" kind="ghost" onPress={onUnlink} /> : null}
               {onExport && !question ? <Btn label="Export SGF" kind="ghost" onPress={onExport} /> : null}
+              {onCreateLessons && !question ? (
+                <Btn label="Create Lessons" kind="ghost" onPress={onCreateLessons} />
+              ) : null}
               {onEdit ? (
                 <Btn
                   label={`Edit ${noun}`}

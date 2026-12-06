@@ -27,13 +27,26 @@ function isInside(root: SgfNode, node: SgfNode): boolean {
   return false;
 }
 
-const copyBelow = (node: SgfNode, parent: SgfNode): SgfNode => {
+/** Options for `splitAt`. Without any, the whole subtree below the node is copied. */
+export interface SplitOptions {
+  /** nodes that end the section: each is kept as a leaf, nothing below it is copied */
+  stopAt?: Set<SgfNode>;
+  /** keep only this child of the split node (it must be a child of it) */
+  only?: SgfNode;
+  /** nodes left out together with everything below them (a branch moved out into its own section) */
+  omit?: Set<SgfNode>;
+  /** allow the split node to be the root itself (the part above the first cut of a lesson) */
+  allowRoot?: boolean;
+}
+
+const copyBelow = (node: SgfNode, parent: SgfNode, opts?: SplitOptions): SgfNode => {
   const copy: SgfNode = {
     props: JSON.parse(JSON.stringify(node.props)) as Record<string, string[]>,
     children: [],
     parent,
   };
-  copy.children = node.children.map((c) => copyBelow(c, copy));
+  if (opts?.stopAt?.has(node)) return copy;
+  copy.children = node.children.filter((c) => !opts?.omit?.has(c)).map((c) => copyBelow(c, copy, opts));
   return copy;
 };
 
@@ -42,8 +55,12 @@ const copyBelow = (node: SgfNode, parent: SgfNode): SgfNode => {
  * `flipped` says that `root` has had its colors flipped for display (see `StudyEngine`): the new puzzle is written
  * with the original colors.
  */
-export function splitAt(root: SgfNode, node: SgfNode, flipped = false): string | null {
-  if (!canSplitAt(root, node)) return null;
+export function splitAt(root: SgfNode, node: SgfNode, flipped = false, opts?: SplitOptions): string | null {
+  const asRoot = node === root && !!opts?.allowRoot && node.children.length > 0;
+  if (!asRoot && !canSplitAt(root, node)) return null;
+  if (opts?.only && !node.children.includes(opts.only)) return null;
+  const kids = (opts?.only ? [opts.only] : node.children).filter((c) => !opts?.omit?.has(c));
+  if (opts && kids.length === 0) return null;
   const dims = boardDims(root);
   const path: SgfNode[] = [];
   for (let n: SgfNode | null = node; n && n !== root; n = n.parent) path.unshift(n);
@@ -63,7 +80,8 @@ export function splitAt(root: SgfNode, node: SgfNode, flipped = false): string |
 
   // whoever moves next in the tree is the first player of the new puzzle
   const next =
-    nodeMove(node.children[0], dims)?.color ?? (lastMover ? (lastMover === 'B' ? 'W' : 'B') : firstMoveColor(root));
+    nodeMove(kids[0] ?? node.children[0], dims)?.color ??
+    (lastMover ? (lastMover === 'B' ? 'W' : 'B') : firstMoveColor(root));
   const black: string[] = [];
   const white: string[] = [];
   for (let y = 0; y < dims.rows; y++) {
@@ -77,7 +95,7 @@ export function splitAt(root: SgfNode, node: SgfNode, flipped = false): string |
   writeBoardProps(out, dims, openEdges(root));
   if (black.length) out.props.AB = black;
   if (white.length) out.props.AW = white;
-  out.children = node.children.map((c) => copyBelow(c, out));
+  out.children = kids.map((c) => copyBelow(c, out, opts));
   if (flipped) flipColors(out);
   return toSgf(out);
 }

@@ -140,6 +140,7 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     await clickAria(page, 'Categories');
     await clickAria(page, 'Category Attachments');
     await click(page, '‹ Cancel');
+    await click(page, 'Discard changes');
     assert.deepEqual([await question(page), await items(page)], before);
   });
 
@@ -183,7 +184,10 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     await clickAria(page, 'Add position to choice 2');
     await goBack(page);
     assert.equal(await value(), 'Draft that must survive');
+    // the draft would be lost, so it is asked about
     await goBack(page);
+    await expectText(page, 'Discard changes?');
+    await click(page, 'Discard changes');
     await expectText(page, 'New puzzle');
     await page.evaluate('history.forward()');
     await sleep(800);
@@ -226,6 +230,7 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     );
     assert.equal(out, 0);
     await click(page, '‹ Cancel');
+    await click(page, 'Discard changes');
     await page.setViewport({ width: 390, height: 844 });
   });
 

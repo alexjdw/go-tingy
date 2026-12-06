@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ADDED_ORDERS, type AddedOrder } from '../data/added';
 import type { Problem } from '../data/samples';
 import type { ProgressMap } from '../progress/skill';
+import { type CollectionLink, parseCollectionLinks } from '../progress/collectionLinks';
 import { type QuizCategory, parseCategories } from '../quiz/categories';
 
 const LIB = 'library.v1';
@@ -66,6 +67,42 @@ export async function loadCategories(): Promise<QuizCategory[]> {
 }
 
 export const saveCategories = (list: QuizCategory[]) => AsyncStorage.setItem(CATEGORIES, JSON.stringify(list));
+
+const COLLECTION_LINKS = 'collectionLinks.v1';
+
+/** Extra collection memberships: puzzles linked into a collection other than their home. */
+export async function loadCollectionLinks(): Promise<CollectionLink[]> {
+  try {
+    return parseCollectionLinks(JSON.parse((await AsyncStorage.getItem(COLLECTION_LINKS)) ?? '[]'));
+  } catch {
+    return [];
+  }
+}
+
+export const saveCollectionLinks = (list: CollectionLink[]) =>
+  AsyncStorage.setItem(COLLECTION_LINKS, JSON.stringify(list));
+
+const DEVICE = 'device.v1';
+
+/**
+ * This install's id, made once and kept: it breaks ties between two devices' changes to collection links (see
+ * `LinkMark`). Never synced, so each device keeps its own.
+ */
+export async function loadDeviceId(): Promise<string> {
+  try {
+    const have = await AsyncStorage.getItem(DEVICE);
+    if (have) return have;
+  } catch {
+    // fall through to a new one
+  }
+  const id = Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 8).padEnd(6, '0')).join('');
+  try {
+    await AsyncStorage.setItem(DEVICE, id);
+  } catch {
+    // an id that is not kept still works for this run
+  }
+  return id;
+}
 
 const SEEN = 'seen.v1';
 

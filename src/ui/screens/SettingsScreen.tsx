@@ -96,6 +96,24 @@ export function SettingsScreen({
         </View>
         {onPickBacklog ? <Btn label="Choose puzzles" onPress={onPickBacklog} /> : null}
       </View>
+      <View style={styles.card}>
+        <Text style={styles.title}>Teacher mode</Text>
+        <Text style={styles.desc}>
+          Turns on the tools for teachers, such as Create Lessons, which cuts a demonstration into sections and labels
+          its branches. Off: the app shows none of them.
+        </Text>
+        <View style={styles.seg}>
+          {([true, false] as const).map((on) => (
+            <Btn
+              key={String(on)}
+              label={on ? 'On' : 'Off'}
+              accessibilityLabel={`Teacher mode ${on ? 'on' : 'off'}`}
+              kind={settings.teacherMode === on ? 'solid' : 'ghost'}
+              onPress={() => onChange({ ...settings, teacherMode: on })}
+            />
+          ))}
+        </View>
+      </View>
       {sync?.available ? <SyncCard sync={sync} /> : null}
       {onAbout ? <Btn label="About and licenses" kind="ghost" onPress={onAbout} /> : null}
     </ScrollView>

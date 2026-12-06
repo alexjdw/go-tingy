@@ -21,12 +21,15 @@ import { BulkMenu } from '../components/BulkMenu';
 import { exportPuzzle, exportPuzzles } from '../exportSgf';
 import { loadBrowseOrder, saveBrowseOrder } from '../../storage/persistence';
 import { PlusMenu } from '../components/PlusMenu';
+import { LinkMenu } from '../components/LinkMenu';
+import { type CollectionLink, membersOf, orphansOf } from '../../progress/collectionLinks';
 import { PuzzleGrid } from '../components/PuzzleGrid';
 import { type Placement, captionOf, inFolder, collectionsOf } from '../../sgf/folders';
 import { PuzzleTile } from '../components/PuzzleTile';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Btn, theme, themed } from '../components/theme';
 
+const NO_LINKS: CollectionLink[] = [];
 const NAMES: Record<Category, string> = { learning: 'Guided learning', spaced: 'Spaced repetition' };
 
 interface Props {
@@ -56,8 +59,15 @@ interface Props {
   onCreateCollection: (name: string) => void;
   /** put one of the player's own puzzles in a collection, or (an empty place) in none */
   onMove: (id: string, to: Placement) => void;
-  onDeleteCollection: (collection: string) => void;
+  /** `deleteOrphans`: also delete the puzzles that are in no other collection (others are never deleted) */
+  onDeleteCollection: (collection: string, deleteOrphans: boolean) => void;
+  /** puzzles linked into a collection besides their home (see src/progress/collectionLinks.ts) */
+  links?: CollectionLink[];
+  onLink?: (collection: string, ids: string[]) => void;
+  onUnlink?: (collection: string, ids: string[]) => void;
   onEdit: (p: Problem) => void;
+  /** teacher mode: open Create Lessons on a puzzle (leave out to hide the button) */
+  onCreateLessons?: (p: Problem) => void;
   onDelete: (p: Problem) => void;
   onRenameCollection: (collection: string, name: string) => void;
   /** names of the collections left out unless "Hidden collections" is chosen */
@@ -90,7 +100,11 @@ export function Browse({
   onCreateCollection,
   onMove,
   onDeleteCollection,
+  links = NO_LINKS,
+  onLink,
+  onUnlink,
   onEdit,
+  onCreateLessons,
   onDelete,
   onRenameCollection,
   hidden,
@@ -114,7 +128,7 @@ export function Browse({
     hiddenCount,
     showHidden,
     setShowHidden,
-  } = useCollectionFilter(offered, hidden, created, place);
+  } = useCollectionFilter(offered, hidden, created, place, links);
   const [onlyQuestions, setOnlyQuestions] = useState(false);
   const questions = useMemo(() => filtered.filter((p) => isQuestion(p)), [filtered]);
   const anyQuestions = useMemo(() => pool.some((p) => isQuestion(p)), [pool]);
@@ -176,6 +190,18 @@ export function Browse({
   /** the puzzles shown that the player made or imported (not the built-in samples); questions have no SGF to export */
   const mine = useMemo(() => shown.filter((p) => !p.builtin && !isQuestion(p)), [shown]);
   const [menu, setMenu] = useState<Problem | null>(null);
+  /** the puzzle being linked into another collection */
+  const [linking, setLinking] = useState<Problem | null>(null);
+  const linkTargets = useMemo(() => {
+    if (!linking) return [];
+    const into = new Set(links.filter((l) => l.ids.includes(linking.id)).map((l) => l.name));
+    return collectionsOf(problems, created)
+      .map(([c]) => c)
+      .filter((c) => c !== linking.collection && !into.has(c));
+  }, [linking, links, problems, created]);
+  /** the puzzle in the menu is shown in the selected collection only through a link */
+  const linkedHere =
+    !!menu && !!active && menu.collection !== active && links.some((l) => l.name === active && l.ids.includes(menu.id));
   /** a collection or folder whose puzzles are added or removed together (long press or double tap on its chip) */
   const [bulk, setBulk] = useState<{ title: string; ids: string[] } | null>(null);
   const added = addTo ? problems.filter((p) => inCategory(learning, addTo, p.id)).length : 0;
@@ -250,11 +276,14 @@ export function Browse({
         onMenu={({ collection, folder: path }) =>
           setBulk({
             title: path ? `${collection} / ${path.split('/').join(' / ')}` : collection,
-            ids: problems.filter((p) => p.collection === collection && inFolder(p, path)).map((p) => p.id),
+            ids: (path
+              ? problems.filter((p) => p.collection === collection && inFolder(p, path))
+              : membersOf(problems, links, collection)
+            ).map((p) => p.id),
           })
         }
-        // deleting takes everything in the collection, also what this list leaves out
-        deleteCount={active ? problems.filter((p) => p.collection === active).length : 0}
+        // deleting asks about the puzzles only in this collection, also those this list leaves out
+        deleteCount={active ? orphansOf(problems, links, active).length : 0}
         onDeleteCollection={onDeleteCollection}
       />
       {onlyQuestions || anyQuestions ? (
@@ -392,6 +421,15 @@ export function Browse({
         onToggle={(category, on) => bulk && onToggleMany(bulk.ids, category, on)}
         onClose={() => setBulk(null)}
       />
+      <LinkMenu
+        title={linking?.title ?? null}
+        names={linkTargets}
+        onPick={(name) => {
+          if (linking) onLink?.(name, [linking.id]);
+          setLinking(null);
+        }}
+        onClose={() => setLinking(null)}
+      />
       <PlusMenu
         title={menu?.title ?? null}
         question={!!menu && isQuestion(menu)}
@@ -401,6 +439,32 @@ export function Browse({
         onJosekiChange={(on) => menu && onJosekiChange(menu.id, on)}
         onToggle={(category, on) => menu && onToggleCategory(menu.id, category, on)}
         onExport={menu ? () => void exportPuzzle(menu) : undefined}
+        onLink={
+          menu && onLink
+            ? () => {
+                setLinking(menu);
+                setMenu(null);
+              }
+            : undefined
+        }
+        onUnlink={
+          menu && onUnlink && linkedHere && active
+            ? () => {
+                const p = menu;
+                setMenu(null);
+                onUnlink(active, [p.id]);
+              }
+            : undefined
+        }
+        onCreateLessons={
+          menu && onCreateLessons && !isQuestion(menu)
+            ? () => {
+                const p = menu;
+                setMenu(null);
+                onCreateLessons(p);
+              }
+            : undefined
+        }
         onEdit={
           menu
             ? () => {

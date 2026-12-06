@@ -16,7 +16,15 @@ const cx = (n: LayoutNode) => PAD + n.depth * GAP;
 const cy = (n: LayoutNode) => PAD + n.row * GAP;
 
 /** The picture of the tree itself. It does not depend on the current position, so moving along it draws nothing again. */
-const Drawing = memo(function Drawing({ layout, onSelect }: { layout: TreeLayout; onSelect: (node: SgfNode) => void }) {
+const Drawing = memo(function Drawing({
+  layout,
+  onSelect,
+  tints,
+}: {
+  layout: TreeLayout;
+  onSelect: (node: SgfNode) => void;
+  tints?: ReadonlyMap<SgfNode, string>;
+}) {
   return (
     <G>
       {layout.nodes.map((n, i) =>
@@ -46,7 +54,7 @@ const Drawing = memo(function Drawing({ layout, onSelect }: { layout: TreeLayout
         ) : null,
       )}
       {layout.nodes.map((n, i) => {
-        const ring = n.mark === 'correct' ? GREEN : n.mark === 'wrong' ? RED : null;
+        const ring = n.mark === 'correct' ? GREEN : n.mark === 'wrong' ? RED : (tints?.get(n.node) ?? null);
         const black = n.color === 'B';
         return (
           <G key={`n${i}`}>
@@ -106,10 +114,12 @@ interface Props {
   /** must be stable between renders (see `Drawing`) */
   onSelect: (node: SgfNode) => void;
   maxHeight?: number;
+  /** an outline color for the moves of a group (Create Lessons colors each section); correct and wrong marks win. Keep it stable. */
+  tints?: ReadonlyMap<SgfNode, string>;
 }
 
 /** The game tree as a picture: a circle per move, lines of play along rows, the current move ringed. Tap a move to go there. */
-export function TreeView({ layout, current, onSelect, maxHeight = 190 }: Props) {
+export function TreeView({ layout, current, onSelect, maxHeight = 190, tints }: Props) {
   const width = PAD * 2 + (layout.cols - 1) * GAP;
   const height = PAD * 2 + (layout.rows - 1) * GAP;
   const here = current ? layout.at.get(current) : undefined;
@@ -134,7 +144,7 @@ export function TreeView({ layout, current, onSelect, maxHeight = 190 }: Props) 
       >
         <ScrollView ref={inner} horizontal nestedScrollEnabled>
           <Svg width={width} height={height}>
-            <Drawing layout={layout} onSelect={onSelect} />
+            <Drawing layout={layout} onSelect={onSelect} tints={tints} />
             {here ? (
               <Circle cx={cx(here)} cy={cy(here)} r={R + 4} fill="none" stroke={theme.accent} strokeWidth={3} />
             ) : null}

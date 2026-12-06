@@ -22,6 +22,8 @@ export interface Settings {
   stones: StoneStyle;
   /** Names of the collections Browse leaves out unless "Hidden collections" is chosen. */
   hiddenCollections: string[];
+  /** Teacher features (Create Lessons and the rest) are shown only when this is on. */
+  teacherMode: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   board: 'theme',
   stones: 'shell',
   hiddenCollections: [],
+  teacherMode: false,
 };
 
 const KEY = 'settings.v1';

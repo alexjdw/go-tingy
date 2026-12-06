@@ -68,10 +68,16 @@ src/progress/skill.ts     attempt history -> skill level, bar colors, spaced-rep
 src/progress/learning.ts   categories, guided stages, timed score/levels, daily limit, backups  (pure TS)
 src/progress/stats.ts     the stats a tile shows on hover / long press, all modes                (pure TS)
 src/progress/practice.ts  what Play does in learning mode; which puzzles look easy (pruning)      (pure TS)
+src/progress/collectionLinks.ts  a puzzle in more than one collection: links, membersOf, orphans, merge   (pure TS)
+src/sgf/lesson.ts         teacher lessons: sectionsFor (cuts, branch cut-offs), labels (TE/BM), placeLesson   (pure TS)
+src/sgf/lessonCuts.ts     the cuts and cut-offs a teacher chose, with undo; lessonReplay.ts the stone-drop jump;
+                          lessonFlow.ts the sections edited in turn; lessonPlace.ts the collection step      (pure TS)
+src/sgf/fingerprint.ts    "did the content change", for the Discard changes guard                  (pure TS)
+src/ui/stoneCascade.ts, lessonKeys.ts   the soft stone sounds of the jump (planner), single-key commands (web)
 src/storage/              AsyncStorage persistence for library, progress, settings, learning (+15 backups)
 src/data/samples.ts       built-in demo problems and the Problem type
 src/ui/screens/           Home, Browse, LearningHome, SessionScreen, Prune, Study, TimedScreen (a learning
-                          run), Editor, FromGame (New from game), ImportScreen, SettingsScreen
+                          run), Editor, FromGame (New from game), ImportScreen, SettingsScreen, CreateLessons (teacher mode)
 src/ui/components/        Board (SVG), PuzzleTile/PuzzleGrid/PlusMenu/CollectionBar,
                           LearningBadge (SVG: red, yellow, green dots, gold star, diamond), SkillBar (no numbers), ChipRow, ScreenHeader, theme + Btn
 src/ui/batch.ts           tile batch rules: 10 at a time (pure TS, tested)
@@ -140,6 +146,14 @@ are optional ordered lists of puzzle ids, easiest first; deleting a puzzle takes
 `mergeCategories` for other devices' copies). A view opened inside a screen
 (not on the nav stack) registers with `addBackStep` (`src/nav/backSteps.ts`) so that Back closes it first. Tests: `tests/quiz/`, `tests/progress/quiz-screens.test.ts`,
 `tests/sync/sync.test.ts`, `tests/web/quiz-browse.web.ts`, `quiz-edit.web.ts`, `quiz-play.web.ts`.
+
+## Leaving an editor
+
+The Editor and the question editor ask **Discard changes?** before leaving with unsaved changes (their Cancel button,
+Android back, browser Back); a split-off puzzle counts as unsaved. `useDiscardGuard`
+(`src/ui/components/DiscardPrompt.tsx`) holds a back step while `fingerprint` (`src/sgf/fingerprint.ts`) of the content
+differs from the start; call its `release` before saving. Tests: `tests/sgf/fingerprint.test.ts`,
+`tests/web/discard.web.ts`.
 
 ## Marks and labels in the Editor
 
@@ -256,6 +270,55 @@ be moved), and New puzzle, New from game and Import put their puzzles there; Bro
 them out, "All puzzles", Export mine and Move puzzles here included, until the "Hidden collections" chip is chosen.
 Study modes are not affected. The logic is in `src/sgf/folders.ts`, tested in `tests/sgf/folders.test.ts` and
 `tests/web/collections.web.ts`.
+
+**Links by reference (soft links).** `Problem.collection` stays a puzzle's _home_; `collectionLinks.v1`
+(`{ name, ids, updatedAt }[]`, `src/progress/collectionLinks.ts`, synced as `Snapshot.collectionLinks`) holds the extra
+collections it is in, by id, so one puzzle shows in several collections without copies (no folder: a link shows at the
+top level). `membersOf(name)` is the one answer to "what is in this collection" (home plus links) and Browse, the chips,
+counts and Prune use it. A rename rewrites the link key (`renameLinks`); deleting a puzzle takes its links out
+(`removePuzzleLinks`). **Delete collection** asks about _orphans_ only (`orphansOf`: home here, linked nowhere else):
+Delete them / Keep them / Cancel, no prompt when there are none; a puzzle linked elsewhere is never deleted (its home is
+cleared; `deleteCollectionPlan`). The Browse + menu has **Add to another collection…** (`LinkMenu`) and, on a puzzle
+seen where it is only linked, **Remove from this collection**. **Unlinking syncs.** Each entry also has optional
+`marks: Record<id, { at, dev, off? }>`: the latest event (link, or `off` = unlink) per puzzle ever linked there, and
+`ids` is always the ids whose latest mark is not off (plus unmarked ids of older data, read as a link at time 0, so older
+apps still read `ids`). `mergeCollectionLinks` takes, per collection and puzzle, the later `at`; a tie goes to the
+greater `dev`, so both devices agree and the merge is commutative and idempotent. `addLinks`, `removeLinks`,
+`renameLinks`, `dropCollectionLinks` and `deleteCollectionPlan` take a `LinkStamp` `{ at, dev }`; `dev` is this
+install's random id, kept in `device.v1` (`loadDeviceId`, never synced). An unlink keeps an entry with empty `ids` and
+the off marks; deleting a collection (and renaming, for the old name) leaves off marks too, so it is not brought back by
+the other device. Deleting a puzzle removes its ids and marks (`deleted.v1` syncs that). Off marks older than 90 days
+(`TOMBSTONE_MS`) are dropped in a merge: a device offline longer may bring an unlink back. An older app drops `marks` when
+it saves, so its unlinks do not sync. Entries with empty `ids` are not collections to show (chips ignore them). Tests: `tests/progress/collection-links.test.ts`, `tests/web/collections.web.ts`.
+
+## Teacher lessons
+
+Plan: `docs/teacher-lessons.md`. The setting **Teacher mode** (`Settings.teacherMode`, default off, synced) turns every
+teacher feature on or off; a new one must check only that flag. With it on, the Browse + menu of a puzzle (never a
+quiz question) has **Create Lessons**; the Editor has no entry yet (the Editor is left alone by the wiring). The
+screen (`CreateLessons`, screen `createLessons` carrying the puzzle) has four steps: the tree (cut, label), the sections,
+the collections, the export.
+
+- **Cuts** (`lessonCuts.ts`, kept in the screen with undo, never written to the SGF): **Cut here** starts a new section
+  after a move; **Cut off branch** (key `x`) makes a fork's child a section of its own (`splitAt` with `only`), moved out of
+  the section holding the fork unless **Keep a copy here**. `sectionsFor` turns them into plain `Section`s (`splitAt` with
+  `stopAt` / `omit`): nothing marks a lesson, so a student's app needs no change.
+- **Labels** write the engine's own properties: `1` Correct (TE), `2` Wrong (BM), `3` Also fine (TE), `4` Clear, `c` the
+  comment box (C); the selection then jumps to the next unlabeled branch with the stones dropping in (`lessonReplay.ts`, soft
+  sounds from `stoneCascade.ts`; no motion under reduced motion). Suggestions (first child correct, others wrong) are
+  only written by Accept all.
+- **Flow** (`lessonFlow.ts`): the flow state lives in `App.tsx` (`lesson`: stage and flow) because the screen unmounts while
+  the Editor is open. **Edit sections** opens the Editor on each included section with a "Section N of M" strip above it
+  (Back, Skip, **Chop this section further**, which opens Create Lessons on that section with `onChop` and
+  `replaceSection`: the pieces take its place, so the result stays flat). Save puzzle in the Editor is Save and next; the
+  Editor's Discard changes guard still asks on Cancel, which ends the editing and goes to the collection step. Chopping uses the
+  section as last saved (unsaved Editor changes are not carried over).
+- **Collections** (`lessonPlace.ts`, `placeLesson`): pick several collections (the first is the home, the others are
+  links, see Collections), the root, or none. `onSave` adds the puzzles and links once, without leaving; the **export**
+  step then writes one multi-puzzle `.sgf` named after the first collection (`exportPuzzles`, as Export SGF).
+- Tests: `tests/sgf/lesson.test.ts`, `lesson-cuts`, `lesson-flow`, `lesson-place`, `lesson-replay`, `lesson-export`,
+  `tests/ui/stoneCascade.test.ts`, `tests/progress/collection-links.test.ts`, `tests/web/lessons.web.ts` (end to end),
+  and the screens are in the layout walk (`tests/web/layout.web.ts`).
 
 ## Cloud sync and the web app
 

@@ -1,6 +1,7 @@
 import type { Problem } from '../data/samples';
 import type { LearningState, PuzzleLearning } from '../progress/learning';
 import type { Attempt, ProgressMap } from '../progress/skill';
+import { type CollectionLink, mergeCollectionLinks, parseCollectionLinks } from '../progress/collectionLinks';
 import { type QuizCategory, mergeCategories, parseCategories } from '../quiz/categories';
 import type { Settings } from '../storage/settings';
 
@@ -24,6 +25,8 @@ export interface Snapshot {
   collections?: string[];
   /** quiz categories (missing from older versions of the app) */
   categories?: QuizCategory[];
+  /** puzzles linked into collections other than their home (missing from older versions of the app) */
+  collectionLinks?: CollectionLink[];
   learning: LearningState;
   settings: Settings;
 }
@@ -58,6 +61,7 @@ export function parseSnapshot(text: string): Snapshot | null {
       ? { collections: v.collections.filter((x): x is string => typeof x === 'string') }
       : {}),
     ...(Array.isArray(v.categories) ? { categories: parseCategories(v.categories) } : {}),
+    ...(Array.isArray(v.collectionLinks) ? { collectionLinks: parseCollectionLinks(v.collectionLinks) } : {}),
   };
 }
 
@@ -80,6 +84,13 @@ function canonical(s: Snapshot): unknown {
     // left out when there are none, so that data synced before collections could be made counts as unchanged
     ...(s.collections?.length ? { collections: [...s.collections].sort() } : {}),
     ...(s.categories?.length ? { categories: [...s.categories].sort((x, y) => (x.id < y.id ? -1 : 1)) } : {}),
+    ...(s.collectionLinks?.length
+      ? {
+          collectionLinks: [...s.collectionLinks]
+            .map((l) => ({ ...l, ids: [...l.ids].sort(), ...(l.marks ? { marks: sortKeys(l.marks) } : {}) }))
+            .sort((x, y) => (x.name < y.name ? -1 : 1)),
+        }
+      : {}),
     learning: {
       spaced: sortKeys(s.learning.spaced),
       learning: sortKeys(s.learning.learning),
@@ -176,9 +187,12 @@ export function mergeSnapshots(a: Snapshot, b: Snapshot, opts: { first?: boolean
 
   const categories = mergeCategories(older.categories, newer.categories, deleted);
 
+  const collectionLinks = mergeCollectionLinks(older.collectionLinks, newer.collectionLinks, deleted);
+
   return {
     ...(collections ? { collections } : {}),
     ...(older.categories || newer.categories ? { categories } : {}),
+    ...(older.collectionLinks || newer.collectionLinks ? { collectionLinks } : {}),
     version: 1,
     updatedAt: Math.max(a.updatedAt, b.updatedAt),
     library: [...byId.values()],

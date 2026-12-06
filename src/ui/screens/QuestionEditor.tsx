@@ -5,8 +5,10 @@ import { addBackStep } from '../../nav/backSteps';
 import type { QuizCategory } from '../../quiz/categories';
 import { buildQuestion, changedCategories, duplicatePosition, moveChoice, newChoiceId } from '../../quiz/draft';
 import { type Choice, type Quiz, quizErrors, quizOf } from '../../quiz/quiz';
+import { fingerprint } from '../../sgf/fingerprint';
 import { Text, TextInput } from '../components/AppText';
 import { CategoryField } from '../components/CategoryField';
+import { DiscardPrompt, useDiscardGuard } from '../components/DiscardPrompt';
 import { PositionBoard } from '../components/PositionBoard';
 import { PositionEditor } from '../components/PositionEditor';
 import { PositionPicker } from '../components/PositionPicker';
@@ -56,6 +58,11 @@ export function QuestionEditor({ initial, problems, categories, onCancel, onSave
   const restore = useRef(false);
 
   const quiz: Quiz = { prompt, explanation, choices };
+  // unsaved changes are asked about before leaving
+  const content = fingerprint({ title, main, quiz });
+  const [contentBefore] = useState(content);
+  const dirty = content !== contentBefore || !!changedCategories(before, draft);
+  const guard = useDiscardGuard(dirty, onCancel);
 
   const change = (choiceId: string, over: Partial<Choice>) => {
     setErrors([]);
@@ -97,6 +104,7 @@ export function QuestionEditor({ initial, problems, categories, onCancel, onSave
     const found = quizErrors(quiz);
     setErrors(found);
     if (found.length) return;
+    guard.release();
     onSave(buildQuestion(initial, id, { title, main, quiz }), changedCategories(before, draft) ?? before);
   };
 
@@ -140,8 +148,9 @@ export function QuestionEditor({ initial, problems, categories, onCancel, onSave
         scroll.current?.scrollTo({ y: offset.current, animated: false });
       }}
     >
+      <DiscardPrompt what="question" {...guard.prompt} />
       <View style={styles.header}>
-        <Btn label="‹ Cancel" kind="ghost" onPress={onCancel} />
+        <Btn label="‹ Cancel" kind="ghost" onPress={guard.cancel} />
         <Text style={styles.title} accessibilityRole="header">
           {initial ? 'Edit question' : 'New question'}
         </Text>

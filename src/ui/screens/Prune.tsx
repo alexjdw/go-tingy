@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
+import type { CollectionLink } from '../../progress/collectionLinks';
 import { easiestFirst, isEasy, zeroScore } from '../../progress/practice';
 import { type ProgressMap, computeSkill } from '../../progress/skill';
 import { CollectionBar, useCollectionFilter } from '../components/CollectionBar';
@@ -13,6 +14,8 @@ import { Btn, theme, themed } from '../components/theme';
 interface Props {
   /** the puzzles in spaced repetition */
   problems: Problem[];
+  /** puzzles linked into a collection besides their home */
+  links?: CollectionLink[];
   progress: ProgressMap;
   onRemove: (p: Problem) => void;
   onRemoveMany: (ids: string[]) => void;
@@ -24,8 +27,14 @@ interface Props {
  * of it) can be chosen and removed whole, and so can every puzzle with a score of 0 among those shown; both ask twice.
  * Removing keeps a puzzle's scores, so it can be added back later.
  */
-export function Prune({ problems, progress, onRemove, onRemoveMany, onBack }: Props) {
-  const { collections, active, setSelected, folders, folder, setFolder, shown } = useCollectionFilter(problems);
+export function Prune({ problems, links, progress, onRemove, onRemoveMany, onBack }: Props) {
+  const { collections, active, setSelected, folders, folder, setFolder, shown } = useCollectionFilter(
+    problems,
+    [],
+    [],
+    undefined,
+    links,
+  );
   const ordered = useMemo(() => {
     const byId = new Map(shown.map((p) => [p.id, p]));
     return easiestFirst(

@@ -224,6 +224,151 @@ describe('collections', { skip: skipWithoutChrome }, () => {
   });
 });
 
+const PEARL = [
+  { id: 'p-1', title: 'Pearl one', sgf: SGF(3), collection: 'Pearl' },
+  { id: 'p-2', title: 'Pearl two', sgf: SGF(4), collection: 'Pearl' },
+  { id: 'p-3', title: 'Pearl three', sgf: SGF(5), collection: 'Pearl' },
+];
+
+/** Link a puzzle (in the collection being looked at) into another collection from its + menu. */
+async function linkInto(page: Page, title: string, into: string) {
+  await clickAria(page, `Add ${title} to a study mode`);
+  await click(page, 'Add to another collection…');
+  await click(page, into);
+  await sleep(500);
+}
+
+describe('a puzzle in two collections (links)', { skip: skipWithoutChrome }, () => {
+  let app: App;
+  let page: Page;
+
+  before(async () => {
+    app = await startApp('collection-links', {
+      viewport: { width: 700, height: 1100 },
+      library: [...SEEDED, ...PEARL],
+    });
+    ({ page } = app);
+    await click(page, 'Browse');
+  });
+
+  after(async () => {
+    await app?.close();
+  });
+
+  it('shows a linked puzzle in both collections, once in All puzzles', async () => {
+    await click(page, 'Pearl (3)');
+    await linkInto(page, 'Pearl two', 'Tesuji');
+    await expectText(page, 'Pearl (3)');
+    await expectText(page, 'Tesuji (4)');
+    await click(page, 'Tesuji (4)');
+    await expectText(page, 'Pearl two');
+    await expectText(page, 'Peep one');
+    // not offered to remove from its own home, but from the collection it is only linked into
+    await clickAria(page, 'Add Pearl two to a study mode');
+    await expectText(page, 'Remove from this collection');
+    await click(page, 'Close');
+    await sleep(600);
+    await click(page, 'All puzzles');
+    await expectText(page, '10 puzzles');
+  });
+
+  it('rename keeps the links', async () => {
+    await click(page, 'Tesuji (4)');
+    await click(page, 'Rename collection');
+    await typeInto(page, 'Collection name', 'Tactics');
+    await click(page, 'Save name');
+    await expectText(page, 'Tactics (4)');
+    await expectText(page, 'Pearl two');
+    // and the link is saved: it is still there after a reload
+    await sleep(300);
+    await page.reload({ waitUntil: 'networkidle0' });
+    await click(page, 'Browse');
+    await click(page, 'Tactics (4)');
+    await expectText(page, 'Pearl two');
+  });
+
+  it('Cancel keeps the collection; Keep them deletes only the collection', async () => {
+    await click(page, 'Pearl (3)');
+    await click(page, 'Delete collection');
+    await expectText(page, '2 puzzles are only in this collection. Delete them too?');
+    await click(page, 'Cancel');
+    await expectNoText(page, 'only in this collection');
+    await expectText(page, 'Pearl (3)');
+
+    await click(page, 'Delete collection');
+    await click(page, 'Keep them');
+    await sleep(400);
+    await expectNoText(page, 'Pearl (');
+    await click(page, 'All puzzles');
+    await expectText(page, '10 puzzles');
+    await expectText(page, 'Pearl one');
+    await click(page, 'Tactics (4)');
+    await expectText(page, 'Pearl two');
+    assert.deepEqual(app.errors, []);
+  });
+
+  it('Remove from this collection unlinks a puzzle and keeps it in the library', async () => {
+    await clickAria(page, 'Add Pearl two to a study mode');
+    await click(page, 'Remove from this collection');
+    await expectText(page, 'Tactics (3)');
+    await expectNoText(page, 'Pearl two');
+    await click(page, 'All puzzles');
+    await expectText(page, '10 puzzles');
+  });
+});
+
+describe('deleting a collection with linked puzzles', { skip: skipWithoutChrome }, () => {
+  let app: App;
+  let page: Page;
+
+  before(async () => {
+    app = await startApp('collection-delete', {
+      viewport: { width: 700, height: 1100 },
+      library: [
+        ...SEEDED,
+        { id: 'p-1', title: 'Pearl one', sgf: SGF(3), collection: 'Pearl' },
+        { id: 'p-2', title: 'Pearl two', sgf: SGF(4), collection: 'Pearl' },
+        { id: 'g-1', title: 'Gem one', sgf: SGF(5), collection: 'Gem' },
+      ],
+    });
+    ({ page } = app);
+    await click(page, 'Browse');
+  });
+
+  after(async () => {
+    await app?.close();
+  });
+
+  it('asks nothing when no puzzle is only in the collection, and never deletes a linked one', async () => {
+    await click(page, 'Gem (1)');
+    await linkInto(page, 'Gem one', 'Tesuji');
+    await click(page, 'Delete collection');
+    assert.doesNotMatch(await bodyText(page), /only in this collection/);
+    await click(page, 'Tap again to delete');
+    await sleep(400);
+    await expectNoText(page, 'Gem (');
+    await expectText(page, 'Tesuji (4)');
+    await click(page, 'Tesuji (4)');
+    await expectText(page, 'Gem one');
+  });
+
+  it('Delete them deletes the puzzles only in the collection, not the linked one', async () => {
+    await click(page, 'Pearl (2)');
+    await linkInto(page, 'Pearl two', 'Tesuji');
+    await click(page, 'Pearl (2)');
+    await click(page, 'Delete collection');
+    await expectText(page, '1 puzzle is only in this collection. Delete it too?');
+    await click(page, 'Delete it');
+    await sleep(400);
+    await expectNoText(page, 'Pearl (');
+    await click(page, 'All puzzles');
+    await expectNoText(page, 'Pearl one');
+    await expectText(page, 'Pearl two');
+    await expectText(page, '9 puzzles');
+    assert.deepEqual(app.errors, []);
+  });
+});
+
 describe('hiding a collection', { skip: skipWithoutChrome }, () => {
   let app: App;
   let page: Page;

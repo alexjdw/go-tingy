@@ -1,12 +1,15 @@
 import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { TextInput } from './AppText';
+import { Text, TextInput } from './AppText';
 import type { Problem } from '../../data/samples';
+import type { CollectionLink } from '../../progress/collectionLinks';
 import { type Placement, byHidden, childFolders, collectionsOf, inFolder } from '../../sgf/folders';
 import { ChipRow } from './ChipRow';
 import { Btn, theme } from './theme';
 
 export { collectionsOf };
+
+const NO_LINKS: CollectionLink[] = [];
 
 /**
  * A hook for the collection filter: which collection (and folder inside it) is selected, and the puzzles that match.
@@ -18,6 +21,7 @@ export function useCollectionFilter(
   hidden: readonly string[] = [],
   created: readonly string[] = [],
   start?: Placement,
+  links: readonly CollectionLink[] = NO_LINKS,
 ) {
   // coming back to a hidden collection (after adding a puzzle to it) opens the hidden view
   const [wantHidden, setWantHidden] = useState(() => !!start?.collection && hidden.includes(start.collection));
@@ -34,24 +38,45 @@ export function useCollectionFilter(
   const problems = useMemo(() => byHidden(all, hidden, showHidden), [all, hidden, showHidden]);
   const [selected, setSelected] = useState<string | null>(start?.collection ?? null);
   const [folderPath, setFolder] = useState<string | null>(start?.folder ?? null);
-  const collections = useMemo(
-    () =>
-      collectionsOf(
-        problems,
-        created.filter((c) => hidden.includes(c) === showHidden),
-      ),
-    [problems, created, hidden, showHidden],
-  );
+  /** per collection (of the view being looked at), the puzzles linked into it whose home is elsewhere */
+  const linkedBy = useMemo(() => {
+    const m = new Map<string, Set<string>>();
+    if (!links.length) return m;
+    const have = new Set(all.map((p) => p.id));
+    for (const l of links) {
+      if (hidden.includes(l.name) !== showHidden) continue;
+      const ids = l.ids.filter((id) => have.has(id));
+      if (ids.length) m.set(l.name, new Set(ids));
+    }
+    return m;
+  }, [links, all, hidden, showHidden]);
+  const collections = useMemo(() => {
+    const list = collectionsOf(
+      problems,
+      created.filter((c) => hidden.includes(c) === showHidden),
+    );
+    if (!linkedBy.size) return list;
+    const counts = new Map(list);
+    const homeOf = new Map(all.map((p) => [p.id, p.collection]));
+    for (const [name, ids] of linkedBy) {
+      const extra = [...ids].filter((id) => homeOf.get(id) !== name).length;
+      if (extra || counts.has(name)) counts.set(name, (counts.get(name) ?? 0) + extra);
+    }
+    return [...counts.entries()];
+  }, [problems, created, hidden, showHidden, linkedBy, all]);
   const active = selected && collections.some(([c]) => c === selected) ? selected : null;
   const folder =
     active && folderPath && problems.some((p) => p.collection === active && inFolder(p, folderPath))
       ? folderPath
       : null;
   const folders = useMemo(() => (active ? childFolders(problems, active, folder) : []), [problems, active, folder]);
-  const shown = useMemo(
-    () => (active ? problems.filter((p) => p.collection === active && inFolder(p, folder)) : problems),
-    [problems, active, folder],
-  );
+  const shown = useMemo(() => {
+    if (!active) return problems;
+    // linked puzzles sit at the top level of the collection, with no folder
+    const linked = folder ? undefined : linkedBy.get(active);
+    if (!linked) return problems.filter((p) => p.collection === active && inFolder(p, folder));
+    return all.filter((p) => (p.collection === active && inFolder(p, folder)) || linked.has(p.id));
+  }, [problems, all, active, folder, linkedBy]);
   const select = (c: string | null) => {
     setSelected(c);
     setFolder(null);
@@ -84,8 +109,11 @@ interface Props {
   folders?: [string, number][];
   folder?: string | null;
   onFolder?: (folder: string | null) => void;
-  /** shown for a selected collection: delete all its puzzles (asks twice) */
-  onDeleteCollection?: (collection: string) => void;
+  /**
+   * shown for a selected collection: delete it. With `deleteCount` orphans (puzzles only in this collection) it asks
+   * whether to delete them too; without, it asks for a second tap. Puzzles linked elsewhere are never deleted.
+   */
+  onDeleteCollection?: (collection: string, deleteOrphans: boolean) => void;
   deleteCount?: number;
   /** shown for a selected collection: give it another name */
   onRenameCollection?: (collection: string, name: string) => void;
@@ -247,21 +275,42 @@ export function CollectionBar({
           ) : null}
           {onDeleteCollection ? (
             <Btn
-              label={
-                !confirm
-                  ? 'Delete collection'
-                  : deleteCount
-                    ? `Tap again to delete ${deleteCount} puzzles`
-                    : 'Tap again to delete'
-              }
+              label={!confirm || deleteCount ? 'Delete collection' : 'Tap again to delete'}
               kind="ghost"
               onPress={() => {
-                if (!confirm) return setConfirm(true);
-                onDeleteCollection(active);
+                if (!confirm || deleteCount) return setConfirm(true);
+                onDeleteCollection(active, false);
                 setConfirm(false);
               }}
             />
           ) : null}
+        </View>
+      ) : null}
+      {active && renaming === null && confirm && deleteCount > 0 && onDeleteCollection ? (
+        <View style={{ gap: 8 }}>
+          <Text style={{ color: theme.text, fontSize: 14 }}>
+            {deleteCount === 1
+              ? '1 puzzle is only in this collection. Delete it too?'
+              : `${deleteCount} puzzles are only in this collection. Delete them too?`}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Btn
+              label={deleteCount === 1 ? 'Delete it' : 'Delete them'}
+              onPress={() => {
+                onDeleteCollection(active, true);
+                setConfirm(false);
+              }}
+            />
+            <Btn
+              label={deleteCount === 1 ? 'Keep it' : 'Keep them'}
+              kind="ghost"
+              onPress={() => {
+                onDeleteCollection(active, false);
+                setConfirm(false);
+              }}
+            />
+            <Btn label="Cancel" kind="ghost" onPress={() => setConfirm(false)} />
+          </View>
         </View>
       ) : null}
     </View>

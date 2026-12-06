@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Platform, SafeAreaView, StatusBar as RNStatusBar } from 'react-native';
+import { BackHandler, Platform, SafeAreaView, StatusBar as RNStatusBar, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { SAMPLES, type Problem } from './data/samples';
@@ -29,8 +29,21 @@ import { takeBackStep } from './nav/backSteps';
 import { depthOf, toDepth } from './nav/history';
 import { canGoBack, current, pop, push, replace, reset, type Stack } from './nav/stack';
 import {
+  type CollectionLink,
+  type LinkStamp,
+  addLinks,
+  deleteCollectionPlan,
+  mergeCollectionLinks,
+  removeLinks,
+  removePuzzleLinks,
+  renameLinks,
+} from './progress/collectionLinks';
+import {
   loadCategories,
+  loadCollectionLinks,
+  loadDeviceId,
   loadCollections,
+  saveCollectionLinks,
   loadJoseki,
   loadLibrary,
   loadProgress,
@@ -49,7 +62,7 @@ import { loadDeleted, saveDeleted } from './storage/syncState';
 import { cachedLearnerDepth } from './study/lines';
 import type { Mode } from './study/engine';
 import type { Snapshot } from './sync/snapshot';
-import { applyTheme, theme, themed } from './ui/components/theme';
+import { Btn, applyTheme, theme, themed } from './ui/components/theme';
 import { LookContext } from './ui/components/look';
 import { SharedDefs } from './ui/components/BoardDefs';
 import { type ThemeId, themeFor } from './ui/palettes';
@@ -78,6 +91,19 @@ import {
   setHidden,
 } from './sgf/folders';
 import { ImportScreen } from './ui/screens/ImportScreen';
+import { CreateLessons } from './ui/screens/CreateLessons';
+import {
+  type LessonFlow,
+  back as flowBack,
+  canGoBack as flowCanGoBack,
+  currentItem,
+  isDone,
+  position,
+  replaceSection,
+  saveAndNext,
+  skip as flowSkip,
+} from './sgf/lessonFlow';
+import { Text } from './ui/components/AppText';
 import { LearningHome } from './ui/screens/LearningHome';
 import { TimedScreen } from './ui/screens/TimedScreen';
 import { Prune } from './ui/screens/Prune';
@@ -103,6 +129,8 @@ type Screen =
   | { name: 'editor'; problem?: Problem; into?: Placement }
   | { name: 'questionEditor'; problem?: Problem; into?: Placement }
   | { name: 'quiz'; problem: Problem }
+  /** teacher mode: cut a puzzle into lessons (the flow state is `lesson` in App) */
+  | { name: 'createLessons'; problem: Problem }
   | {
       name: 'study';
       problem: Problem;
@@ -116,6 +144,8 @@ type Screen =
   | { name: 'timedRun'; problem: Problem; nonce?: number };
 
 const learningStore = createLearningStore(asyncKv);
+/** The time, for deletion markers (kept out of the component so that the render lint sees no impure call). */
+const stamp = () => Date.now();
 
 export default function App() {
   // the app's font; the screen stays blank for the moment it takes to load (if it fails, the system font is used)
@@ -135,6 +165,11 @@ export default function App() {
   const [collections, setCollections] = useState<string[]>([]);
   /** quiz categories: ordered lists of puzzle ids (see src/quiz) */
   const [categories, setCategories] = useState<QuizCategory[]>([]);
+  /** puzzles linked into a collection other than their home (see src/progress/collectionLinks.ts) */
+  const [collectionLinks, setCollectionLinks] = useState<CollectionLink[]>([]);
+  /** this install's id (`device.v1`): settles which of two devices' link changes is later */
+  const deviceRef = useRef('');
+  const linkStamp = (): LinkStamp => ({ at: stamp(), dev: deviceRef.current });
   const [seen, setSeen] = useState<string[] | null>(null);
   /** puzzles the player deleted -> when, so the deletion reaches their other devices (see src/sync) */
   const [deleted, setDeleted] = useState<Record<string, number>>({});
@@ -144,6 +179,14 @@ export default function App() {
   /** guided learning's auto mode, while it is going */
   const [auto, setAuto] = useState<AutoPlan | null>(null);
   const nonceRef = useRef(0);
+  /**
+   * Create Lessons: which step is showing and the sections between steps. It lives here because Create Lessons unmounts
+   * while the Editor is open on a section ('edit') or while a section is chopped further ('chop').
+   */
+  const [lesson, setLesson] = useState<{ stage: 'tree' | 'edit' | 'chop' | 'place'; flow: LessonFlow | null }>({
+    stage: 'tree',
+    flow: null,
+  });
   /** a puzzle that just reached diamond, while the player is asked about moving it to spaced repetition */
   const [diamondId, setDiamondId] = useState<string | null>(null);
 
@@ -177,6 +220,8 @@ export default function App() {
       loadJoseki().then(setJoseki),
       loadCollections().then(setCollections),
       loadCategories().then(setCategories),
+      loadCollectionLinks().then(setCollectionLinks),
+      loadDeviceId().then((id) => (deviceRef.current = id)),
       loadSeen().then(setSeen),
       loadDeleted().then(setDeleted),
       // the saved state, or the newest backup if it is missing or damaged
@@ -277,6 +322,23 @@ export default function App() {
     back();
   };
 
+  /** Create Lessons saved: the puzzles join the library and the links the other collections. Stays on the screen. */
+  const saveLesson = async (made: Problem[], links: CollectionLink[]) => {
+    const ids = new Set(made.map((p) => p.id));
+    const next = [...custom.filter((c) => !ids.has(c.id)), ...made];
+    setCustom(next);
+    await saveLibrary(next);
+    let names = collections;
+    for (const n of [...made.map((p) => p.collection), ...links.map((l) => l.name)]) if (n) names = addName(names, n);
+    if (names !== collections) await changeCollections(names);
+    if (links.length) await changeLinks(mergeCollectionLinks(collectionLinks, links));
+  };
+
+  const openLessons = (problem: Problem) => {
+    setLesson({ stage: 'tree', flow: null });
+    go({ name: 'createLessons', problem });
+  };
+
   const saveHidden = (hiddenCollections: string[]) => {
     const next = { ...settings, hiddenCollections };
     setSettings(next);
@@ -293,9 +355,15 @@ export default function App() {
     await saveCategories(next);
   };
 
+  const changeLinks = async (next: CollectionLink[]) => {
+    setCollectionLinks(next);
+    await saveCollectionLinks(next);
+  };
+
   const renameCollection = async (from: string, to: string) => {
     const next = renameCollectionIn(custom, from, to);
     setCustom(next);
+    if (to.trim() !== from) await changeLinks(renameLinks(collectionLinks, from, to.trim(), linkStamp()));
     saveHidden(renameHidden(settings.hiddenCollections, problems, from, to, collections));
     await saveLibrary(next);
     await changeCollections(renameName(collections, from, to));
@@ -307,25 +375,34 @@ export default function App() {
     await saveLibrary(next);
   };
 
-  const deleteCollection = async (name: string) => {
-    await removeMany(custom.filter((p) => p.collection === name).map((p) => p.id));
+  /** Delete a collection. Puzzles linked into another collection are never deleted; `deleteOrphans` decides the rest. */
+  const deleteCollection = async (name: string, deleteOrphans: boolean) => {
+    const plan = deleteCollectionPlan(custom, collectionLinks, name, deleteOrphans, linkStamp());
+    const clear = new Set(plan.clearHomeIds);
+    await removeMany(plan.removeIds, (list) =>
+      list.map((p) => (clear.has(p.id) ? { ...p, collection: undefined, folder: undefined } : p)),
+    );
+    await changeLinks(plan.links);
     await changeCollections(collections.filter((c) => c !== name));
     saveHidden(setHidden(settings.hiddenCollections, name, false));
   };
 
-  const removeMany = async (ids: string[]) => {
+  const removeMany = async (ids: string[], tweak?: (list: Problem[]) => Problem[]) => {
     const drop = new Set(ids);
-    const next = custom.filter((c) => !drop.has(c.id));
+    const kept = custom.filter((c) => !drop.has(c.id));
+    const next = tweak ? tweak(kept) : kept;
     setCustom(next);
     const hidden = pruneHidden(settings.hiddenCollections, [...SAMPLES, ...next], collections);
     if (hidden.length !== settings.hiddenCollections.length) saveHidden(hidden);
     await saveLibrary(next);
-    const now = Date.now();
+    const now = stamp();
     const marks = { ...deleted, ...Object.fromEntries(ids.map((id) => [id, now])) };
     setDeleted(marks);
     await saveDeleted(marks);
     const pruned = removePuzzles(categories, ids);
     if (pruned !== categories) await changeQuizCategories(pruned);
+    const unlinked = removePuzzleLinks(collectionLinks, ids);
+    if (unlinked !== collectionLinks) await changeLinks(unlinked);
   };
 
   // Keep the player's data in step with their Google Drive (web only; see src/sync and src/ui/useSync.ts).
@@ -336,7 +413,9 @@ export default function App() {
   const collectionsRef = useRef(collections);
   const deletedRef = useRef(deleted);
   const categoriesRef = useRef(categories);
+  const linksRef = useRef(collectionLinks);
   useEffect(() => {
+    linksRef.current = collectionLinks;
     customRef.current = custom;
     progressRef.current = progress;
     josekiRef.current = joseki;
@@ -344,7 +423,7 @@ export default function App() {
     deletedRef.current = deleted;
     collectionsRef.current = collections;
     categoriesRef.current = categories;
-  }, [custom, progress, joseki, settings, deleted, collections, categories]);
+  }, [custom, progress, joseki, settings, deleted, collections, categories, collectionLinks]);
   const sync = useSync({
     ready: ready && seen !== null,
     busy: screen.name === 'study' || screen.name === 'timedRun' || screen.name === 'quiz',
@@ -356,6 +435,7 @@ export default function App() {
       joseki: josekiRef.current,
       collections: collectionsRef.current,
       categories: categoriesRef.current,
+      collectionLinks: linksRef.current,
       learning: learningRef.current,
       settings: settingsRef.current,
     }),
@@ -368,6 +448,7 @@ export default function App() {
       void saveJoseki(m.joseki);
       void changeCollections(m.collections ?? []);
       void changeQuizCategories(m.categories ?? []);
+      void changeLinks(m.collectionLinks ?? []);
       setDeleted(m.deleted);
       void saveDeleted(m.deleted);
       setSettings(m.settings);
@@ -376,7 +457,7 @@ export default function App() {
       setLearning(m.learning);
       void learningStore.save(m.learning);
     },
-    version: [custom, progress, joseki, learning, settings, deleted, collections, categories],
+    version: [custom, progress, joseki, learning, settings, deleted, collections, categories, collectionLinks],
   });
 
   /** A one-time tutorial was finished or dismissed; it is not shown again. */
@@ -566,8 +647,12 @@ export default function App() {
               onFromGame={(into) => go({ name: 'fromGame', into })}
               onCreateCollection={(name) => void changeCollections(addName(collections, name))}
               onMove={(id, to) => void moveToCollection(id, to)}
-              onDeleteCollection={(name) => void deleteCollection(name)}
+              onDeleteCollection={(name, deleteOrphans) => void deleteCollection(name, deleteOrphans)}
+              links={collectionLinks}
+              onLink={(name, ids) => void changeLinks(addLinks(collectionLinks, name, ids, linkStamp()))}
+              onUnlink={(name, ids) => void changeLinks(removeLinks(collectionLinks, name, ids, linkStamp()))}
               onEdit={(problem) => go({ name: isQuestion(problem) ? 'questionEditor' : 'editor', problem })}
+              onCreateLessons={settings.teacherMode ? openLessons : undefined}
               onDelete={(p) => void removeMany([p.id])}
               onRenameCollection={(from, to) => void renameCollection(from, to)}
               hidden={settings.hiddenCollections}
@@ -612,6 +697,7 @@ export default function App() {
           {screen.name === 'prune' && (
             <Prune
               problems={spacedMembers}
+              links={collectionLinks}
               progress={progress}
               onRemove={(p) => toggleCategory(p.id, 'spaced', false)}
               onRemoveMany={(ids) => updateLearning((s) => setCategoryMany(s, 'spaced', ids, false))}
@@ -721,6 +807,76 @@ export default function App() {
             />
           )}
 
+          {screen.name === 'createLessons' &&
+            (() => {
+              const flow = lesson.flow;
+              const stage = lesson.stage === 'edit' && flow && isDone(flow) ? 'place' : lesson.stage;
+              const item = flow ? currentItem(flow) : null;
+              if (stage === 'edit' && flow && item) {
+                const { number, total } = position(flow);
+                const initial: Problem = { id: `lesson-${item.id}`, title: item.title, sgf: item.sgf };
+                const set = (f: LessonFlow) => setLesson({ stage: 'edit', flow: f });
+                return (
+                  <View style={styles.lessonWrap}>
+                    <View style={styles.strip}>
+                      <Text style={styles.stripText}>
+                        Section {number} of {total}
+                      </Text>
+                      <Btn
+                        label="Back"
+                        kind="ghost"
+                        disabled={!flowCanGoBack(flow)}
+                        onPress={() => set(flowBack(flow))}
+                      />
+                      <Btn label="Skip" kind="ghost" onPress={() => set(flowSkip(flow))} />
+                      <Btn
+                        label="Chop this section further"
+                        kind="ghost"
+                        onPress={() => setLesson({ stage: 'chop', flow })}
+                      />
+                    </View>
+                    <Editor
+                      key={`${item.id}-${flow.index}`}
+                      initial={initial}
+                      problems={[...problems, initial]}
+                      onCancel={() => setLesson({ stage: 'place', flow })}
+                      onSave={(p) => set(saveAndNext(flow, p.sgf, p.title))}
+                    />
+                  </View>
+                );
+              }
+              if (stage === 'chop' && flow && item) {
+                return (
+                  <CreateLessons
+                    key={`chop-${item.id}`}
+                    problem={{ id: `lesson-${item.id}`, title: item.title, sgf: item.sgf }}
+                    collections={collections}
+                    soundOn
+                    onChop={(pieces) => setLesson({ stage: 'edit', flow: replaceSection(flow, flow.index, pieces) })}
+                    onSave={() => {}}
+                    onBack={() => setLesson({ stage: 'edit', flow })}
+                  />
+                );
+              }
+              return (
+                <CreateLessons
+                  key={stage}
+                  problem={screen.problem}
+                  collections={collectionsOf(problems, [
+                    ...collections,
+                    ...collectionLinks.filter((l) => l.ids.length).map((l) => l.name),
+                  ]).map(([c]) => c)}
+                  soundOn
+                  linkStamp={linkStamp}
+                  resume={stage === 'place' && flow ? flow : undefined}
+                  onEditSections={(f) => setLesson({ stage: 'edit', flow: f })}
+                  onSave={(made, links) => void saveLesson(made, links)}
+                  onDone={back}
+                  onBack={back}
+                />
+              );
+            })()}
+
           {screen.name === 'quiz' && <QuizScreen problem={screen.problem} onExit={back} />}
 
           {screen.name === 'fromGame' && <FromGame onCancel={back} onSave={saveAndEdit} />}
@@ -748,4 +904,14 @@ export default function App() {
 
 const styles = themed(() => ({
   root: { flex: 1, backgroundColor: theme.bg, paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight : 0 },
+  lessonWrap: { flex: 1 },
+  strip: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    padding: 8,
+    backgroundColor: theme.card,
+  },
+  stripText: { color: theme.text, fontSize: 14, fontWeight: '700' },
 }));

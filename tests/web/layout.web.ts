@@ -120,7 +120,8 @@ const STEPS: [string, string | null][] = [
   ['position editor: cancel', '‹ Cancel'],
   ['question: copy from a puzzle', 'Copy from a puzzle'],
   ['copy: copied', 'Copy'],
-  ['back to browse from the question', '‹ Cancel'],
+  ['question: asked before leaving', '‹ Cancel'],
+  ['back to browse from the question', 'Discard changes'],
   ['browse: questions only', 'Questions (1)'],
   ['browse: question menu', '+'],
   ['browse: question menu closed', 'Close'],
@@ -148,6 +149,14 @@ const STEPS: [string, string | null][] = [
   ['spaced repetition again', 'Spaced repetition'],
   ['spaced repetition: end', '‹ End'],
   ['spaced repetition: add puzzles', 'Add puzzles'],
+  // teacher mode is on (see below): Create Lessons from a puzzle's + menu
+  ['add puzzles: plus menu', '+'],
+  ['create lessons: tree', 'Create Lessons'],
+  ['create lessons: sections', 'Next: sections'],
+  ['create lessons: edit a section', 'Edit sections'],
+  ['create lessons: next section or the collections', 'Skip'],
+  ['create lessons: no collection', 'None: do not save'],
+  ['create lessons: export', 'Next: export'],
 ];
 
 const VIEWPORTS: [string, number, number][] = [
@@ -189,6 +198,7 @@ describe('web layout', { skip: skipWithoutChrome, concurrency: SIZES_AT_ONCE }, 
         (lib, learning) => {
           localStorage.setItem('library.v1', JSON.stringify(lib));
           localStorage.setItem('learning.v1', JSON.stringify(learning));
+          localStorage.setItem('settings.v1', JSON.stringify({ teacherMode: true }));
         },
         LIBRARY,
         LEARNING_STATE,

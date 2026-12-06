@@ -1,8 +1,10 @@
+import type { Ref } from 'react';
 import {
   Text as RNText,
   TextInput as RNTextInput,
   StyleSheet,
   type StyleProp,
+  type TextInputInstance,
   type TextInputProps,
   type TextProps,
   type TextStyle,
@@ -23,6 +25,6 @@ export function Text({ style, ...rest }: TextProps) {
 }
 
 /** `TextInput` in the app's font. */
-export function TextInput({ style, ...rest }: TextInputProps) {
+export function TextInput({ style, ...rest }: TextInputProps & { ref?: Ref<TextInputInstance> }) {
   return <RNTextInput {...rest} style={withFont(style)} />;
 }

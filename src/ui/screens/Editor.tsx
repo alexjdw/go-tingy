@@ -30,6 +30,7 @@ import {
 import { fullViewport } from '../../go/viewport';
 import { readGraphics } from '../../sgf/graphics';
 import { resizeSetup, writeBoardProps } from '../../sgf/editing';
+import { fingerprint } from '../../sgf/fingerprint';
 import { describeExchange } from '../../analysis/describe';
 import { favoriteOf, reviewPuzzle } from '../../analysis/review';
 import { isRefuted, judgeMove, suggestMoves } from '../../analysis/suggest';
@@ -37,6 +38,7 @@ import { BoardView } from '../components/Board';
 import { BoardSizePanel } from '../components/BoardSizePanel';
 import { MarkToolButtons, ToolOptions, nodeMarkup, useBoardTools } from '../components/boardTools';
 import { CategoryField } from '../components/CategoryField';
+import { DiscardPrompt, useDiscardGuard } from '../components/DiscardPrompt';
 import { DragLayer } from '../components/DragLayer';
 import { type Check, CheckPanel } from '../components/CheckPanel';
 import { EnginePanel } from '../components/EnginePanel';
@@ -117,6 +119,22 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
   /** the move KataGo marked wrong, while the author can still take that back */
   const [autoMark, setAutoMark] = useState<SgfNode | null>(null);
   const [check, setCheck] = useState<Check | null>(null);
+
+  // Unsaved changes are asked about before leaving. A puzzle that is not in the library yet (split off) is one.
+  // The tree is edited in place, so it is read again on every render.
+  const content = fingerprint({
+    dims,
+    open,
+    black: black.map(pointToSgf).sort(),
+    white: white.map(pointToSgf).sort(),
+    first,
+    title: title.trim(),
+    tree: root,
+  });
+  const [contentBefore] = useState(content);
+  const unsaved = !!initial && !problems.some((p) => p.id === initial.id);
+  const dirty = unsaved || content !== contentBefore || !!changedCategories(categoriesBefore, categoryDraft);
+  const guard = useDiscardGuard(dirty, onCancel);
 
   const base = useMemo(() => fullViewport(dims), [dims]);
   const zoom = useZoom(base);
@@ -355,7 +373,10 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
   };
 
   /** Hand over the puzzle, with the categories if the author changed them. */
-  const finish = (p: Problem) => onSave(p, changedCategories(categoriesBefore, categoryDraft));
+  const finish = (p: Problem) => {
+    guard.release();
+    onSave(p, changedCategories(categoriesBefore, categoryDraft));
+  };
 
   /** Save; with KataGo on, check the puzzle first and let the author decide if it finds something. */
   const save = async () => {
@@ -389,8 +410,9 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
+      <DiscardPrompt what="puzzle" {...guard.prompt} />
       <View style={styles.header}>
-        <Btn label="‹ Cancel" kind="ghost" onPress={onCancel} />
+        <Btn label="‹ Cancel" kind="ghost" onPress={guard.cancel} />
         <View style={{ flex: 1, marginLeft: 8 }}>
           <Text style={styles.title}>{initial ? 'Edit puzzle' : 'New puzzle'}</Text>
           <Text style={styles.sub}>

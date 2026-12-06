@@ -73,3 +73,32 @@ describe('splitting a puzzle at a node', () => {
     assert.equal(canSplitAt(root, nodeAt(root, 0)), true);
   });
 });
+
+describe('splitAt options', () => {
+  it('stopAt keeps a cut node as a leaf of the section', () => {
+    const root = parseSgf(SGF);
+    const cut = nodeAt(root, 0, 0, 0); // B ee
+    const out = parseSgf(splitAt(root, nodeAt(root, 0), false, { stopAt: new Set([cut]) })!);
+    const ee = out.children[0].children[0];
+    assert.deepEqual(ee.props.B, ['ee']);
+    assert.equal(ee.children.length, 0, 'W gg is below the cut');
+    assert.equal(out.children[0].children.length, 2, 'the other line is still there');
+    assert.equal(root.children[0].children[0].children[0].children.length, 1, 'the original is untouched');
+  });
+
+  it('only keeps a single child of the split node', () => {
+    const root = parseSgf(SGF);
+    const fork = nodeAt(root, 0, 0);
+    const out = parseSgf(splitAt(root, fork, false, { only: fork.children[1] })!);
+    assert.equal(out.children.length, 1);
+    assert.deepEqual(out.children[0].props.B, ['ff']);
+    assert.equal(splitAt(root, fork, false, { only: nodeAt(root, 0) }), null, 'not a child of the node');
+  });
+
+  it('omit leaves a branch out', () => {
+    const root = parseSgf(SGF);
+    const fork = nodeAt(root, 0, 0);
+    const out = parseSgf(splitAt(root, nodeAt(root, 0), false, { omit: new Set([fork.children[1]]) })!);
+    assert.equal(out.children[0].children.length, 1);
+  });
+});

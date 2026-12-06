@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { type Snapshot, mergeSnapshots, parseSnapshot, sameContent, stringifySnapshot } from '../../src/sync/snapshot';
 import { type SyncProvider, SignInRequired, syncOnce } from '../../src/sync/engine';
 import { DRIVE_SCOPE, SYNC_FILE_NAME, createDriveProvider } from '../../src/sync/drive';
+import { addLinks, removeLinks } from '../../src/progress/collectionLinks';
 import type { Attempt } from '../../src/progress/skill';
+import { DEFAULT_SETTINGS } from '../../src/storage/settings';
 
 const SETTINGS = {
   markChoices: 'off',
@@ -15,6 +17,7 @@ const SETTINGS = {
   board: 'theme',
   stones: 'shell',
   hiddenCollections: [] as string[],
+  teacherMode: false,
 } as const;
 const snap = (over: Partial<Snapshot> = {}): Snapshot => ({
   version: 1,
@@ -97,6 +100,21 @@ describe('merging two devices', () => {
     const big = mergeSnapshots(snap({ progress: { p: many(0) } }), snap({ progress: { p: many(100) } }));
     assert.equal(big.progress.p.length, 50);
     assert.equal(big.progress.p.at(-1)!.at, 139);
+  });
+
+  it('teacher mode is off by default, travels with the settings and the newer device decides', () => {
+    assert.equal(DEFAULT_SETTINGS.teacherMode, false);
+    const on = snap({ updatedAt: 2, settings: { ...SETTINGS, teacherMode: true } as unknown as Snapshot['settings'] });
+    const off = snap({ updatedAt: 1 });
+    assert.equal(mergeSnapshots(off, on).settings.teacherMode, true);
+    assert.equal(mergeSnapshots(on, off).settings.teacherMode, true);
+    assert.equal(parseSnapshot(stringifySnapshot(on))!.settings.teacherMode, true);
+    // data from before the setting existed still parses, and the missing flag reads as off
+    const { teacherMode: _drop, ...older } = SETTINGS;
+    void _drop;
+    const parsed = parseSnapshot(JSON.stringify({ ...snap(), settings: older }));
+    assert.ok(parsed);
+    assert.equal({ ...DEFAULT_SETTINGS, ...parsed.settings }.teacherMode, false);
   });
 
   it('the newer snapshot decides the settings, the joseki list and the learning lists', () => {
@@ -420,6 +438,99 @@ describe('changes made while a sync is running', () => {
     const sent = content({ library: [puzzle('a')] });
     const current = content({ library: [puzzle('a'), puzzle('b')] });
     assert.equal(applyAfterSync(sent, current, resultOf(snap({ updatedAt: 10 }), false), 20), null);
+  });
+});
+
+describe('collection links', () => {
+  const link = { name: 'Pearl', ids: ['a', 'b'], updatedAt: 5 };
+
+  it('are kept in the file', () => {
+    assert.deepEqual(parseSnapshot(stringifySnapshot(snap({ collectionLinks: [link] })))?.collectionLinks, [link]);
+  });
+
+  it('are not lost to a newer file from an app that did not know them', () => {
+    assert.deepEqual(mergeSnapshots(snap({ collectionLinks: [link] }), snap({ updatedAt: 2000 })).collectionLinks, [
+      link,
+    ]);
+    assert.equal(mergeSnapshots(snap(), snap({ updatedAt: 2000 })).collectionLinks, undefined);
+  });
+
+  it('are united across devices and lose a puzzle deleted on the other', () => {
+    const other = { name: 'Pearl', ids: ['c', 'b'], updatedAt: 9 };
+    const merged = mergeSnapshots(
+      snap({ collectionLinks: [link] }),
+      snap({ updatedAt: 2000, collectionLinks: [other], deleted: { a: 1500 } }),
+    );
+    assert.deepEqual(merged.collectionLinks, [{ name: 'Pearl', ids: ['c', 'b'], updatedAt: 9 }]);
+  });
+
+  it('count as a change only when there are some', () => {
+    assert.ok(sameContent(snap(), snap({ collectionLinks: [] })));
+    assert.ok(!sameContent(snap(), snap({ collectionLinks: [link] })));
+  });
+});
+
+describe('unlinking syncs between devices', () => {
+  const NOW = Date.now();
+  const stamp = (at: number, dev: string) => ({ at: NOW - at, dev });
+  const idsOf = (s: Snapshot) => s.collectionLinks?.find((l) => l.name === 'Pearl')?.ids ?? [];
+  const start = addLinks([], 'Pearl', ['a', 'b'], stamp(1000, 'dev-a'));
+
+  it('an unlink on A reaches B through the cloud and is not undone', async () => {
+    const cloud = new Memory();
+    let a = snap({ updatedAt: 1, collectionLinks: start });
+    let b = snap({ updatedAt: 1, collectionLinks: start });
+    await syncOnce(cloud, a);
+    b = (await syncOnce(cloud, b)).merged;
+    a = snap({ updatedAt: 2, collectionLinks: removeLinks(a.collectionLinks!, 'Pearl', ['a'], stamp(500, 'dev-a')) });
+    a = (await syncOnce(cloud, a)).merged;
+    b = (await syncOnce(cloud, b)).merged;
+    assert.deepEqual(idsOf(b), ['b']);
+    a = (await syncOnce(cloud, a)).merged;
+    assert.deepEqual(idsOf(a), ['b']);
+    assert.ok(sameContent(a, b));
+  });
+
+  it("a later link on B wins over A's unlink; a later unlink wins over B's link", async () => {
+    const unlinked = snap({ updatedAt: 2, collectionLinks: removeLinks(start, 'Pearl', ['a'], stamp(500, 'dev-a')) });
+    const relinked = snap({
+      updatedAt: 3,
+      collectionLinks: addLinks(unlinked.collectionLinks!, 'Pearl', ['a'], stamp(100, 'dev-b')),
+    });
+    assert.deepEqual(idsOf(mergeSnapshots(unlinked, relinked)).sort(), ['a', 'b']);
+    assert.deepEqual(idsOf(mergeSnapshots(relinked, unlinked)).sort(), ['a', 'b']);
+    const late = snap({
+      updatedAt: 4,
+      collectionLinks: removeLinks(relinked.collectionLinks!, 'Pearl', ['a'], stamp(10, 'dev-a')),
+    });
+    assert.deepEqual(idsOf(mergeSnapshots(late, relinked)), ['b']);
+    assert.ok(sameContent(mergeSnapshots(late, relinked), mergeSnapshots(relinked, late)));
+  });
+
+  it('marks survive the file, and data without marks counts as unchanged', () => {
+    const s = snap({ collectionLinks: removeLinks(start, 'Pearl', ['a'], stamp(500, 'dev-a')) });
+    const back = parseSnapshot(stringifySnapshot(s))!;
+    assert.deepEqual(back.collectionLinks, s.collectionLinks);
+    assert.ok(sameContent(s, back));
+    assert.ok(!sameContent(s, snap({ collectionLinks: [{ name: 'Pearl', ids: ['b'], updatedAt: 1 }] })));
+    const legacy = [{ name: 'Pearl', ids: ['b', 'a'], updatedAt: 1 }];
+    assert.ok(
+      sameContent(snap({ collectionLinks: legacy }), snap({ collectionLinks: [{ ...legacy[0], ids: ['a', 'b'] }] })),
+    );
+  });
+
+  it('an unlink-only entry is kept and survives a round trip', () => {
+    const gone = snap({
+      collectionLinks: removeLinks(
+        addLinks([], 'Pearl', ['a'], stamp(900, 'dev-a')),
+        'Pearl',
+        ['a'],
+        stamp(500, 'dev-a'),
+      ),
+    });
+    const merged = mergeSnapshots(gone, snap({ updatedAt: 5 }));
+    assert.equal(merged.collectionLinks?.length, 1);
+    assert.deepEqual(idsOf(merged), []);
   });
 });
 
