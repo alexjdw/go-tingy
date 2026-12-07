@@ -38,13 +38,13 @@ describe('editing built-in puzzles', { skip: skipWithoutChrome }, () => {
     assert.doesNotMatch((await app.page.evaluate('document.body.innerText')) as string, /Title/);
   });
 
-  it("your own puzzle's Edit puzzle works and has no tooltip", async () => {
+  it("your own puzzle's Edit puzzle works and its tooltip is just its name", async () => {
     await click(app.page, 'Close');
     await clickAria(app.page, `Add ${MINE.title} to a study mode`);
     await expectText(app.page, 'Edit puzzle');
     const b = await editButton(app);
     assert.notEqual(b?.disabled, 'true');
-    assert.equal(b?.title, null);
+    assert.equal(b?.title, 'Edit puzzle', 'the icon is named, with no reason why it is greyed out');
     await click(app.page, 'Edit puzzle');
     await expectText(app.page, 'Save puzzle');
   });

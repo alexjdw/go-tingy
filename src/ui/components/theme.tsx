@@ -6,6 +6,9 @@ import { Text } from './AppText';
 export const theme: Palette = { ...THEMES.dojo.colors };
 
 let applied: ThemeId = 'dojo';
+
+/** The theme in use. */
+export const themeId = (): ThemeId => applied;
 let version = 0;
 
 /** Switch the colors. What is already on screen keeps the old ones until it is drawn again (App remounts it). */

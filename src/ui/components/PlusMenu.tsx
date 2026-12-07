@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { Text } from './AppText';
 import type { Category } from '../../progress/learning';
+import { IconButton } from './IconButton';
 import { Btn, theme, themed } from './theme';
 
 /** What the greyed-out Edit button says on hover. */
@@ -51,7 +53,9 @@ export function PlusMenu({
   question = false,
   onClose,
 }: Props) {
+  const showJoseki = !!onJosekiChange && !question;
   const noun = question ? 'question' : 'puzzle';
+  const [caption, setCaption] = useState<string | null>(null);
   return (
     <Modal transparent visible={title !== null} animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close menu">
@@ -59,46 +63,67 @@ export function PlusMenu({
           <Text style={styles.title} numberOfLines={2}>
             {title}
           </Text>
-          <Text style={styles.sub}>Study this {noun} in:</Text>
-          <Btn
-            label={spaced ? '✓ Spaced repetition (tap to remove)' : 'Add to spaced repetition'}
-            kind={spaced ? 'solid' : 'ghost'}
-            onPress={() => onToggle('spaced', !spaced)}
-          />
-          {!question || learning ? (
-            <Btn
-              label={learning ? '✓ Guided learning (tap to remove)' : 'Add to guided learning'}
-              kind={learning ? 'solid' : 'ghost'}
-              onPress={() => onToggle('learning', !learning)}
+          <View style={styles.row}>
+            <IconButton
+              icon="spaced"
+              large
+              on={spaced}
+              label={spaced ? '✓ Spaced repetition (tap to remove)' : 'Add to spaced repetition'}
+              onPress={() => onToggle('spaced', !spaced)}
+              onHover={setCaption}
             />
-          ) : null}
-          {onJosekiChange && !question ? (
-            <Btn
-              label={joseki ? '✓ Joseki mode (tap to turn off)' : 'Joseki mode: play both sides'}
-              kind={joseki ? 'solid' : 'ghost'}
-              onPress={() => onJosekiChange(!joseki)}
-            />
-          ) : null}
-          {onEdit || onDelete || onExport || onLink || onUnlink || onCreateLessons ? (
-            <View style={styles.more}>
-              {onLink ? <Btn label="Add to another collection…" kind="ghost" onPress={onLink} /> : null}
-              {onUnlink ? <Btn label="Remove from this collection" kind="ghost" onPress={onUnlink} /> : null}
-              {onExport && !question ? <Btn label="Export SGF" kind="ghost" onPress={onExport} /> : null}
+            {!question || learning ? (
+              <IconButton
+                icon="guided"
+                large
+                on={learning}
+                label={learning ? '✓ Guided learning (tap to remove)' : 'Add to guided learning'}
+                onPress={() => onToggle('learning', !learning)}
+                onHover={setCaption}
+              />
+            ) : null}
+          </View>
+          {showJoseki || onEdit || onDelete || onExport || onLink || onUnlink || onCreateLessons ? (
+            <View style={[styles.row, styles.more]}>
+              {onJosekiChange && !question ? (
+                <IconButton
+                  icon="joseki"
+                  on={joseki}
+                  label={joseki ? '✓ Joseki mode (tap to turn off)' : 'Joseki mode: play both sides'}
+                  onPress={() => onJosekiChange(!joseki)}
+                  onHover={setCaption}
+                />
+              ) : null}
+              {onLink ? (
+                <IconButton icon="link" label="Add to another collection…" onPress={onLink} onHover={setCaption} />
+              ) : null}
+              {onUnlink ? (
+                <IconButton icon="unlink" label="Remove from this collection" onPress={onUnlink} onHover={setCaption} />
+              ) : null}
+              {onExport && !question ? (
+                <IconButton icon="export" label="Export SGF" onPress={onExport} onHover={setCaption} />
+              ) : null}
               {onCreateLessons && !question ? (
-                <Btn label="Create Lessons" kind="ghost" onPress={onCreateLessons} />
+                <IconButton icon="lessons" label="Create Lessons" onPress={onCreateLessons} onHover={setCaption} />
               ) : null}
               {onEdit ? (
-                <Btn
+                <IconButton
+                  icon="edit"
                   label={`Edit ${noun}`}
-                  kind="ghost"
                   onPress={onEdit}
                   disabled={!canEdit}
                   hint={canEdit ? undefined : BUILT_IN_HINT}
+                  onHover={setCaption}
                 />
               ) : null}
-              {onDelete ? <Btn label={`Delete ${noun}`} kind="ghost" onPress={onDelete} /> : null}
+              {onDelete ? (
+                <IconButton icon="delete" danger label={`Delete ${noun}`} onPress={onDelete} onHover={setCaption} />
+              ) : null}
             </View>
           ) : null}
+          <Text style={styles.sub} accessibilityLiveRegion="polite">
+            {caption ?? 'Hover or long press an icon to see what it does.'}
+          </Text>
           <Btn label="Close" kind="ghost" onPress={onClose} />
         </Pressable>
       </Pressable>
@@ -116,6 +141,7 @@ const styles = themed(() => ({
   },
   sheet: { backgroundColor: theme.card, borderRadius: 14, padding: 18, gap: 10, width: '100%', maxWidth: 420 },
   title: { color: theme.text, fontSize: 18, fontWeight: '700' },
-  sub: { color: theme.muted, fontSize: 13 },
+  sub: { color: theme.muted, fontSize: 13, minHeight: 18 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
   more: { gap: 10, marginTop: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.line },
 }));

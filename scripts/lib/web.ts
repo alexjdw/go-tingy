@@ -44,6 +44,12 @@ export const CLICK_TEXT = `((t) => {
     (n || e).click();
     return true;
   }
+  // an icon button has no text: it is found by its label
+  const icon = [...document.querySelectorAll('[role="button"]')].find((e) => e.getAttribute('aria-label') === t);
+  if (icon) {
+    icon.click();
+    return true;
+  }
   return false;
 })`;
 

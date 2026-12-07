@@ -1,13 +1,14 @@
-import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Modal, ScrollView, View, useWindowDimensions } from 'react-native';
 import type { Problem } from '../../data/samples';
 import { addBackStep } from '../../nav/backSteps';
 import type { QuizCategory } from '../../quiz/categories';
 import { buildQuestion, changedCategories, duplicatePosition, moveChoice, newChoiceId } from '../../quiz/draft';
-import { type Choice, type Quiz, quizErrors, quizOf } from '../../quiz/quiz';
+import { type Choice, MIN_CHOICES, type Quiz, quizErrors, quizOf } from '../../quiz/quiz';
 import { fingerprint } from '../../sgf/fingerprint';
 import { Text, TextInput } from '../components/AppText';
 import { CategoryField } from '../components/CategoryField';
+import { CorrectSwitch } from '../components/CorrectSwitch';
 import { DiscardPrompt, useDiscardGuard } from '../components/DiscardPrompt';
 import { PositionBoard } from '../components/PositionBoard';
 import { PositionEditor } from '../components/PositionEditor';
@@ -29,14 +30,38 @@ export interface QuestionEditorProps {
 type Target = 'main' | { choice: string };
 type View_ = { kind: 'edit' | 'copy'; target: Target } | null;
 
+const STEPS = ['Main position', 'Question', 'Choices', 'Explanation', 'Review'] as const;
+const LAST = STEPS.length - 1;
+/** The step that asks what the question is (the position comes first, then the words that go with it). */
+const QUESTION_STEP = 1;
+
+const filled = (s: string | undefined) => !!s?.trim();
+
+/** What is wrong on a step, as messages for the field they belong to (the rest of the form is not asked about). */
+function stepProblems(step: number, quiz: Quiz) {
+  const out = { prompt: '', choices: {} as Record<string, string>, general: [] as string[] };
+  if (step === QUESTION_STEP && !filled(quiz.prompt)) out.prompt = 'Write the question.';
+  if (step === 2) {
+    if (quiz.choices.length < MIN_CHOICES) out.general.push(`Add at least ${MIN_CHOICES} choices.`);
+    quiz.choices.forEach((c, i) => {
+      if (!filled(c.text) && !filled(c.position)) out.choices[c.id] = `Choice ${i + 1} needs text or a position.`;
+    });
+    if (!quiz.choices.some((c) => c.correct)) out.general.push('Mark at least one choice as correct.');
+  }
+  return out;
+}
+const hasProblems = (p: ReturnType<typeof stepProblems>) =>
+  !!p.prompt || p.general.length > 0 || Object.keys(p.choices).length > 0;
+
 /**
- * Writing a "select all that apply" question: what it asks, an optional main position, the choices (text, a position or
- * both; any number correct), an explanation and the optional categories.
+ * Writing a "select all that apply" question as a walkthrough in a modal, one step at a time: a main position first
+ * (optional), then what it asks, the choices (text, a position or both; any number correct), an explanation with the
+ * categories, and a review. What is required is said by the form itself: Next stays on a step and marks the fields that are missing.
  */
 export function QuestionEditor({ initial, problems, categories, onCancel, onSave }: QuestionEditorProps) {
   const { width } = useWindowDimensions();
-  const boardW = Math.min(width - 48, 320);
-  const smallW = Math.min(width - 48, 200);
+  const boardW = Math.min(width - 72, 320);
+  const smallW = Math.min(width - 72, 200);
 
   const [id] = useState(() => initial?.id ?? `c-${Date.now()}`);
   const [start] = useState(() => (initial ? quizOf(initial) : null));
@@ -50,37 +75,43 @@ export function QuestionEditor({ initial, problems, categories, onCancel, onSave
     () => start?.choices ?? [{ id: newChoiceId() }, { id: newChoiceId() }],
   );
   const [view, setView] = useState<View_>(null);
-  const [errors, setErrors] = useState<string[]>([]);
-  const [preview, setPreview] = useState(false);
-  // the form is gone while a position is edited: come back to the same place
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const offset = useRef(0);
-  const restore = useRef(false);
+  const [step, setStep] = useState(0);
+  // the step whose fields show what is missing, once Next was pressed on it
+  const [tried, setTried] = useState<number | null>(null);
 
   const quiz: Quiz = { prompt, explanation, choices };
   // unsaved changes are asked about before leaving
   const content = fingerprint({ title, main, quiz });
   const [contentBefore] = useState(content);
   const dirty = content !== contentBefore || !!changedCategories(before, draft);
-  const guard = useDiscardGuard(dirty, onCancel);
+  // the step Back takes is dropped before leaving, or the way out would be taken for one more step back
+  const stepBack = useRef<(() => void) | null>(null);
+  const guard = useDiscardGuard(dirty, () => {
+    stepBack.current?.();
+    onCancel();
+  });
+
+  const problemsHere = tried === step ? stepProblems(step, quiz) : stepProblems(-1, quiz);
 
   const change = (choiceId: string, over: Partial<Choice>) => {
-    setErrors([]);
     setChoices((list) => list.map((c) => (c.id === choiceId ? { ...c, ...over } : c)));
   };
 
   const open = (kind: 'edit' | 'copy', target: Target) => setView({ kind, target });
-  const close = useCallback(() => {
-    restore.current = true;
-    setView(null);
-  }, []);
+  const close = useCallback(() => setView(null), []);
   // Back (Android, the browser) leaves the position editor or the picker, not the whole question
   const away = view !== null;
   useEffect(() => (away ? addBackStep(close) : undefined), [away, close]);
+  // ...and, in the walkthrough, goes to the step before
+  useEffect(() => {
+    if (away || step === 0) return;
+    const remove = addBackStep(() => setStep((n) => n - 1));
+    stepBack.current = remove;
+    return remove;
+  }, [away, step, dirty]);
   const setPosition = (target: Target, sgf: string) => {
     if (target === 'main') setMain(sgf);
     else change(target.choice, { position: sgf });
-    setErrors([]);
     close();
   };
 
@@ -100,18 +131,36 @@ export function QuestionEditor({ initial, problems, categories, onCancel, onSave
     );
   }
 
+  const next = () => {
+    if (hasProblems(stepProblems(step, quiz))) return setTried(step);
+    setTried(null);
+    setStep(step + 1);
+  };
+
   const save = () => {
+    // a question opened and changed as a whole: go to the first step that is not right
+    for (let n = 0; n <= LAST; n++) {
+      if (hasProblems(stepProblems(n, quiz))) {
+        setTried(n);
+        setStep(n);
+        return;
+      }
+    }
     const found = quizErrors(quiz);
-    setErrors(found);
-    if (found.length) return;
+    if (found.length) {
+      setTried(2);
+      setStep(2);
+      return;
+    }
     guard.release();
+    stepBack.current?.();
     onSave(buildQuestion(initial, id, { title, main, quiz }), changedCategories(before, draft) ?? before);
   };
 
   const positionButtons = (target: Target, has: boolean, of: string) => (
     <>
       <Btn
-        label={has ? 'Edit position' : 'Add position'}
+        label={has ? 'Edit position' : 'Create'}
         accessibilityLabel={has ? `Edit position of ${of}` : `Add position to ${of}`}
         kind="ghost"
         onPress={() => open('edit', target)}
@@ -133,174 +182,239 @@ export function QuestionEditor({ initial, problems, categories, onCancel, onSave
     </>
   );
 
-  return (
-    <ScrollView
-      ref={scroll}
-      contentContainerStyle={styles.wrap}
-      keyboardShouldPersistTaps="handled"
-      scrollEventThrottle={100}
-      onScroll={(e) => {
-        offset.current = e.nativeEvent.contentOffset.y;
-      }}
-      onContentSizeChange={() => {
-        if (!restore.current) return;
-        restore.current = false;
-        scroll.current?.scrollTo({ y: offset.current, animated: false });
-      }}
-    >
-      <DiscardPrompt what="question" {...guard.prompt} />
-      <View style={styles.header}>
-        <Btn label="‹ Cancel" kind="ghost" onPress={guard.cancel} />
-        <Text style={styles.title} accessibilityRole="header">
-          {initial ? 'Edit question' : 'New question'}
-        </Text>
-      </View>
-
-      <View style={styles.section}>
-        <TextInput
-          value={prompt}
-          onChangeText={(t) => {
-            setErrors([]);
-            setPrompt(t);
-          }}
-          placeholder="The question, such as: Which of these shows a deep invasion?"
-          placeholderTextColor={theme.muted}
-          accessibilityLabel="Question"
-          style={styles.input}
-          multiline
-        />
-        <TextInput
-          value={title}
-          onChangeText={setTitle}
-          placeholder="Title (optional)"
-          placeholderTextColor={theme.muted}
-          accessibilityLabel="Title"
-          style={styles.input}
-        />
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.heading}>Main position (optional)</Text>
-        {main ? <PositionBoard sgf={main} width={boardW} /> : null}
-        <View style={styles.row}>{positionButtons('main', !!main, 'the question')}</View>
-      </View>
-
-      <Text style={[styles.hint, styles.section]}>
-        Give each choice text, a position or both, and mark every one that is correct.
-      </Text>
-      {choices.map((c, i) => {
-        const of = `choice ${i + 1}`;
+  const body = () => {
+    switch (step) {
+      case 0:
         return (
-          <View key={c.id} style={styles.card}>
-            <View style={styles.row}>
-              <Text style={[styles.heading, { flex: 1 }]}>Choice {i + 1}</Text>
-              <Btn
-                label={c.correct ? '✓ Correct' : 'Not correct'}
-                accessibilityLabel={`Choice ${i + 1} is correct: ${c.correct ? 'yes' : 'no'}`}
-                kind={c.correct ? 'solid' : 'ghost'}
-                onPress={() => change(c.id, { correct: c.correct ? undefined : true })}
-              />
-            </View>
+          <>
+            <Text style={styles.hint}>Start with the board the question is about, if it needs one.</Text>
+            {main ? <PositionBoard sgf={main} width={boardW} /> : null}
+            <View style={styles.row}>{positionButtons('main', !!main, 'the question')}</View>
+          </>
+        );
+      case 1:
+        return (
+          <>
+            {main ? <PositionBoard sgf={main} width={smallW} small /> : null}
+            <Text style={styles.hint}>What do you want to ask?</Text>
             <TextInput
-              value={c.text ?? ''}
-              onChangeText={(t) => change(c.id, { text: t })}
-              placeholder="Text (optional with a position)"
+              value={prompt}
+              onChangeText={setPrompt}
+              placeholder="The question, such as: Which of these shows a deep invasion?"
               placeholderTextColor={theme.muted}
-              accessibilityLabel={`Choice ${i + 1} text`}
-              style={[styles.input, styles.inset]}
+              accessibilityLabel="Question"
+              style={[styles.input, !!problemsHere.prompt && styles.invalid]}
               multiline
             />
-            {c.position ? <PositionBoard sgf={c.position} width={smallW} small /> : null}
+            {problemsHere.prompt ? <Text style={styles.error}>{problemsHere.prompt}</Text> : null}
+            <TextInput
+              value={title}
+              onChangeText={setTitle}
+              placeholder="Title"
+              placeholderTextColor={theme.muted}
+              accessibilityLabel="Title"
+              style={styles.input}
+            />
+          </>
+        );
+      case 2:
+        return (
+          <>
+            <Text style={styles.hint}>
+              Give each choice text, a position or both, and mark every one that is correct.
+            </Text>
+            {choices.map((c, i) => {
+              const of = `choice ${i + 1}`;
+              const bad = problemsHere.choices[c.id];
+              return (
+                <View key={c.id} style={[styles.card, !!bad && styles.invalid]}>
+                  <View style={styles.row}>
+                    <Text style={[styles.heading, { flex: 1 }]}>Choice {i + 1}</Text>
+                    <CorrectSwitch
+                      n={i + 1}
+                      correct={!!c.correct}
+                      onChange={(v) => change(c.id, { correct: v ? true : undefined })}
+                    />
+                  </View>
+                  <TextInput
+                    value={c.text ?? ''}
+                    onChangeText={(t) => change(c.id, { text: t })}
+                    placeholder="Text"
+                    placeholderTextColor={theme.muted}
+                    accessibilityLabel={`Choice ${i + 1} text`}
+                    style={[styles.input, styles.inset]}
+                    multiline
+                  />
+                  {c.position ? <PositionBoard sgf={c.position} width={smallW} small /> : null}
+                  <View style={styles.row}>
+                    {positionButtons({ choice: c.id }, !!c.position, of)}
+                    {c.position ? (
+                      <Btn
+                        label="Duplicate choice position"
+                        accessibilityLabel={`Duplicate choice position of ${of}`}
+                        kind="ghost"
+                        onPress={() => setChoices((list) => duplicatePosition(list, c.id))}
+                      />
+                    ) : null}
+                  </View>
+                  <View style={styles.row}>
+                    <Btn
+                      label="Move up"
+                      accessibilityLabel={`Move ${of} up`}
+                      kind="ghost"
+                      disabled={i === 0}
+                      onPress={() => setChoices((list) => moveChoice(list, c.id, -1))}
+                    />
+                    <Btn
+                      label="Move down"
+                      accessibilityLabel={`Move ${of} down`}
+                      kind="ghost"
+                      disabled={i === choices.length - 1}
+                      onPress={() => setChoices((list) => moveChoice(list, c.id, 1))}
+                    />
+                    <Btn
+                      label="Remove"
+                      accessibilityLabel={`Remove ${of}`}
+                      kind="ghost"
+                      onPress={() => setChoices((list) => list.filter((x) => x.id !== c.id))}
+                    />
+                  </View>
+                  {bad ? <Text style={styles.error}>{bad}</Text> : null}
+                </View>
+              );
+            })}
+            <Btn
+              label="Add choice"
+              kind="ghost"
+              onPress={() => setChoices((list) => [...list, { id: newChoiceId() }])}
+            />
+            {problemsHere.general.map((e) => (
+              <Text key={e} style={styles.error}>
+                {e}
+              </Text>
+            ))}
+          </>
+        );
+      case 3:
+        return (
+          <>
+            <TextInput
+              value={explanation}
+              onChangeText={setExplanation}
+              placeholder="Explanation, shown with the answer"
+              placeholderTextColor={theme.muted}
+              accessibilityLabel="Explanation"
+              style={styles.input}
+              multiline
+            />
+            <CategoryField
+              puzzleId={id}
+              title={title || prompt}
+              problems={problems}
+              categories={draft}
+              onChange={setDraft}
+            />
+          </>
+        );
+      default:
+        return (
+          <View style={styles.card}>
+            <Text style={styles.heading}>{prompt.trim() || '(no question yet)'}</Text>
+            {main ? <PositionBoard sgf={main} width={boardW} /> : null}
             <View style={styles.row}>
-              {positionButtons({ choice: c.id }, !!c.position, of)}
-              {c.position ? (
-                <Btn
-                  label="Duplicate choice position"
-                  accessibilityLabel={`Duplicate choice position of ${of}`}
-                  kind="ghost"
-                  onPress={() => setChoices((list) => duplicatePosition(list, c.id))}
-                />
-              ) : null}
+              {choices.map((c) => (
+                <View
+                  key={c.id}
+                  // as wide as its picture, so that a long text wraps under it
+                  style={[
+                    styles.answer,
+                    c.position && { width: Math.min(boardW, 140) + 20 },
+                    c.correct && styles.right,
+                  ]}
+                >
+                  {c.position ? <PositionBoard sgf={c.position} width={Math.min(boardW, 140)} small /> : null}
+                  {c.text?.trim() ? <Text style={styles.text}>{c.text.trim()}</Text> : null}
+                </View>
+              ))}
             </View>
-            <View style={styles.row}>
-              <Btn
-                label="Move up"
-                accessibilityLabel={`Move ${of} up`}
-                kind="ghost"
-                disabled={i === 0}
-                onPress={() => setChoices((list) => moveChoice(list, c.id, -1))}
-              />
-              <Btn
-                label="Move down"
-                accessibilityLabel={`Move ${of} down`}
-                kind="ghost"
-                disabled={i === choices.length - 1}
-                onPress={() => setChoices((list) => moveChoice(list, c.id, 1))}
-              />
-              <Btn
-                label="Remove"
-                accessibilityLabel={`Remove ${of}`}
-                kind="ghost"
-                onPress={() => setChoices((list) => list.filter((x) => x.id !== c.id))}
-              />
-            </View>
+            {explanation.trim() ? <Text style={styles.hint}>{explanation.trim()}</Text> : null}
           </View>
         );
-      })}
+    }
+  };
 
-      <View style={styles.section}>
-        <Btn label="Add choice" kind="ghost" onPress={() => setChoices((list) => [...list, { id: newChoiceId() }])} />
-        <TextInput
-          value={explanation}
-          onChangeText={setExplanation}
-          placeholder="Explanation, shown with the answer (optional)"
-          placeholderTextColor={theme.muted}
-          accessibilityLabel="Explanation"
-          style={styles.input}
-          multiline
-        />
-      </View>
-
-      <CategoryField puzzleId={id} title={title || prompt} problems={problems} categories={draft} onChange={setDraft} />
-
-      <View style={styles.section}>
-        <Btn label={preview ? 'Hide preview' : 'Preview'} kind="ghost" onPress={() => setPreview((v) => !v)} />
-      </View>
-      {preview ? (
-        <View style={styles.card}>
-          <Text style={styles.heading}>{prompt.trim() || '(no question yet)'}</Text>
-          {main ? <PositionBoard sgf={main} width={boardW} /> : null}
-          <View style={styles.row}>
-            {choices.map((c) => (
-              <View
-                key={c.id}
-                // as wide as its picture, so that a long text wraps under it
-                style={[styles.answer, c.position && { width: Math.min(boardW, 140) + 20 }, c.correct && styles.right]}
-              >
-                {c.position ? <PositionBoard sgf={c.position} width={Math.min(boardW, 140)} small /> : null}
-                {c.text?.trim() ? <Text style={styles.text}>{c.text.trim()}</Text> : null}
-              </View>
-            ))}
+  return (
+    <View style={styles.screen}>
+      <DiscardPrompt what="question" {...guard.prompt} />
+      {/* one modal at a time: the walkthrough steps aside while the discard question is asked */}
+      <Modal transparent visible={!guard.prompt.visible} animationType="slide" onRequestClose={guard.cancel}>
+        <View style={styles.backdrop}>
+          <View style={styles.sheet} accessibilityViewIsModal>
+            <View style={styles.header}>
+              <Btn label="‹ Cancel" kind="ghost" onPress={guard.cancel} />
+              <Text style={styles.title} accessibilityRole="header">
+                {initial ? 'Edit question' : 'New question'}
+              </Text>
+            </View>
+            <Text style={styles.hint} accessibilityLabel={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}>
+              Step {step + 1} of {STEPS.length} · {STEPS[step]}
+            </Text>
+            <View style={styles.dots}>
+              {STEPS.map((name, n) => (
+                <View key={name} style={[styles.dot, n <= step && styles.dotOn]} />
+              ))}
+            </View>
+            <ScrollView
+              style={{ flexShrink: 1 }}
+              contentContainerStyle={styles.body}
+              keyboardShouldPersistTaps="handled"
+            >
+              {body()}
+            </ScrollView>
+            <View style={styles.row}>
+              <Btn
+                label="Back"
+                kind="ghost"
+                disabled={step === 0}
+                onPress={() => {
+                  setTried(null);
+                  setStep(step - 1);
+                }}
+              />
+              <View style={{ flex: 1 }} />
+              {step === LAST ? <Btn label="Save question" onPress={save} /> : <Btn label="Next" onPress={next} />}
+            </View>
           </View>
-          {explanation.trim() ? <Text style={styles.hint}>{explanation.trim()}</Text> : null}
         </View>
-      ) : null}
-
-      <View style={styles.section}>
-        {errors.map((e) => (
-          <Text key={e} style={styles.error}>
-            {e}
-          </Text>
-        ))}
-        <Btn label="Save question" onPress={save} />
-      </View>
-    </ScrollView>
+      </Modal>
+    </View>
   );
 }
 
 const styles = themed(() => ({
-  wrap: { padding: 12, alignItems: 'center', gap: 12, paddingBottom: 48 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, width: '100%', maxWidth: 560 },
+  screen: { flex: 1, backgroundColor: theme.bg },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+  },
+  sheet: {
+    width: '100%',
+    maxWidth: 560,
+    maxHeight: '100%',
+    backgroundColor: theme.bg,
+    borderRadius: 14,
+    padding: 14,
+    gap: 10,
+  },
+  body: { gap: 12, paddingBottom: 8 },
+  dots: { flexDirection: 'row', gap: 6 },
+  dot: { flex: 1, height: 4, borderRadius: 2, backgroundColor: theme.line },
+  dotOn: { backgroundColor: theme.accent },
+  invalid: { borderWidth: 1, borderColor: '#e5484d' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { flex: 1, color: theme.text, fontSize: 18, fontWeight: '700' },
   section: { width: '100%', maxWidth: 560, gap: 10 },
   card: { width: '100%', maxWidth: 560, backgroundColor: theme.card, borderRadius: 12, padding: 12, gap: 10 },

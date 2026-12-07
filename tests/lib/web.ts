@@ -98,6 +98,13 @@ export async function startApp(name: string, options: AppOptions = {}): Promise<
 
 export const bodyText = (page: Page) => page.evaluate('document.body.innerText') as Promise<string>;
 
+/** The text of the page plus the labels of icon buttons (the + menu's icons have no text of their own). */
+const textAndIcons = (page: Page) =>
+  page.evaluate(
+    `[document.body.innerText, ...[...document.querySelectorAll('[role="button"][aria-label]')]
+      .filter((e) => !e.innerText.trim()).map((e) => e.getAttribute('aria-label'))].join(String.fromCharCode(10))`,
+  ) as Promise<string>;
+
 const matches = (text: string, needle: string | RegExp) =>
   typeof needle === 'string' ? text.includes(needle) : needle.test(text);
 
@@ -106,7 +113,7 @@ export async function expectText(page: Page, needle: string | RegExp, ms = 6000)
   const end = Date.now() + ms;
   let t = '';
   while (Date.now() < end) {
-    t = await bodyText(page);
+    t = await textAndIcons(page);
     if (matches(t, needle)) return t;
     await sleep(150);
   }
@@ -115,7 +122,7 @@ export async function expectText(page: Page, needle: string | RegExp, ms = 6000)
 
 export async function expectNoText(page: Page, needle: string | RegExp) {
   await sleep(250);
-  const t = await bodyText(page);
+  const t = await textAndIcons(page);
   assert.ok(!matches(t, needle), `expected the page NOT to show ${needle}, but it shows:\n${t.slice(0, 700)}`);
 }
 

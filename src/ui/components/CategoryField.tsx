@@ -38,7 +38,7 @@ export function CategoryField({ puzzleId, title, problems, categories, onChange 
   return (
     <View style={styles.box}>
       <Btn
-        label={`Categories (optional): ${summary}`}
+        label={`Categories: ${summary}`}
         kind="ghost"
         accessibilityLabel="Categories"
         onPress={() => setShown((v) => !v)}
