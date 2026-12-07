@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { StoneStyle, SurfaceId } from '../go/look';
+import type { PaperFrom } from '../progress/skill';
 import type { ThemeId } from '../ui/palettes';
 
 export type Tri = 'on' | 'off' | 'random';
@@ -11,6 +12,8 @@ export interface Settings {
   flipColors: Tri;
   /** Solving only: show the puzzle as a still diagram, solve it in your head, then rate how it went. */
   paper: Tri;
+  /** Paper mode is used only for puzzles whose spaced repetition skill has reached this level. */
+  paperFrom?: PaperFrom;
   /** Backlog: how many puzzles to choose to work on first (see src/progress/backlog.ts). */
   backlogCount: number;
   /** Backlog: how many days those puzzles stay a priority. */
@@ -30,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   markChoices: 'off',
   flipColors: 'random',
   paper: 'off',
+  paperFrom: 'any',
   backlogCount: 5,
   backlogDays: 7,
   theme: 'dojo',

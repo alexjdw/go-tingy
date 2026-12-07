@@ -3,7 +3,7 @@
  * (`onChange`). */
 import { useState } from 'react';
 import { View } from 'react-native';
-import { type Shape, GFX, boxShape, removeArrowsAt, shade, toggleArrow } from '../../sgf/graphics';
+import { type Shape, type Weight, GFX, boxShape, removeArrowsAt, shade, toggleArrow } from '../../sgf/graphics';
 import {
   type MarkKind,
   MAX_LABEL,
@@ -30,6 +30,12 @@ const SHADES: [Shade, string][] = [
   ['B', 'Shade black'],
   ['W', 'Shade white'],
   [null, 'Erase shade'],
+];
+/** How much of each point the territory tool paints: the whole cell (territory), or a smaller square (influence). */
+const SIZES: [Weight, string, string][] = [
+  [3, 'Whole', 'Whole square'],
+  [2, '⅔', 'Two-thirds square'],
+  [1, '⅓', 'One-third square'],
 ];
 const MARK_TOOLS: [MarkKind, string, string][] = [
   ['TR', '△', 'Triangle'],
@@ -70,6 +76,7 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
   const [tool, setTool] = useState<BoardTool>(initialTool);
   const [labelText, setLabelText] = useState('');
   const [shadeColor, setShadeColor] = useState<Shade>('B');
+  const [shadeWeight, setShadeWeight] = useState<Weight>(3);
   /** the drag going on over the board, and the first end of an arrow made with two taps */
   const [drag, setDrag] = useState<{ from: Point; to: Point } | null>(null);
   const [anchor, setAnchor] = useState<{ node: SgfNode; point: Point } | null>(null);
@@ -101,7 +108,7 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
 
   /** Apply the graphic tool to a drag on a node's properties: a box of territory, or an arrow. */
   const draw = (props: SgfNode['props'], from: Point, to: Point) => {
-    if (tool === 'territory') shade(props, boxShape(from, to), shadeColor, dims);
+    if (tool === 'territory') shade(props, boxShape(from, to), shadeColor, dims, shadeWeight);
     else toggleArrow(props, from, to);
   };
 
@@ -112,7 +119,7 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
   };
 
   const finishShape = (shape: Shape) => {
-    shade(node.props, shape, shadeColor, dims);
+    shade(node.props, shape, shadeColor, dims, shadeWeight);
     drawn();
   };
 
@@ -144,7 +151,7 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
   // what the board shows: the node's graphics, with the drag in progress already applied
   const preview = { ...node.props };
   if (preview[GFX]) preview[GFX] = [...preview[GFX]];
-  if (tool === 'territory' && corners.length) shade(preview, { corners, closed: false }, shadeColor, dims);
+  if (tool === 'territory' && corners.length) shade(preview, { corners, closed: false }, shadeColor, dims, shadeWeight);
   else if (drawing && drag && !samePoint(drag.from, drag.to)) draw(preview, drag.from, drag.to);
 
   return {
@@ -161,6 +168,8 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
     setLabelText,
     shadeColor,
     setShadeColor,
+    shadeWeight,
+    setShadeWeight,
     corners,
     finishShape,
     undoPoint: () => setPicked({ node, points: corners.slice(0, -1) }),
@@ -231,6 +240,20 @@ export function ToolOptions({
           ))}
         </View>
       ) : null}
+      {tool === 'territory' ? (
+        <View style={styles.row}>
+          {SIZES.map(([weight, label, name]) => (
+            <Btn
+              key={weight}
+              label={label}
+              accessibilityLabel={name}
+              kind={tools.shadeColor !== null && tools.shadeWeight === weight ? 'solid' : 'ghost'}
+              disabled={tools.shadeColor === null}
+              onPress={() => tools.setShadeWeight(weight)}
+            />
+          ))}
+        </View>
+      ) : null}
       {tool === 'territory' && corners.length ? (
         <View style={styles.row}>
           <Btn
@@ -246,7 +269,7 @@ export function ToolOptions({
       {drawing ? (
         <Text style={styles.hint}>
           {tool === 'territory'
-            ? 'Tap points one by one, then Fill shape (or tap the first again) or Finish line (or tap the last again). Drag for a box. Selecting shaded points again takes the shade off.'
+            ? 'Tap points one by one, then Fill shape (or tap the first again) or Finish line (or tap the last again). Drag for a box. Whole shades the cell as territory; ⅔ and ⅓ paint smaller squares to show influence. Selecting points shaded the same way again takes the shade off.'
             : 'Drag from the start of the arrow to its end, or tap both. Tap one point twice to remove its arrows.'}
         </Text>
       ) : null}

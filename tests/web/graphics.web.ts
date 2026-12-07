@@ -113,6 +113,38 @@ describe('arrows and territory in the editor', { skip: skipWithoutChrome }, () =
     assert.deepEqual(await counts(page), [3, 1, 0]);
   });
 
+  it('paints influence in two-thirds and one-third squares, and takes it off', async () => {
+    const { page } = app;
+    // the squares of one size and color are one path with a closed outline each
+    const squares = (kind: string) =>
+      page.evaluate(
+        `(() => { const p = document.querySelector('[data-testid="influence-${kind}"]');
+          return p ? p.getAttribute('d').split('z').length - 1 : 0; })()`,
+      ) as Promise<number>;
+    await click(page, 'Territory');
+    await click(page, 'Shade black');
+    await clickAria(page, 'Two-thirds square');
+    await drag(page, [4, 5], [6, 5]);
+    assert.equal(await squares('B2'), 3);
+    // another size over the middle point repaints it
+    await clickAria(page, 'One-third square');
+    await drag(page, [5, 5], [5, 5]);
+    await drag(page, [5, 5], [5, 5]);
+    assert.deepEqual([await squares('B2'), await squares('B1')], [2, 1]);
+    await click(page, 'Shade white');
+    await clickAria(page, 'Two-thirds square');
+    await drag(page, [4, 7], [5, 7]);
+    assert.equal(await squares('W2'), 2);
+    // the whole-cell shades are not touched
+    await clickAria(page, 'Whole square');
+    // erasing takes any size off
+    await click(page, 'Erase shade');
+    await drag(page, [4, 5], [6, 5]);
+    await drag(page, [4, 7], [5, 7]);
+    assert.deepEqual([await squares('B2'), await squares('B1'), await squares('W2')], [0, 0, 0]);
+    assert.deepEqual(await counts(page), [3, 1, 0]);
+  });
+
   it('makes arrows by dragging or by two taps, and removes them', async () => {
     const { page } = app;
     await click(page, 'Arrow');

@@ -16,6 +16,7 @@ import { SolvedStamp } from '../components/SolvedStamp';
 import { SkillBar } from '../components/SkillBar';
 import { graphicsPoints } from '../../sgf/graphics';
 import { allPoints, type Point } from '../../sgf/parser';
+import { REPLY_DELAY_MS } from '../../study/engine';
 import { TimedRun } from '../../study/timed';
 import { BoardView } from '../components/Board';
 import { Btn, TIMED_COLORS, theme, themed } from '../components/theme';
@@ -60,6 +61,7 @@ export function TimedScreen({ problem, best, joseki, bar, auto, onExit, onFirstM
   const started = useRef(false);
   const finished = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const replyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const base = useMemo(() => {
     const { root, dims, open } = run.engine;
@@ -77,6 +79,7 @@ export function TimedScreen({ problem, best, joseki, bar, auto, onExit, onFirstM
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
+      if (replyTimer.current) clearTimeout(replyTimer.current);
     },
     [],
   );
@@ -86,18 +89,10 @@ export function TimedScreen({ problem, best, joseki, bar, auto, onExit, onFirstM
     setTimeout(() => setFlash(null), 450);
   };
 
-  const handle = (p: Point) => {
+  /** A line ended or the run did: move on to the next line after a moment, or hand in the result. */
+  const afterRound = () => {
     // (read through a function: play() changes the phase, which TypeScript can't see)
     const phase = () => run.phase;
-    if (phase() !== 'playing') return;
-    if (!started.current) {
-      started.current = true;
-      onFirstMove();
-    }
-    const r = run.play(p);
-    if (r === 'ok' || r === 'solved') playStone();
-    if (r === 'wrong') flashFor('wrong');
-    if (r === 'solved') flashFor('right');
     if (phase() === 'between') {
       // the puzzle resets on success or failure and moves to the next line
       timer.current = setTimeout(() => {
@@ -108,6 +103,30 @@ export function TimedScreen({ problem, best, joseki, bar, auto, onExit, onFirstM
     if (phase() === 'done' && !finished.current) {
       finished.current = true;
       onFinish(run.result());
+    }
+  };
+
+  const handle = (p: Point) => {
+    if (run.phase !== 'playing' || run.engine.replyPending) return;
+    if (!started.current) {
+      started.current = true;
+      onFirstMove();
+    }
+    const r = run.play(p, true);
+    if (r === 'ok' || r === 'solved') playStone();
+    if (r === 'wrong') flashFor('wrong');
+    if (r === 'solved') flashFor('right');
+    afterRound();
+    // the opponent answers a moment later, so that the reply is seen coming
+    if (run.engine.replyPending) {
+      replyTimer.current = setTimeout(() => {
+        replyTimer.current = null;
+        const reply = run.playReply();
+        if (reply !== 'none') playStone();
+        if (reply === 'solved') flashFor('right');
+        afterRound();
+        force();
+      }, REPLY_DELAY_MS);
     }
     force();
   };

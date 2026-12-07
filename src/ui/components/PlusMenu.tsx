@@ -122,7 +122,7 @@ export function PlusMenu({
             </View>
           ) : null}
           <Text style={styles.sub} accessibilityLiveRegion="polite">
-            {caption ?? 'Hover or long press an icon to see what it does.'}
+            {caption?.replace(/^✓ /, '') ?? 'Hover or long press an icon to see what it does.'}
           </Text>
           <Btn label="Close" kind="ghost" onPress={onClose} />
         </Pressable>
@@ -141,7 +141,8 @@ const styles = themed(() => ({
   },
   sheet: { backgroundColor: theme.card, borderRadius: 14, padding: 18, gap: 10, width: '100%', maxWidth: 420 },
   title: { color: theme.text, fontSize: 18, fontWeight: '700' },
-  sub: { color: theme.muted, fontSize: 13, minHeight: 18 },
+  // a fixed height, so that a longer caption never moves the icons above it
+  sub: { color: theme.muted, fontSize: 13, lineHeight: 18, height: 36 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
   more: { gap: 10, marginTop: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.line },
 }));

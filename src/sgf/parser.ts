@@ -356,7 +356,12 @@ export function flipColors(root: SgfNode) {
           : k === 'C'
             ? v.map(swapWords)
             : k === 'GFX' // shaded territory (see graphics.ts)
-              ? v.map((x) => x.replace(/^(black|white):/, (m) => (m === 'black:' ? 'white:' : 'black:')))
+              ? v.map((x) =>
+                  x.replace(
+                    /^(black|white)([12]?):/,
+                    (_, c: string, w: string) => `${c === 'black' ? 'white' : 'black'}${w}:`,
+                  ),
+                )
               : v;
     }
     n.props = props;

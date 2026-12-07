@@ -1,6 +1,7 @@
 import { ScrollView, View } from 'react-native';
 import { Text } from '../components/AppText';
 import { MAX_BACKLOG_COUNT, MAX_BACKLOG_DAYS } from '../../progress/backlog';
+import { PAPER_FROM, type PaperFrom } from '../../progress/skill';
 import type { Settings, Tri } from '../../storage/settings';
 import { Board } from '../../go/board';
 import { SURFACES, type SurfaceId } from '../../go/look';
@@ -71,6 +72,25 @@ export function SettingsScreen({
           </View>
         </View>
       ))}
+      <View style={styles.card}>
+        <Text style={styles.title}>Paper mode from skill</Text>
+        <Text style={styles.desc}>
+          Paper mode is used only for puzzles you know well in spaced repetition: those whose level has reached this
+          one. Any: no limit. Green, Silver or Gold: only once the puzzle is that strong. Puzzles below it are played on
+          the board as usual. It has no effect while Paper mode is off.
+        </Text>
+        <View style={styles.seg}>
+          {PAPER_FROM.map((o: PaperFrom) => (
+            <Btn
+              key={o}
+              label={o[0].toUpperCase() + o.slice(1)}
+              accessibilityLabel={`Paper mode from ${o}`}
+              kind={(settings.paperFrom ?? 'any') === o ? 'solid' : 'ghost'}
+              onPress={() => onChange({ ...settings, paperFrom: o })}
+            />
+          ))}
+        </View>
+      </View>
       <View style={styles.card}>
         <Text style={styles.title}>Work through a backlog</Text>
         <Text style={styles.desc}>

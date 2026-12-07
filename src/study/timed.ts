@@ -83,11 +83,28 @@ export class TimedRun {
     this.newRound();
   }
 
-  /** Play a point in the current round. */
-  play(p: Point): ReturnType<StudyEngine['play']> {
+  /**
+   * Play a point in the current round. With `deferReply` the opponent's reply waits for `playReply()` (so a screen
+   * can pause between the two); the move counts once, here.
+   */
+  play(p: Point, deferReply = false): ReturnType<StudyEngine['play']> {
     if (this.phase !== 'playing') return 'illegal';
-    const r = this.engine.play(p);
+    const r = this.engine.play(p, { deferReply });
     if (r === 'ok' || r === 'solved') this.moves++;
+    this.settle(r);
+    return r;
+  }
+
+  /** The reply that `play(p, true)` left waiting; it can finish the line. */
+  playReply(): ReturnType<StudyEngine['playReply']> {
+    if (this.phase !== 'playing') return 'none';
+    const r = this.engine.playReply();
+    this.settle(r);
+    return r;
+  }
+
+  /** What a round's outcome does to the run: a wrong move ends it, a solved line is counted. */
+  private settle(r: string) {
     if (r === 'wrong') {
       this.mistakes++;
       this.lastOutcome = 'fail';
@@ -102,7 +119,6 @@ export class TimedRun {
         this.phase = 'done';
       } else this.phase = 'between';
     }
-    return r;
   }
 
   /** After a round ends (success or fail), reset the puzzle for the next line. */

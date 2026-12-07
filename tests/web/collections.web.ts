@@ -315,6 +315,18 @@ describe('a puzzle in two collections (links)', { skip: skipWithoutChrome }, () 
     await click(page, 'All puzzles');
     await expectText(page, '10 puzzles');
   });
+
+  it('Add to another collection can make a new collection and link into it at once', async () => {
+    await clickAria(page, 'Add Pearl two to a study mode');
+    await click(page, 'Add to another collection…');
+    await click(page, 'New collection…');
+    await typeInto(page, 'New collection name', 'Fresh');
+    await click(page, 'Create and add');
+    await sleep(500);
+    await expectText(page, 'Fresh (1)');
+    await click(page, 'Fresh (1)');
+    await expectText(page, 'Pearl two');
+  });
 });
 
 describe('deleting a collection with linked puzzles', { skip: skipWithoutChrome }, () => {

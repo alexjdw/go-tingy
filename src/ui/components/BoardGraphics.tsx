@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { G, Path } from 'react-native-svg';
-import { arrowPaths, territoryPath } from '../../go/graphicsShapes';
+import { arrowPaths, squaresPath, territoryPath } from '../../go/graphicsShapes';
 import type { Arrow, Graphics } from '../../sgf/graphics';
 import { theme } from './theme';
 
@@ -10,7 +10,11 @@ interface Geometry {
   py: (y: number) => number;
 }
 
-/** Territory: a faint square around each point, softly rounded at the corners, all of one color in a single shape. */
+/**
+ * Territory: a faint square around each point, softly rounded at the corners, all of one color in a single shape.
+ * Influence: a stronger square of two thirds or one third of the cell on each point, which never joins its neighbors,
+ * so a row of them shows how the strength falls away.
+ */
 export function TerritoryShade({ graphics, cell, px, py }: Geometry & { graphics: Graphics }) {
   return (
     <>
@@ -20,6 +24,20 @@ export function TerritoryShade({ graphics, cell, px, py }: Geometry & { graphics
       {graphics.white.length ? (
         <Path d={territoryPath(graphics.white, cell, px, py)} fill="#fff" fillOpacity={0.48} />
       ) : null}
+      {([2, 1] as const).flatMap((weight) =>
+        (['B', 'W'] as const).map((color) => {
+          const points = graphics.influence.filter((i) => i.weight === weight && i.color === color).map((i) => i.point);
+          return points.length ? (
+            <Path
+              key={`${color}${weight}`}
+              testID={`influence-${color}${weight}`}
+              d={squaresPath(points, (cell * weight) / 3, px, py)}
+              fill={color === 'B' ? '#000' : '#fff'}
+              fillOpacity={color === 'B' ? 0.6 : 0.8}
+            />
+          ) : null;
+        }),
+      )}
     </>
   );
 }

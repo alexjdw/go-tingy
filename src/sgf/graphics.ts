@@ -5,6 +5,8 @@
  *   black:aa:ee         a line from point to point (any number of them),
  *   black:aa:ea:ac:aa   or, ending where it began, a shape: its outline and everything inside
  *   white:...       the same for White
+ *   black2:aa:ee    influence: the same shapes, but each point is a square of two thirds (`2`) or one third (`1`) of
+ *   white1:aa           the cell's side, centered in it, to show how strong the influence is (a plain `black` fills it)
  * The values describe the shapes; the app draws them as SVG, so no markup from a file is ever rendered. Values of a
  * kind this version does not know are kept as they are. Pure.
  */
@@ -17,13 +19,27 @@ export interface Arrow {
   to: Point;
 }
 
-export interface Graphics {
-  arrows: Arrow[];
-  black: Point[];
-  white: Point[];
+/** How much of its cell a shaded point fills, in thirds of its side: the whole cell, two thirds or one third. */
+export type Weight = 3 | 2 | 1;
+export const WEIGHTS: Weight[] = [3, 2, 1];
+
+/** A point of influence: a square smaller than the cell, centered in it. */
+export interface Influence {
+  point: Point;
+  color: Color;
+  weight: 2 | 1;
 }
 
-export const NO_GRAPHICS: Graphics = { arrows: [], black: [], white: [] };
+export interface Graphics {
+  arrows: Arrow[];
+  /** points shaded over the whole cell, which the board draws joined into areas */
+  black: Point[];
+  white: Point[];
+  /** points of influence (the smaller squares) */
+  influence: Influence[];
+}
+
+export const NO_GRAPHICS: Graphics = { arrows: [], black: [], white: [], influence: [] };
 
 type Props = Record<string, string[]>;
 
@@ -103,31 +119,45 @@ export function boxShape(a: Point, b: Point): Shape {
   return { corners: [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }], closed: true };
 }
 
-const shadeValue = (color: Color, { corners, closed }: Shape) =>
-  [SHADE[color], ...(closed && corners.length > 2 ? [...corners, corners[0]] : corners).map(pointToSgf)].join(':');
+const shadeValue = (color: Color, { corners, closed }: Shape, weight: Weight = 3) =>
+  [
+    SHADE[color] + (weight === 3 ? '' : weight),
+    ...(closed && corners.length > 2 ? [...corners, corners[0]] : corners).map(pointToSgf),
+  ].join(':');
 
-function parseShade(value: string, dims: Dims): { color: Color; points: Point[] } | null {
+const SHADE_KIND = /^(black|white)([12])?$/;
+
+function parseShade(value: string, dims: Dims): { color: Color; weight: Weight; points: Point[] } | null {
   const [kind, ...rest] = value.split(':');
-  const color = kind === 'black' ? 'B' : kind === 'white' ? 'W' : null;
-  if (!color) return null;
+  const found = SHADE_KIND.exec(kind);
+  if (!found) return null;
+  const color: Color = found[1] === 'black' ? 'B' : 'W';
+  const weight = (found[2] ? Number(found[2]) : 3) as Weight;
   const parsed = rest.map((s) => sgfToPoint(s, dims));
-  if (!parsed.length || parsed.some((p) => !p)) return { color, points: [] };
+  if (!parsed.length || parsed.some((p) => !p)) return { color, weight, points: [] };
   const corners = parsed as Point[];
   const closed = corners.length > 3 && same(corners[0], corners[corners.length - 1]);
-  return { color, points: shapePoints({ corners: closed ? corners.slice(0, -1) : corners, closed }) };
+  return { color, weight, points: shapePoints({ corners: closed ? corners.slice(0, -1) : corners, closed }) };
+}
+
+/** What each shaded point shows: a point has one shade, the last value written for it. */
+function readShaded(props: Props, dims: Dims) {
+  const shaded = new Map<string, { point: Point; color: Color; weight: Weight }>();
+  for (const v of props[GFX] ?? []) {
+    const area = parseShade(v, dims);
+    for (const point of area?.points ?? []) shaded.set(key(point), { point, color: area!.color, weight: area!.weight });
+  }
+  return shaded;
 }
 
 export function readGraphics(props: Props, dims: Dims): Graphics {
-  const arrows: Arrow[] = [];
-  const shaded = new Map<string, { point: Point; color: Color }>();
-  for (const v of props[GFX] ?? []) {
-    const arrow = parseArrow(v, dims);
-    if (arrow) arrows.push(arrow);
-    const area = parseShade(v, dims);
-    for (const point of area?.points ?? []) shaded.set(key(point), { point, color: area!.color });
-  }
-  const of = (c: Color) => [...shaded.values()].filter((s) => s.color === c).map((s) => s.point);
-  return { arrows, black: of('B'), white: of('W') };
+  const arrows = (props[GFX] ?? []).flatMap((v) => parseArrow(v, dims) ?? []);
+  const shaded = [...readShaded(props, dims).values()];
+  const whole = (c: Color) => shaded.filter((s) => s.weight === 3 && s.color === c).map((s) => s.point);
+  const influence = shaded.flatMap((s) =>
+    s.weight === 3 ? [] : [{ point: s.point, color: s.color, weight: s.weight }],
+  );
+  return { arrows, black: whole('B'), white: whole('W'), influence };
 }
 
 const write = (props: Props, values: string[]) => {
@@ -157,24 +187,29 @@ export function removeArrowsAt(props: Props, p: Point, dims: Dims): void {
 }
 
 /**
- * Shade a shape as a color's territory, or unshade it (`color` null). Selecting only points that already have that
- * shade takes it off again. Shapes the selection does not touch stay as written; one it cuts into is written out as
- * the single points that are left of it.
+ * Shade a shape as a color's territory (`weight` 3, the whole cell) or influence (2 or 1: a square of that many
+ * thirds of the cell), or unshade it (`color` null). A point has one shade, so shading it again replaces what was
+ * there. Selecting only points that already have exactly that shade takes it off again. Shapes the selection does
+ * not touch stay as written; one it cuts into is written out as the single points that are left of it.
  */
-export function shade(props: Props, shape: Shape, color: Color | null, dims: Dims): void {
+export function shade(props: Props, shape: Shape, color: Color | null, dims: Dims, weight: Weight = 3): void {
   const area = shapePoints(shape);
   const covered = new Set(area.map(key));
-  const now = readGraphics(props, dims);
-  const has = new Set((color === 'W' ? now.white : now.black).map(key));
-  const off = color === null || area.every((p) => has.has(key(p)));
+  const now = readShaded(props, dims);
+  const off =
+    color === null ||
+    area.every((p) => {
+      const here = now.get(key(p));
+      return here?.color === color && here.weight === weight;
+    });
   const values = (props[GFX] ?? []).flatMap((v) => {
     const old = parseShade(v, dims);
     if (!old || !old.points.some((p) => covered.has(key(p)))) return [v];
     return old.points
       .filter((p) => !covered.has(key(p)))
-      .map((p) => shadeValue(old.color, { corners: [p], closed: false }));
+      .map((p) => shadeValue(old.color, { corners: [p], closed: false }, old.weight));
   });
-  write(props, off ? values : [...values, shadeValue(color, shape)]);
+  write(props, off ? values : [...values, shadeValue(color, shape, weight)]);
 }
 
 /** Every point any graphic in the tree touches, so a cropped view can include them. */
@@ -183,7 +218,7 @@ export function graphicsPoints(root: SgfNode, dims: Dims): Point[] {
   const walk = (n: SgfNode) => {
     if (n.props[GFX]) {
       const g = readGraphics(n.props, dims);
-      out.push(...g.black, ...g.white, ...g.arrows.flatMap((a) => [a.from, a.to]));
+      out.push(...g.black, ...g.white, ...g.influence.map((i) => i.point), ...g.arrows.flatMap((a) => [a.from, a.to]));
     }
     n.children.forEach(walk);
   };

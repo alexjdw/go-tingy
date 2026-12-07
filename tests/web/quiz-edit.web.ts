@@ -82,23 +82,15 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
   it('says what is missing before saving', async () => {
     const { page } = app;
     await click(page, 'New question');
-    // the position comes first and is optional: Next moves on to the question
-    await click(page, 'Next');
-    await click(page, 'Next');
+    await click(page, 'Save question');
     await expectText(page, 'Write the question.');
-    await type(page, 'Question', PROMPT);
-    await click(page, 'Next');
-    await click(page, 'Next');
     await expectText(page, 'Choice 1 needs text or a position.');
     await expectText(page, 'Mark at least one choice as correct.');
-    await click(page, 'Back');
-    await clickAria(page, 'Question');
-    assert.equal(await page.evaluate(`document.querySelector('[aria-label="Question"]').value`), PROMPT);
-    await click(page, 'Next');
   });
 
   it('makes a question with a text choice, a board choice and a new category', async () => {
     const { page } = app;
+    await type(page, 'Question', PROMPT);
     await type(page, 'Choice 1 text', 'None of these');
     await clickAria(page, 'Choice 1 is correct: yes');
     await clickAria(page, 'Add position to choice 2');
@@ -109,14 +101,11 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     await click(page, 'Use position');
     await clickAria(page, 'Duplicate choice position of choice 2');
     await expectText(page, 'Choice 3');
-    assert.deepEqual(await badButtons(page), [], 'the choices step fits a phone');
-    await click(page, 'Next');
     await clickAria(page, 'Categories');
     await type(page, 'New category name', 'Attachments');
     await click(page, 'Add category');
     await expectText(page, 'number 1 of 1');
-    await click(page, 'Next');
-    assert.deepEqual(await badButtons(page), [], 'the review step fits a phone');
+    assert.deepEqual(await badButtons(page), [], 'the question editor fits a phone');
     await click(page, 'Save question');
     await expectText(page, 'New question');
 
@@ -148,10 +137,7 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     const before = [await question(page), await items(page)];
     await openMenu(page, PROMPT);
     await click(page, 'Edit question');
-    await click(page, 'Next');
-    await click(page, 'Next');
     await type(page, 'Choice 1 text', 'Changed');
-    await click(page, 'Next');
     await clickAria(page, 'Categories');
     await clickAria(page, 'Category Attachments');
     await click(page, '‹ Cancel');
@@ -163,14 +149,9 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     const { page } = app;
     await openMenu(page, PROMPT);
     await click(page, 'Edit question');
-    // it opens on the position, the first step
+    await type(page, 'Choice 1 text', 'Neither');
     await clickAria(page, 'Copy from a puzzle to the question');
     await clickAria(page, 'Copy Base');
-    await click(page, 'Next');
-    await click(page, 'Next');
-    await type(page, 'Choice 1 text', 'Neither');
-    await click(page, 'Next');
-    await click(page, 'Next');
     await click(page, 'Save question');
     await page.reload({ waitUntil: 'networkidle0' });
     await sleep(700);
@@ -190,28 +171,20 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     const { page } = app;
     await click(page, 'Browse');
     await click(page, 'New question');
+    await type(page, 'Question', 'Draft that must survive');
     await clickAria(page, 'Add position to the question');
     await expectText(page, 'Main position');
     await goBack(page);
-    await expectText(page, 'Step 1 of 5');
-    await click(page, 'Next');
-    await type(page, 'Question', 'Draft that must survive');
-    await click(page, 'Next');
+    await expectText(page, 'Main position');
     await clickAria(page, 'Copy from a puzzle to choice 1');
     await expectText(page, 'Its starting position is copied.');
     await goBack(page);
-    await expectText(page, 'Step 3 of 5');
-    // twice in a row
-    await clickAria(page, 'Add position to choice 2');
-    await goBack(page);
-    await expectText(page, 'Step 3 of 5');
-    // Back from the walkthrough goes a step back each time
-    await goBack(page);
-    await expectText(page, 'Step 2 of 5');
     const value = () => page.evaluate(`document.querySelector('[aria-label="Question"]').value`);
     assert.equal(await value(), 'Draft that must survive');
+    // twice in a row, and then Back from the form itself leaves the question
+    await clickAria(page, 'Add position to choice 2');
     await goBack(page);
-    await expectText(page, 'Step 1 of 5');
+    assert.equal(await value(), 'Draft that must survive');
     // the draft would be lost, so it is asked about
     await goBack(page);
     await expectText(page, 'Discard changes?');
@@ -219,7 +192,7 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     await expectText(page, 'New puzzle');
     await page.evaluate('history.forward()');
     await sleep(800);
-    await expectText(page, 'Step 1 of 5');
+    await expectText(page, 'Main position');
     await goBack(page);
     await expectText(page, 'New puzzle');
   });
@@ -227,17 +200,13 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
   it('copies only the part of the board a puzzle shows, or the whole board', async () => {
     const { page } = app;
     await click(page, 'New question');
-    await click(page, 'Next');
     await type(page, 'Question', 'Corners');
-    await click(page, 'Next');
     await clickAria(page, 'Copy from a puzzle to choice 1');
     await clickAria(page, 'Copy Corner');
     await clickAria(page, 'Copy from a puzzle to choice 2');
     await click(page, 'Whole board');
     await clickAria(page, 'Copy Corner');
     await clickAria(page, 'Choice 1 is correct: yes');
-    await click(page, 'Next');
-    await click(page, 'Next');
     await click(page, 'Save question');
     await expectText(page, 'New puzzle');
     const q = (await stored<Stored>(page, 'library.v1')).find((p) => p.title === 'Corners')!;
@@ -251,15 +220,11 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     const { page } = app;
     await page.setViewport({ width: 320, height: 568 });
     await click(page, 'New question');
-    await click(page, 'Next');
-    await type(page, 'Question', 'Long answers');
-    await click(page, 'Next');
     await type(page, 'Choice 1 text', 'A very long answer that has to wrap onto several lines to stay on the screen');
     await clickAria(page, 'Copy from a puzzle to choice 1');
     await clickAria(page, 'Copy Corner');
     await type(page, 'Choice 2 text', 'Another long answer, of words only, which must wrap in the preview as well');
-    await click(page, 'Next');
-    await click(page, 'Next');
+    await click(page, 'Preview');
     const out = await page.evaluate(
       `[...document.querySelectorAll('div')].filter((e) => !e.children.length && /long answer/.test(e.innerText))
         .map((e) => e.getBoundingClientRect()).filter((r) => r.right > window.innerWidth + 1).length`,

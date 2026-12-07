@@ -8,7 +8,6 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import type { Page } from 'puppeteer-core';
 import { clickText, sleep } from '../../scripts/lib/web';
 import { type Site, skipWithoutChrome, startSite } from '../lib/web';
 
@@ -64,16 +63,6 @@ const FIND_COVERED = `(() => {
       continue;
     }
     if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue; // scrolled away
-    // scrolled out of view inside a scrolling box (the steps of a walkthrough): not on screen either
-    let hidden = false;
-    for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
-      const cs = getComputedStyle(n);
-      if (cs.overflowY !== 'auto' && cs.overflowY !== 'scroll') continue;
-      const pr = n.getBoundingClientRect();
-      const cy = r.top + r.height / 2;
-      if (cy < pr.top || cy > pr.bottom) hidden = true;
-    }
-    if (hidden) continue;
     const x = Math.min(Math.max(r.left + r.width / 2, 0), innerWidth - 1);
     const y = Math.min(Math.max(r.top + r.height / 2, 0), innerHeight - 1);
     const top = document.elementFromPoint(x, y);
@@ -122,6 +111,8 @@ const STEPS: [string, string | null][] = [
   ['browse: new from game', 'New from game'],
   ['back to browse from new from game', '‹ Cancel'],
   ['browse: new question', 'New question'],
+  ['question: categories', 'Categories: none'],
+  ['question: preview', 'Preview'],
   ['question: position editor', 'Create'],
   ['position editor: black stones', 'Black stones'],
   ['position editor: marks', 'Marks'],
@@ -129,17 +120,6 @@ const STEPS: [string, string | null][] = [
   ['position editor: cancel', '‹ Cancel'],
   ['question: copy from a puzzle', 'Copy from a puzzle'],
   ['copy: copied', 'Copy'],
-  ['question: nothing written yet', 'Next'],
-  ['question: question missing', 'Next'],
-  ['question: typed', 'type:Question=Which of these is an attachment?'],
-  ['question: choices step', 'Next'],
-  ['question: choices missing', 'Next'],
-  ['question: choice 1 typed', 'type:Choice 1 text=None of these'],
-  ['question: choice 2 typed', 'type:Choice 2 text=Another one'],
-  ['question: choice 1 correct', 'aria:Choice 1 is correct: yes'],
-  ['question: explanation step', 'Next'],
-  ['question: categories', 'Categories: none'],
-  ['question: review', 'Next'],
   ['question: asked before leaving', '‹ Cancel'],
   ['back to browse from the question', 'Discard changes'],
   ['browse: questions only', 'Questions (1)'],
@@ -178,25 +158,6 @@ const STEPS: [string, string | null][] = [
   ['create lessons: no collection', 'None: do not save'],
   ['create lessons: export', 'Next: export'],
 ];
-
-/** A click on text, or `aria:<label>` a click on a control by its label, or `type:<label>=<text>` typing into a field. */
-async function act(page: Page, what: string): Promise<boolean> {
-  if (what.startsWith('type:')) {
-    const [label, text] = what.slice(5).split('=');
-    const sel = `[aria-label="${label}"]`;
-    if (!(await page.$(sel))) return false;
-    await page.type(sel, text);
-    return true;
-  }
-  if (what.startsWith('aria:')) {
-    const sel = `[aria-label="${what.slice(5)}"]`;
-    if (!(await page.$(sel))) return false;
-    await page.click(sel);
-    await sleep(200);
-    return true;
-  }
-  return clickText(page, what);
-}
 
 const VIEWPORTS: [string, number, number][] = [
   ['small phone', 320, 568],
@@ -248,7 +209,7 @@ describe('web layout', { skip: skipWithoutChrome, concurrency: SIZES_AT_ONCE }, 
       const problems: string[] = [];
       for (const [label, click] of STEPS) {
         if (click) {
-          const ok = await act(page, click);
+          const ok = await clickText(page, click);
           if (!ok) {
             problems.push(`${label}: could not find "${click}" to click`);
             continue;

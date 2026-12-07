@@ -101,6 +101,19 @@ export function computeSkill(history: Attempt[] | undefined): Skill {
   return { level, score, accuracy, attempts: h.length };
 }
 
+/** The levels from weakest to strongest. */
+export const LEVEL_ORDER: readonly Level[] = ['new', 'red', 'yellow', 'green', 'silver', 'gold'];
+
+/** The lowest level at which paper mode may be used; "any" has no lower limit. */
+export type PaperFrom = 'any' | 'green' | 'silver' | 'gold';
+export const PAPER_FROM: readonly PaperFrom[] = ['any', 'green', 'silver', 'gold'];
+
+/** Has the puzzle's skill reached what the paper mode setting asks for? A missing level counts as new. */
+export function reachedPaperLevel(level: Level | undefined, from: PaperFrom | undefined): boolean {
+  if (!from || from === 'any') return true;
+  return LEVEL_ORDER.indexOf(level ?? 'new') >= LEVEL_ORDER.indexOf(from);
+}
+
 /** Days until a problem is due again, by level (simple spaced repetition). */
 export const REVIEW_DAYS: Record<Level, number> = {
   new: 0,

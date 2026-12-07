@@ -24,7 +24,7 @@ import {
 import { graduateToSpaced, setPriority } from './progress/backlog';
 import { type AutoPlan, autoStatus, nextAutoIndex, pickAutoIds } from './study/auto';
 import { type RunKind, learningAction } from './progress/practice';
-import { type Attempt, type ProgressMap, type SelfRating, recordAttempt } from './progress/skill';
+import { type Attempt, type ProgressMap, type SelfRating, computeSkill, recordAttempt } from './progress/skill';
 import { takeBackStep } from './nav/backSteps';
 import { depthOf, toDepth } from './nav/history';
 import { canGoBack, current, pop, push, replace, reset, type Stack } from './nav/stack';
@@ -711,6 +711,7 @@ export default function App() {
               problem={screen.problem}
               mode={screen.mode}
               settings={settings}
+              skill={computeSkill(progress[screen.problem.id]).level}
               run={screen.run ? { freeMoves: screen.run.freeMoves } : undefined}
               onModeChange={screen.run ? undefined : (mode) => swap({ ...screen, mode })}
               onSplit={desktop && !screen.run ? (problem) => go({ name: 'editor', problem }) : undefined}

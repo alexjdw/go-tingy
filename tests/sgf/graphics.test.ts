@@ -112,6 +112,6 @@ describe('board graphics in the SGF', () => {
     const e = new StudyEngine('(;SZ[9]AB[bb]AW[cc]GFX[arrow:aa:cc];B[dd]GFX[black:ee])', 'explore');
     assert.equal(e.graphics().arrows.length, 1);
     e.play(at(3, 3));
-    assert.deepEqual(e.graphics(), { arrows: [], black: [at(4, 4)], white: [] });
+    assert.deepEqual(e.graphics(), { arrows: [], black: [at(4, 4)], white: [], influence: [] });
   });
 });

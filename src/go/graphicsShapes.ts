@@ -45,6 +45,26 @@ export function territoryPath(points: Pt[], cell: number, px: (x: number) => num
     .join('');
 }
 
+/** Influence: a separate, softly rounded square of the given side centered on each point, all in one path. */
+export function squaresPath(points: Pt[], side: number, px: (x: number) => number, py: (y: number) => number) {
+  const half = side / 2;
+  const r = side * CORNER;
+  return points
+    .map((p) => {
+      const l = px(p.x) - half;
+      const rt = px(p.x) + half;
+      const t = py(p.y) - half;
+      const b = py(p.y) + half;
+      return (
+        `M${n(l + r)} ${n(t)}L${n(rt - r)} ${n(t)}Q${n(rt)} ${n(t)} ${n(rt)} ${n(t + r)}` +
+        `L${n(rt)} ${n(b - r)}Q${n(rt)} ${n(b)} ${n(rt - r)} ${n(b)}` +
+        `L${n(l + r)} ${n(b)}Q${n(l)} ${n(b)} ${n(l)} ${n(b - r)}` +
+        `L${n(l)} ${n(t + r)}Q${n(l)} ${n(t)} ${n(l + r)} ${n(t)}z`
+      );
+    })
+    .join('');
+}
+
 /**
  * An arrow from `a` to `b` (screen coordinates): a shaft bowing to the left of the way it goes (so an arrow back does
  * not cover it) and a head with swept wings whose tip is exactly on `b`.

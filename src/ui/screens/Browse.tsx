@@ -428,6 +428,12 @@ export function Browse({
           if (linking) onLink?.(name, [linking.id]);
           setLinking(null);
         }}
+        onCreate={(name) => {
+          if (!linking) return;
+          onCreateCollection(name);
+          onLink?.(name, [linking.id]);
+          setLinking(null);
+        }}
         onClose={() => setLinking(null)}
       />
       <PlusMenu

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
-import { StudyEngine, chooseFlip, hasSecondSide, rollTri, type Mode } from '../../study/engine';
+import { REPLY_DELAY_MS, StudyEngine, chooseFlip, hasSecondSide, rollTri, type Mode } from '../../study/engine';
 import { graphicsPoints } from '../../sgf/graphics';
 import { allPoints, boardDims, type Point, type SgfNode } from '../../sgf/parser';
 import { canSplitAt, splitAt } from '../../sgf/split';
@@ -13,10 +13,12 @@ import { BoardView } from '../components/Board';
 import { fitWidth, initialViewport } from '../../go/viewport';
 import {
   type Attempt,
+  type Level,
   type SelfRating,
   type SkillBar as SkillBarData,
   LEVEL_COLORS,
   SELF_LABEL,
+  reachedPaperLevel,
   worseRating,
 } from '../../progress/skill';
 import { RatingPrompt } from '../components/RatingPrompt';
@@ -33,6 +35,8 @@ interface Props {
   problem: Problem;
   mode: Mode;
   settings: Settings;
+  /** the puzzle's spaced repetition level, for "Paper mode from skill" */
+  skill?: Level;
   onExit: () => void;
   /** Spaced-repetition sessions only: records the attempt. Normal play records nothing. */
   onResult?: (a: Attempt) => Promise<void> | void;
@@ -95,6 +99,7 @@ const MODE_LABEL: Record<Mode, string> = {
 export function Study({
   problem,
   mode,
+  skill,
   settings,
   onExit,
   onResult,
@@ -126,7 +131,9 @@ export function Study({
   const [flip] = useState(() => flipLock ?? chooseFlip(settings.flipColors));
   useEffect(() => onFlipLock?.(flip), []); // eslint-disable-line react-hooks/exhaustive-deps
   // Paper mode (solving only): a still diagram, solved in the head and then rated. Chosen once, like the flip.
-  const [paper] = useState(() => mode === 'unguided' && rollTri(settings.paper));
+  const [paper] = useState(
+    () => mode === 'unguided' && reachedPaperLevel(skill, settings.paperFrom) && rollTri(settings.paper),
+  );
   const [asking, setAsking] = useState(false);
   /** Paper mode: the diagram is turned over to show the numbered solution (double tap). */
   const [flipped, setFlipped] = useState(false);
@@ -210,6 +217,15 @@ export function Study({
     return () => clearInterval(t);
   }, [engine, mode]);
 
+  // The opponent's reply, waiting its turn after the player's stone (see `handle`).
+  const replyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (replyTimer.current) clearTimeout(replyTimer.current);
+    },
+    [],
+  );
+
   // Replay up to the branching point, one stone at a time.
   const phase = engine.phase;
   useEffect(() => {
@@ -277,8 +293,15 @@ export function Study({
     }
   };
 
+  /** The line is solved, by the player's stone or by the reply that followed it. */
+  const solved = () => {
+    const ms = Date.now() - (startRef.current ?? Date.now());
+    setElapsed(ms);
+    finishAttempt(ms, engine.mistakes);
+  };
+
   const handle = (p: { x: number; y: number }) => {
-    if (phase === 'replay') return;
+    if (phase === 'replay' || engine.replyPending) return;
     if (phase === 'follow') {
       if (engine.follow(p) === 'ok') {
         playStone();
@@ -297,13 +320,20 @@ export function Study({
       onRunStart?.();
     }
     if (startRef.current == null) startRef.current = Date.now();
-    const r = engine.play(p);
+    const r = engine.play(p, { deferReply: true });
     if (r === 'ok' || r === 'solved') playStone();
     if (r === 'wrong') shake();
-    if (r === 'solved') {
-      const ms = Date.now() - startRef.current;
-      setElapsed(ms);
-      finishAttempt(ms, engine.mistakes);
+    if (r === 'solved') solved();
+    // the opponent answers a moment later, so that the reply is seen coming
+    if (engine.replyPending) {
+      if (replyTimer.current) clearTimeout(replyTimer.current);
+      replyTimer.current = setTimeout(() => {
+        replyTimer.current = null;
+        const reply = engine.playReply();
+        if (reply !== 'none') playStone();
+        if (reply === 'solved') solved();
+        force();
+      }, REPLY_DELAY_MS);
     }
     force();
   };

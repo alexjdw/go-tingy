@@ -12,9 +12,22 @@ export const MENU_ICON_PATHS: Record<MenuIcon, string[]> = {
   // a road running to the horizon, with a dashed middle line
   guided: ['M9.5 3L3 21', 'M14.5 3L21 21', 'M12 4V7', 'M12 10.5V13.5', 'M12 17V21'],
   joseki: [],
-  // an open box with an arrow pointing into it
-  link: ['M4 11V20H20V11', 'M12 3V14', 'M8 10L12 14L16 10'],
-  unlink: ['M4 11V20H20V11', 'M12 3V14', 'M8 10L12 14L16 10', 'M4 4L20 20'],
+  // a box seen from the corner (its opening, its two near sides) with an arrow dropping into it
+  link: [
+    'M12 8L19 11.5L12 15L5 11.5Z',
+    'M5 11.5V19.5L12 23L19 19.5V11.5',
+    'M12 15V23',
+    'M12 1V10',
+    'M9.2 7.4L12 10.2L14.8 7.4',
+  ],
+  unlink: [
+    'M12 8L19 11.5L12 15L5 11.5Z',
+    'M5 11.5V19.5L12 23L19 19.5V11.5',
+    'M12 15V23',
+    'M12 1V10',
+    'M9.2 7.4L12 10.2L14.8 7.4',
+    'M3 3L21 21',
+  ],
   export: ['M12 15V4', 'M8 8l4-4 4 4', 'M5 14v5h14v-5'],
   lessons: ['M4 19.5A2.5 2.5 0 0 1 6.5 17H20', 'M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'],
   edit: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],

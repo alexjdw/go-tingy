@@ -32,6 +32,9 @@ export type Status = 'playing' | 'solved';
  */
 export type Phase = 'replay' | 'follow' | 'mark' | 'play';
 
+/** How long a screen waits between the player's stone and the opponent's reply, so the reply is seen coming. */
+export const REPLY_DELAY_MS = 200;
+
 export interface EngineOptions {
   markChoices?: Tri;
   flipColors?: Tri;
@@ -105,6 +108,8 @@ export class StudyEngine {
   freeMovesPlayed = 0;
 
   private history: Snapshot[] = [];
+  /** The opponent's answer to the player's last move, waiting to be played (see `play`'s `deferReply`). */
+  private pendingReply: SgfNode | null = null;
   private afterReplay: 'mark' | 'play' = 'mark';
   private plan: SgfNode[] = [];
   private planIdx = 0;
@@ -138,6 +143,7 @@ export class StudyEngine {
     this.playerColor = this.opts.side === 'second' ? other(this.firstColor) : this.firstColor;
     this.anyExplicit = containsCorrect(this.root);
     this.history = [];
+    this.pendingReply = null;
     this.mistakes = 0;
     this.placed = 0;
     this.marks = [];
@@ -365,6 +371,7 @@ export class StudyEngine {
       this.back();
       return;
     }
+    this.pendingReply = null; // a reply that had not been played yet is dropped with the move it answered
     let prev = this.history.pop()!;
     // rewind to before the learner's last move, skipping the opponent's reply
     while (prev.toPlay !== this.playerColor && this.history.length) prev = this.history.pop()!;
@@ -497,9 +504,25 @@ export class StudyEngine {
    * Play at a point. Returns 'illegal' | 'wrong' | 'ok' | 'solved', or 'redundant' when a timed run
    * refuses a correct move that only leads to lines already solved (no mistake, nothing played).
    */
-  play(p: Point): 'illegal' | 'wrong' | 'ok' | 'solved' | 'redundant' {
+  /**
+   * Is the opponent's reply still to be played? Only after `play(p, { deferReply: true })`; the player cannot move
+   * meanwhile.
+   */
+  get replyPending(): boolean {
+    return this.pendingReply !== null;
+  }
+
+  /**
+   * Play a point for the player. The opponent's reply normally follows at once; with `deferReply` it waits and is
+   * played by `playReply()` instead, so a screen can show the player's stone first. 'ok' then means that a reply
+   * is waiting (check `replyPending`), and 'solved' is only ever returned when no reply was left to play.
+   */
+  play(
+    p: Point,
+    { deferReply = false }: { deferReply?: boolean } = {},
+  ): 'illegal' | 'wrong' | 'ok' | 'solved' | 'redundant' {
     const s = this.snap;
-    if (s.status === 'solved' || this.phase !== 'play') return 'illegal';
+    if (s.status === 'solved' || this.phase !== 'play' || this.pendingReply) return 'illegal';
     if (this.mode === 'explore') return this.playExplore(p);
 
     if (this.mode === 'unguided') {
@@ -538,6 +561,10 @@ export class StudyEngine {
     }
     const reply = this.pickReply(cur);
     const m = reply && nodeMove(reply, this.dims);
+    if (deferReply && reply && m) {
+      this.pendingReply = reply;
+      return 'ok';
+    }
     if (reply && m) {
       const r = board.play(m.point, m.color);
       if (r) {
@@ -549,6 +576,29 @@ export class StudyEngine {
       }
     }
     if (cur.children.length === 0) {
+      this.snap = { ...this.snap, status: 'solved', message: msg || 'Correct!' };
+      return 'solved';
+    }
+    return 'ok';
+  }
+
+  /** Play the opponent's reply that `play(p, { deferReply: true })` left waiting: 'solved' if it ends the line. */
+  playReply(): 'none' | 'ok' | 'solved' {
+    const reply = this.pendingReply;
+    this.pendingReply = null;
+    const m = reply && nodeMove(reply, this.dims);
+    const r = reply && m ? this.snap.board.play(m.point, m.color) : null;
+    if (!reply || !m || !r) return 'none';
+    const msg = comment(reply);
+    this.commit({
+      board: r.board,
+      node: reply,
+      toPlay: this.playerColor,
+      last: m.point,
+      status: 'playing',
+      message: msg,
+    });
+    if (reply.children.length === 0) {
       this.snap = { ...this.snap, status: 'solved', message: msg || 'Correct!' };
       return 'solved';
     }

@@ -68,7 +68,7 @@ Idea to come back to: 30 seconds, then the answer is shown; mastery steps instea
 ## Creating and editing
 
 - Browse: **New question**; the + menu of a question tile has Edit and Delete.
-- Question editor: prompt, optional main position, choices (text, position, correct toggle, reorder, remove),
+- Question editor: a walkthrough that starts with the optional main position, then the prompt, choices (text, position, correct toggle, reorder, remove),
   explanation, preview. Save says what is missing.
 - Category in the editor: pick one or type a new name. A list of its items with Easier / Harder buttons sets this
   question's place; a new one goes at the end (hardest). The puzzle editor gets the same optional category field.

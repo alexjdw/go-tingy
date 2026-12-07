@@ -181,7 +181,12 @@ set of gradients (`BoardDefs.web.tsx`), on a phone each declares them. Tests: `t
 
 The Editor's **Arrow** and **Territory** tools put graphics on the current node, kept in the custom SGF property `GFX`
 (`arrow:cc:ee`; territory `black:aa` one point, `black:aa:ee` a line through its points, and a path ending where it
-began is a filled shape; see `src/sgf/graphics.ts`, pure). Points tapped one by one make a line or shape; a drag a box. The values only describe shapes: never render
+began is a filled shape; see `src/sgf/graphics.ts`, pure). Points tapped one by one make a line or shape; a drag a box.
+The Territory tool also paints **influence**: its size buttons (Whole, ⅔, ⅓) write the kind with a size (`black2:aa`,
+`white1:aa`), and each such point is a separate square of two thirds or one third of the cell's side, centered in it
+(`squaresPath`, stronger than the faint territory shade); a point has one shade, so painting it again with another
+size or color replaces it, and the same again takes it off. `Graphics.influence` holds them; `flipColors` swaps their
+colors and keeps the sizes. Tests: `tests/sgf/influence.test.ts`. The values only describe shapes: never render
 SVG markup from a file. `flipColors` swaps the shades. A tap or drag goes through `DragLayer` over the board;
 `BoardGraphics` draws the shade under the stones and the arrows above them (curved, in the theme's accent color), their
 dashes moving (still in paper mode); the outlines are `src/go/graphicsShapes.ts` (pure).
@@ -205,6 +210,15 @@ back; the rating of the run that clears the stage at 0 free moves sets `GuidedSc
 of the bar. Double tapping the diagram turns it over to the numbered main solution line (`solutionDiagram` in
 `src/study/diagram.ts`; setup stones unnumbered), and again turns it back; `tests/study/diagram.test.ts`, `tests/web/paper.web.ts`.
 Browse records nothing. A joseki counts the worse of its two sides. Tests: `tests/progress/paper.test.ts`.
+
+## The opponent's reply
+
+`StudyEngine.play(p)` plays the opponent's reply at once; `play(p, { deferReply: true })` leaves it waiting
+(`replyPending`) and `playReply()` plays it. `Study` and `TimedScreen` defer it and wait `REPLY_DELAY_MS` (200 ms,
+`src/study/engine.ts`) so the reply is seen coming, with its own stone sound; the player cannot move meanwhile, and
+`undo()` / `reset()` drop a reply that was still waiting. `TimedRun.play(p, true)` / `playReply()` do the same for a
+timed run (the 200 ms is part of the run's clock). The replay of given moves has its own pace (550 ms). Tests:
+`tests/study/reply-delay.test.ts`.
 
 ## Explore mode and the tree
 
