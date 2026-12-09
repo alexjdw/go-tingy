@@ -10,19 +10,22 @@ interface Geometry {
   py: (y: number) => number;
 }
 
+/** One shade for territory and influence alike: how strong the influence is shows in the size of the square. */
+const SHADE = { B: 0.3, W: 0.48 } as const;
+
 /**
  * Territory: a faint square around each point, softly rounded at the corners, all of one color in a single shape.
- * Influence: a stronger square of two thirds or one third of the cell on each point, which never joins its neighbors,
+ * Influence: a square, in the same shade, of two thirds or one third of the cell on each point, which never joins its neighbors,
  * so a row of them shows how the strength falls away.
  */
 export function TerritoryShade({ graphics, cell, px, py }: Geometry & { graphics: Graphics }) {
   return (
     <>
       {graphics.black.length ? (
-        <Path d={territoryPath(graphics.black, cell, px, py)} fill="#000" fillOpacity={0.3} />
+        <Path d={territoryPath(graphics.black, cell, px, py)} fill="#000" fillOpacity={SHADE.B} />
       ) : null}
       {graphics.white.length ? (
-        <Path d={territoryPath(graphics.white, cell, px, py)} fill="#fff" fillOpacity={0.48} />
+        <Path d={territoryPath(graphics.white, cell, px, py)} fill="#fff" fillOpacity={SHADE.W} />
       ) : null}
       {([2, 1] as const).flatMap((weight) =>
         (['B', 'W'] as const).map((color) => {
@@ -33,7 +36,7 @@ export function TerritoryShade({ graphics, cell, px, py }: Geometry & { graphics
               testID={`influence-${color}${weight}`}
               d={squaresPath(points, (cell * weight) / 3, px, py)}
               fill={color === 'B' ? '#000' : '#fff'}
-              fillOpacity={color === 'B' ? 0.6 : 0.8}
+              fillOpacity={SHADE[color]}
             />
           ) : null;
         }),
