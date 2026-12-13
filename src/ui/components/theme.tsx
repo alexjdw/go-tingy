@@ -98,7 +98,7 @@ const styles = themed(() => ({
   ghostText: { color: theme.text },
 }));
 
-/** Colors for the levels (guided learning runs). */
+/** Colors for the levels (Skillbuilder). */
 export const TIMED_COLORS = {
   none: '#8a8f98',
   green: '#30a46c',

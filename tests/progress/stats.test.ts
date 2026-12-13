@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { emptyLearningState, recordGuidedResult, recordTimedResult, setCategory } from '../../src/progress/learning';
+import { emptyLearningState, recordTimedResult, setCategory } from '../../src/progress/learning';
+import { markSeen } from '../../src/study/skillbuilder';
 import { dueText, tileStats } from '../../src/progress/stats';
 import type { Attempt } from '../../src/progress/skill';
 
@@ -10,16 +11,16 @@ const rows = (s: ReturnType<typeof tileStats>, title: string) =>
   Object.fromEntries(s.find((x) => x.title === title)!.rows.map((r) => [r.label, r.value]));
 
 describe('tile stats', () => {
-  const base = { id: 'p', history: undefined, learnerMoves: 6, joseki: false, day: '2026-11-22', now: 10 * DAY };
+  const base = { id: 'p', history: undefined, joseki: false, now: 10 * DAY };
 
   it('cover every mode, even for a puzzle that is in none of them', () => {
     const s = tileStats({ ...base, learning: emptyLearningState() });
     assert.deepEqual(
       s.map((x) => x.title),
-      ['Spaced repetition', 'Guided learning', 'Joseki mode'],
+      ['Spaced repetition', 'Skillbuilder', 'Joseki mode'],
     );
     assert.equal(rows(s, 'Spaced repetition').Status, 'Not added');
-    assert.equal(rows(s, 'Guided learning').Status, 'Not added');
+    assert.equal(rows(s, 'Skillbuilder').Status, 'Not shown yet');
     assert.equal(rows(s, 'Joseki mode')['Both sides'], 'Off');
   });
 
@@ -34,18 +35,13 @@ describe('tile stats', () => {
     assert.equal(rows(tileStats({ ...base, learning: m }), 'Spaced repetition').Reviews, 'None yet');
   });
 
-  it('show guided stage, best run and attempts left for learning', () => {
-    let m = setCategory(emptyLearningState(), 'learning', 'p', true);
-    let r = rows(tileStats({ ...base, learning: m }), 'Guided learning');
-    assert.match(r.Guided, /^Stage 1 of \d+ \(5 free moves\)$/);
-    assert.equal(r['Best run'], 'None yet');
-    assert.equal(r.Today, '2 of 2 attempts left');
-    for (let i = 0; i < 10; i++) m = recordGuidedResult(m, 'p', 6, true);
+  it('show the level, best score and solves in Skillbuilder once the puzzle has been shown there', () => {
+    let m = markSeen(emptyLearningState(), 'p', 5);
+    let r = rows(tileStats({ ...base, learning: m }), 'Skillbuilder');
+    assert.deepEqual([r.Level, r['Best score'], r.Solved], ['No level yet', 'None yet', '0']);
     m = recordTimedResult(m, 'p', { score: 12.34, level: 'gold', moves: 9, mistakes: 0, ms: 1, lines: 1, at: 0 });
-    r = rows(tileStats({ ...base, learning: m }), 'Guided learning');
-    assert.equal(r.Guided, 'Cleared');
-    assert.equal(r['Best run'], '12.3 · Gold');
-    assert.equal(r.Runs, '1');
+    r = rows(tileStats({ ...base, learning: m }), 'Skillbuilder');
+    assert.deepEqual([r.Level, r['Best score'], r.Solved], ['Gold', '12.3', '1']);
   });
 
   it('show joseki mode', () => {

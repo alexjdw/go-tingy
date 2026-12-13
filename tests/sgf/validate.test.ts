@@ -17,3 +17,11 @@ describe('SGF validation', () => {
     assert.equal(validateSgf('(;SZ[9]GN[Hi];B[aa]TE[1])').title, 'Hi');
   });
 });
+
+describe('diagram puzzles', () => {
+  it('a position with eye marks needs no move; without them it still needs one', () => {
+    assert.deepEqual(validateSgf('(;SZ[9]AB[aa]EY[bb])').errors, []);
+    assert.deepEqual(validateSgf('(;SZ[9]AB[aa]OT[bb])').errors, []);
+    assert.ok(validateSgf('(;SZ[9]AB[aa]TR[bb])').errors[0].includes('no moves'));
+  });
+});

@@ -93,10 +93,7 @@ function canonical(s: Snapshot): unknown {
       : {}),
     learning: {
       spaced: sortKeys(s.learning.spaced),
-      learning: sortKeys(s.learning.learning),
       scores: sortKeys(s.learning.scores),
-      attempts: sortKeys(s.learning.attempts),
-      priority: sortKeys(s.learning.priority ?? {}),
     },
     settings: sortKeys(s.settings as unknown as Record<string, unknown>),
   };
@@ -123,17 +120,10 @@ function mergeScores(
   const out: Record<string, PuzzleLearning> = { ...other };
   for (const [id, s] of Object.entries(preferred)) {
     const o = other[id];
-    out[id] = !o || (s.runs ?? 0) >= (o.runs ?? 0) ? s : o;
-  }
-  return out;
-}
-
-/** The daily attempt counters: the later day wins; on the same day the larger count. */
-function mergeDaily(preferred: LearningState['attempts'], other: LearningState['attempts']): LearningState['attempts'] {
-  const out = { ...other };
-  for (const [id, d] of Object.entries(preferred)) {
-    const o = other[id];
-    if (!o || d.day > o.day || (d.day === o.day && d.count >= o.count)) out[id] = d;
+    const pick = !o || (s.runs ?? 0) >= (o.runs ?? 0) ? s : o;
+    // when a puzzle was last shown (its cooldown) is the later of the two, whichever record has the results
+    const seen = Math.max(s.seen ?? 0, o?.seen ?? 0);
+    out[id] = seen && seen !== pick.seen ? { ...pick, seen } : pick;
   }
   return out;
 }
@@ -168,15 +158,8 @@ export function mergeSnapshots(a: Snapshot, b: Snapshot, opts: { first?: boolean
   const learning: LearningState = {
     version: 1,
     spaced: only(opts.first ? { ...a.learning.spaced, ...b.learning.spaced } : newer.learning.spaced),
-    learning: only(opts.first ? { ...a.learning.learning, ...b.learning.learning } : newer.learning.learning),
     scores: only(mergeScores(newer.learning.scores, older.learning.scores)),
-    attempts: only(mergeDaily(newer.learning.attempts, older.learning.attempts)),
   };
-  // priorities from both devices are kept, the later end date winning
-  const priority: Record<string, number> = {};
-  for (const src of [older.learning.priority, newer.learning.priority])
-    for (const [id, end] of Object.entries(src ?? {})) if (alive(id)) priority[id] = Math.max(end, priority[id] ?? 0);
-  if (Object.keys(priority).length) learning.priority = priority;
 
   // made collections follow the joseki list's rule; a snapshot without the list (an older app) has no say
   const collections = opts.first

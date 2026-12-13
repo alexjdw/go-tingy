@@ -7,6 +7,8 @@
  *   white:...       the same for White
  *   black2:aa:ee    influence: the same shapes, but each point is a square of two thirds (`2`) or one third (`1`) of
  *   white1:aa           the cell's side, centered in it, to show how strong the influence is (a plain `black` fills it)
+ *   eye:cc:cc:cd:dd an eye area: the eye mark on the first point, then every point of the eye, which the board shades
+ *                   and joins back to the mark with a wisp
  * The values describe the shapes; the app draws them as SVG, so no markup from a file is ever rendered. Values of a
  * kind this version does not know are kept as they are. Pure.
  */
@@ -30,8 +32,16 @@ export interface Influence {
   weight: 2 | 1;
 }
 
+/** The points of an eye, linked back to the eye mark on `anchor`. */
+export interface EyeArea {
+  anchor: Point;
+  points: Point[];
+}
+
 export interface Graphics {
   arrows: Arrow[];
+  /** eye areas, each linked to its eye mark */
+  eyes: EyeArea[];
   /** points shaded over the whole cell, which the board draws joined into areas */
   black: Point[];
   white: Point[];
@@ -39,7 +49,7 @@ export interface Graphics {
   influence: Influence[];
 }
 
-export const NO_GRAPHICS: Graphics = { arrows: [], black: [], white: [], influence: [] };
+export const NO_GRAPHICS: Graphics = { arrows: [], eyes: [], black: [], white: [], influence: [] };
 
 type Props = Record<string, string[]>;
 
@@ -150,14 +160,26 @@ function readShaded(props: Props, dims: Dims) {
   return shaded;
 }
 
+function parseEye(value: string, dims: Dims): EyeArea | null {
+  const [kind, a, ...rest] = value.split(':');
+  if (kind !== 'eye' || !a) return null;
+  const anchor = sgfToPoint(a, dims);
+  const points = rest.map((s) => sgfToPoint(s, dims));
+  return anchor && points.length && points.every((p) => p) ? { anchor, points: points as Point[] } : null;
+}
+
+const eyeValue = ({ anchor, points }: EyeArea) =>
+  ['eye', anchor, ...points].map((p) => (typeof p === 'string' ? p : pointToSgf(p))).join(':');
+
 export function readGraphics(props: Props, dims: Dims): Graphics {
+  const eyes = (props[GFX] ?? []).flatMap((v) => parseEye(v, dims) ?? []);
   const arrows = (props[GFX] ?? []).flatMap((v) => parseArrow(v, dims) ?? []);
   const shaded = [...readShaded(props, dims).values()];
   const whole = (c: Color) => shaded.filter((s) => s.weight === 3 && s.color === c).map((s) => s.point);
   const influence = shaded.flatMap((s) =>
     s.weight === 3 ? [] : [{ point: s.point, color: s.color, weight: s.weight }],
   );
-  return { arrows, black: whole('B'), white: whole('W'), influence };
+  return { arrows, eyes, black: whole('B'), white: whole('W'), influence };
 }
 
 const write = (props: Props, values: string[]) => {
@@ -212,13 +234,50 @@ export function shade(props: Props, shape: Shape, color: Color | null, dims: Dim
   write(props, off ? values : [...values, shadeValue(color, shape, weight)]);
 }
 
+/**
+ * Add points to the eye area of the eye mark on `anchor`, or, when all of them are in it already, take them out. An
+ * area left with no points goes away. Other eyes keep their own points.
+ */
+export function toggleEyeArea(props: Props, anchor: Point, points: Point[], dims: Dims): void {
+  let old: Point[] = [];
+  const others = (props[GFX] ?? []).filter((v) => {
+    const eye = parseEye(v, dims);
+    if (!eye || !same(eye.anchor, anchor)) return true;
+    old = eye.points;
+    return false;
+  });
+  const have = new Set(old.map(key));
+  const picked = new Set(points.map(key));
+  const next = points.every((p) => have.has(key(p)))
+    ? old.filter((p) => !picked.has(key(p)))
+    : [...old, ...points.filter((p) => !have.has(key(p)))];
+  write(props, next.length ? [...others, eyeValue({ anchor, points: next })] : others);
+}
+
+/** Take off the eye area of the eye mark on a point (the mark was removed or replaced). */
+export function removeEyeArea(props: Props, anchor: Point, dims: Dims): void {
+  write(
+    props,
+    (props[GFX] ?? []).filter((v) => {
+      const eye = parseEye(v, dims);
+      return !eye || !same(eye.anchor, anchor);
+    }),
+  );
+}
+
 /** Every point any graphic in the tree touches, so a cropped view can include them. */
 export function graphicsPoints(root: SgfNode, dims: Dims): Point[] {
   const out: Point[] = [];
   const walk = (n: SgfNode) => {
     if (n.props[GFX]) {
       const g = readGraphics(n.props, dims);
-      out.push(...g.black, ...g.white, ...g.influence.map((i) => i.point), ...g.arrows.flatMap((a) => [a.from, a.to]));
+      out.push(
+        ...g.black,
+        ...g.white,
+        ...g.eyes.flatMap((e) => [e.anchor, ...e.points]),
+        ...g.influence.map((i) => i.point),
+        ...g.arrows.flatMap((a) => [a.from, a.to]),
+      );
     }
     n.children.forEach(walk);
   };

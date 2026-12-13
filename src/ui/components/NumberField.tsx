@@ -1,8 +1,14 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Text, TextInput } from './AppText';
-import { clampWhole } from '../../progress/backlog';
 import { theme, themed } from './theme';
+
+/** A whole number from typed text, kept within bounds; `fallback` when it isn't a number. */
+export function clampWhole(value: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof value === 'number' ? value : parseInt(String(value), 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.floor(n)));
+}
 
 interface Props {
   label: string;

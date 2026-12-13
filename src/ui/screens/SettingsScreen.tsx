@@ -1,12 +1,10 @@
 import { ScrollView, View } from 'react-native';
 import { Text } from '../components/AppText';
-import { MAX_BACKLOG_COUNT, MAX_BACKLOG_DAYS } from '../../progress/backlog';
 import { PAPER_FROM, type PaperFrom } from '../../progress/skill';
 import type { Settings, Tri } from '../../storage/settings';
 import { Board } from '../../go/board';
 import { SURFACES, type SurfaceId } from '../../go/look';
 import { BoardView } from '../components/Board';
-import { NumberField } from '../components/NumberField';
 import { THEMES, THEME_IDS } from '../palettes';
 import { Btn, theme, themed } from '../components/theme';
 import type { SyncApi } from '../useSync';
@@ -22,12 +20,12 @@ const ROWS: { key: TriKey; title: string; desc: string }[] = [
   {
     key: 'flipColors',
     title: 'Flip colors',
-    desc: 'Guided and unguided only. Swaps black and white so you learn the shape, not the colors. On: always. Random: each attempt. Off: never.',
+    desc: 'Swaps black and white so you learn the shape, not the colors. On: always. Random: each attempt. Off: never.',
   },
   {
     key: 'paper',
     title: 'Paper mode',
-    desc: 'Solving only. Shows the puzzle as a still diagram: solve it in your head, tap Done, then say how it went. Your answer counts toward spaced repetition and guided learning scores. On: always. Random: sometimes. Off: never.',
+    desc: 'Solving only. Shows the puzzle as a still diagram: solve it in your head, tap Done, then say how it went. Your answer counts toward spaced repetition scores. On: always. Random: sometimes. Off: never.',
   },
 ];
 
@@ -38,15 +36,12 @@ export function SettingsScreen({
   onChange,
   onBack,
   onAbout,
-  onPickBacklog,
   sync,
 }: {
   settings: Settings;
   onChange: (s: Settings) => void;
   onBack: () => void;
   onAbout?: () => void;
-  /** open the screen where the puzzles to work on first are chosen */
-  onPickBacklog?: () => void;
   sync?: SyncApi;
 }) {
   return (
@@ -90,31 +85,6 @@ export function SettingsScreen({
             />
           ))}
         </View>
-      </View>
-      <View style={styles.card}>
-        <Text style={styles.title}>Work through a backlog</Text>
-        <Text style={styles.desc}>
-          For spaced repetition and guided learning. Choose how many puzzles to focus on and for how many days, then
-          pick them: the ones you know least are listed first. Until the days are over they come first in the guided
-          learning list, and first whenever they are due in spaced repetition.
-        </Text>
-        <View style={styles.seg}>
-          <NumberField
-            label="Puzzles"
-            value={settings.backlogCount}
-            min={1}
-            max={MAX_BACKLOG_COUNT}
-            onChange={(n) => onChange({ ...settings, backlogCount: n })}
-          />
-          <NumberField
-            label="Days"
-            value={settings.backlogDays}
-            min={1}
-            max={MAX_BACKLOG_DAYS}
-            onChange={(n) => onChange({ ...settings, backlogDays: n })}
-          />
-        </View>
-        {onPickBacklog ? <Btn label="Choose puzzles" onPress={onPickBacklog} /> : null}
       </View>
       <View style={styles.card}>
         <Text style={styles.title}>Teacher mode</Text>

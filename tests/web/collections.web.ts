@@ -107,7 +107,7 @@ describe('collections', { skip: skipWithoutChrome }, () => {
 
   it('Add puzzles can add a whole collection, or one folder of it, at once', async () => {
     await click(page, '‹ Back');
-    await click(page, 'Guided Learning');
+    await click(page, 'Spaced repetition');
     await click(page, 'Add puzzles');
     await expectText(page, '0 added so far');
     assert.doesNotMatch(await bodyText(page), /Add all/, 'no bulk button until a collection is chosen');
@@ -130,7 +130,6 @@ describe('collections', { skip: skipWithoutChrome }, () => {
     await expectText(page, '0 of 3 already in spaced repetition');
     await click(page, 'Add all to spaced repetition');
     await expectText(page, '3 of 3 already in spaced repetition');
-    await expectText(page, '0 of 3 already in guided learning');
     await click(page, 'Close');
     // the menu fades out, which takes longer on a busy machine
     await page.waitForFunction('!document.body.innerText.includes("everything in its folders")', { timeout: 6000 });
@@ -146,10 +145,10 @@ describe('collections', { skip: skipWithoutChrome }, () => {
     };
     await press('Renamed set (3)');
     await expectText(page, 'Renamed set');
-    await click(page, 'Add all to guided learning');
-    await expectText(page, '3 of 3 already in guided learning');
-    await click(page, 'Remove all from guided learning');
-    await expectText(page, '0 of 3 already in guided learning');
+    await click(page, 'Remove all from spaced repetition');
+    await expectText(page, '0 of 3 already in spaced repetition');
+    await click(page, 'Add all to spaced repetition');
+    await expectText(page, '3 of 3 already in spaced repetition');
     await click(page, 'Close');
     await click(page, 'Tesuji (3)');
     await press('Part 1 (2)');

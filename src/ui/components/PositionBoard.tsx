@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 import { initialBoard } from '../../go/setup';
 import { fullViewport } from '../../go/viewport';
 import { readGraphics } from '../../sgf/graphics';
-import { splitLabel } from '../../sgf/markup';
+import { MARK_KINDS, splitLabel } from '../../sgf/markup';
 import { boardDims, openEdges, parseSgf, pointList } from '../../sgf/parser';
 import type { Markup } from '../../study/engine';
 import { BoardView } from './Board';
@@ -12,8 +12,7 @@ function read(sgf: string) {
     const root = parseSgf(sgf);
     const dims = boardDims(root);
     const markup: Markup[] = [];
-    for (const kind of ['TR', 'SQ', 'CR', 'MA'] as const)
-      for (const point of pointList(root.props[kind], dims)) markup.push({ kind, point });
+    for (const kind of MARK_KINDS) for (const point of pointList(root.props[kind], dims)) markup.push({ kind, point });
     for (const v of root.props.LB ?? []) {
       const { pt, text } = splitLabel(v);
       const point = pointList([pt], dims)[0];

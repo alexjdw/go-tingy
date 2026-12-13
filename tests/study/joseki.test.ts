@@ -1,16 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { StudyEngine, hasSecondSide } from '../../src/study/engine';
-import { TimedRun } from '../../src/study/timed';
 import { pt } from '../lib/helpers';
-
-const seeded = (seed: number) => {
-  let x = (seed * 2654435761) % 2147483647 || 1;
-  return () => {
-    x = (x * 16807) % 2147483647;
-    return x / 2147483647;
-  };
-};
 
 // A joseki: B pd, W qf, B qc, W rc.  (one line, then a branch for White's second move)
 const JOSEKI = '(;GM[1]SZ[19];B[pd];W[qf];B[qc](;W[rc])(;W[pc]))';
@@ -71,67 +62,5 @@ describe('joseki mode: playing the second side', () => {
     const e = new StudyEngine(JOSEKI, 'explore', { side: 'second' });
     assert.equal(e.phase, 'play');
     assert.equal(e.snap.toPlay, 'B');
-  });
-});
-
-describe('joseki mode in guided and timed runs', () => {
-  it('a guided run on the second side starts with the opening and the free moves', () => {
-    const e = new StudyEngine(JOSEKI, 'unguided', { side: 'second', freeMoves: 1 });
-    assert.equal(e.playerColor, 'W');
-    assert.equal(e.phase, 'replay');
-    finishReplay(e);
-    assert.equal(e.snap.board.get(pt('pd')), 'B', 'the opening was played');
-    assert.equal(e.snap.board.get(pt('qf')), 'W', 'and one free move of yours');
-    assert.equal(e.snap.board.get(pt('qc')), 'B', 'with Black’s answer');
-    assert.equal(e.snap.toPlay, 'W');
-    assert.equal(e.play(pt('rc')), 'solved');
-  });
-
-  it('with only one learner move to play there are no free moves, but the opening still is', () => {
-    const e = new StudyEngine('(;GM[1]SZ[19];B[pd];W[qf])', 'unguided', { side: 'second', freeMoves: 3 });
-    finishReplay(e);
-    assert.equal(e.snap.board.get(pt('pd')), 'B');
-    assert.equal(e.freeMovesPlayed, 0);
-    assert.equal(e.play(pt('qf')), 'solved');
-  });
-
-  it('a timed run of a joseki has every line from both sides', () => {
-    const plain = new TimedRun(JOSEKI);
-    const both = new TimedRun(JOSEKI, { joseki: true });
-    assert.equal(plain.totalLines, 2);
-    assert.equal(plain.bothSides, false);
-    assert.equal(both.totalLines, 4);
-    assert.equal(both.bothSides, true);
-  });
-
-  it('is solved only when both sides of every line are', () => {
-    const run = new TimedRun(JOSEKI, { joseki: true, rng: seeded(7) });
-    run.start();
-    const seen = { B: 0, W: 0 };
-    for (let guard = 0; run.phase !== 'done' && guard < 60; guard++) {
-      if (run.phase === 'between') {
-        run.advance();
-        continue;
-      }
-      while (run.engine.phase === 'replay') run.engine.replayStep();
-      seen[run.engine.playerColor]++;
-      // play the book move, trying the next one when the run refuses a line that is already solved
-      for (let k = 0; k < 10 && run.phase === 'playing'; k++) {
-        const kids = run.engine.snap.node!.children.map((c) => c.props.B?.[0] ?? c.props.W?.[0]);
-        let r = 'redundant';
-        for (const m of kids) if ((r = run.play(pt(m))) !== 'redundant') break;
-        if (r !== 'ok') break;
-      }
-    }
-    assert.equal(run.phase, 'done');
-    assert.equal(run.solvedLines, 4);
-    assert.ok(seen.B > 0 && seen.W > 0, 'played from both sides');
-    assert.equal(run.mistakes, 0);
-  });
-
-  it('a joseki of one-move lines has only one side to play', () => {
-    const run = new TimedRun(ONE_MOVE, { joseki: true });
-    assert.equal(run.bothSides, false);
-    assert.equal(run.totalLines, 1);
   });
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { arrowPaths, territoryPath } from '../../src/go/graphicsShapes';
+import { arrowPaths, territoryPath, wispPath } from '../../src/go/graphicsShapes';
 
 const at = (v: number) => 100 + v * 10;
 const corners = (d: string) => d.split('Q').length - 1;
@@ -45,5 +45,14 @@ describe('arrow outline', () => {
   it('stays close to the straight line on a long arrow', () => {
     const [, , , cy] = numbers(arrowPaths({ x: 0, y: 100 }, { x: 180, y: 100 }, 10).shaft);
     assert.ok(100 - cy <= 9);
+  });
+});
+
+describe('wisp', () => {
+  it('curves from the eye mark to the point, and is nothing for the mark itself', () => {
+    const d = wispPath({ x: 0, y: 0 }, { x: 40, y: 0 }, 10);
+    assert.match(d, /^M0 0Q20 -?\d+(\.\d+)? 40 0$/);
+    assert.notEqual(d.split(' ')[2], '0', 'it bows');
+    assert.equal(wispPath({ x: 5, y: 5 }, { x: 5, y: 5 }, 10), '');
   });
 });

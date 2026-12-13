@@ -9,13 +9,13 @@ import {
   parseBackups,
   parseLearningState,
   pushBackup,
-  recordGuidedResult,
+  recordTimedResult,
   setCategory,
 } from '../../src/progress/learning';
 import { createLearningStore, type KeyValue, BACKUPS_KEY, STATE_KEY } from '../../src/storage/learning';
 
 describe('persistence: validation and backups', () => {
-  const state = (n: number): LearningState => setCategory(emptyLearningState(), 'learning', `p${n}`, true);
+  const state = (n: number): LearningState => setCategory(emptyLearningState(), 'spaced', `p${n}`, true);
 
   it('accepts a valid state and fills in missing maps', () => {
     assert.deepEqual(parseLearningState(emptyLearningState()), emptyLearningState());
@@ -44,8 +44,8 @@ describe('persistence: validation and backups', () => {
     for (let i = 0; i < 20; i++) list = pushBackup(list, state(i), 1000 + i);
     assert.equal(list.length, 15);
     assert.deepEqual([list[0].at, list[14].at], [1005, 1019], 'the five oldest were dropped');
-    assert.ok(inCategory(list[14].state, 'learning', 'p19'));
-    assert.ok(!inCategory(list[0].state, 'learning', 'p4'), 'p4 is gone');
+    assert.ok(inCategory(list[14].state, 'spaced', 'p19'));
+    assert.ok(!inCategory(list[0].state, 'spaced', 'p4'), 'p4 is gone');
   });
 
   it('parses stored backups: sorted, invalid entries skipped', () => {
@@ -74,7 +74,7 @@ describe('persistence: validation and backups', () => {
     for (const broken of [undefined, null, 'garbage', { version: 7 }]) {
       const r = chooseStartupState(broken, backups);
       assert.equal(r.source, 'backup');
-      assert.ok(inCategory(r.state, 'learning', 'p2'), 'the newest backup');
+      assert.ok(inCategory(r.state, 'spaced', 'p2'), 'the newest backup');
     }
     assert.deepEqual(chooseStartupState(undefined, []), { state: emptyLearningState(), source: 'empty' });
   });
@@ -100,7 +100,15 @@ describe('the learning store (save, back up on exit, load on app start)', () => 
     return { kv, store: createLearningStore(kv, () => ++t) };
   };
   const withScore = (n: number) =>
-    recordGuidedResult(setCategory(emptyLearningState(), 'learning', 'a', true), 'a', 12, n > 0);
+    recordTimedResult(setCategory(emptyLearningState(), 'spaced', 'a', true), 'a', {
+      score: n,
+      level: 'none',
+      moves: n,
+      mistakes: 0,
+      ms: 60000,
+      lines: 1,
+      at: n,
+    });
 
   it('starts empty on a fresh install', async () => {
     const { store } = make();
@@ -116,11 +124,11 @@ describe('the learning store (save, back up on exit, load on app start)', () => 
 
   it('keeps the most recent 15 backups over many exits', async () => {
     const { store, kv } = make();
-    for (let i = 0; i < 22; i++) await store.backup(setCategory(emptyLearningState(), 'learning', `p${i}`, true));
+    for (let i = 0; i < 22; i++) await store.backup(setCategory(emptyLearningState(), 'spaced', `p${i}`, true));
     const list = await store.backups();
     assert.equal(list.length, 15);
-    assert.ok(inCategory(list[14].state, 'learning', 'p21'));
-    assert.ok(inCategory(list[0].state, 'learning', 'p7'));
+    assert.ok(inCategory(list[14].state, 'spaced', 'p21'));
+    assert.ok(inCategory(list[0].state, 'spaced', 'p7'));
     assert.equal(JSON.parse(kv.data.get(BACKUPS_KEY)!).length, 15);
   });
 

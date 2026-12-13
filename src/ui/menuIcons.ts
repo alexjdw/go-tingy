@@ -1,5 +1,5 @@
 /** Line icons of the + menu, drawn in a 24 x 24 box with round caps and joins (stroke only, so any theme's ink works). Pure TS. */
-export type MenuIcon = 'spaced' | 'guided' | 'joseki' | 'link' | 'unlink' | 'export' | 'lessons' | 'edit' | 'delete';
+export type MenuIcon = 'spaced' | 'joseki' | 'link' | 'unlink' | 'export' | 'lessons' | 'edit' | 'delete';
 
 export const MENU_ICON_PATHS: Record<MenuIcon, string[]> = {
   // an hourglass
@@ -9,8 +9,6 @@ export const MENU_ICON_PATHS: Record<MenuIcon, string[]> = {
     'M7 3C7 8 10 9.5 12 12C10 14.5 7 16 7 21',
     'M17 3C17 8 14 9.5 12 12C14 14.5 17 16 17 21',
   ],
-  // a road running to the horizon, with a dashed middle line
-  guided: ['M9.5 3L3 21', 'M14.5 3L21 21', 'M12 4V7', 'M12 10.5V13.5', 'M12 17V21'],
   joseki: [],
   // a box seen from the corner (its opening, its two near sides) with an arrow dropping into it
   link: [
@@ -36,7 +34,7 @@ export const MENU_ICON_PATHS: Record<MenuIcon, string[]> = {
 
 /** A small + (adding) or - (removing) in the top right of the icons that switch a study mode. */
 export const BADGE_PATHS = { add: ['M23 2V9', 'M19.5 5.5H26.5'], remove: ['M19.5 5.5H26.5'] };
-export const BADGED: readonly MenuIcon[] = ['spaced', 'guided'];
+export const BADGED: readonly MenuIcon[] = ['spaced'];
 
 /** Joseki mode is two stones side by side: the same shape in two colors. */
 export const JOSEKI_STONES = [

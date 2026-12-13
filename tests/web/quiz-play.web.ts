@@ -42,7 +42,7 @@ describe('answering a question', { skip: skipWithoutChrome }, () => {
       viewport: { width: 360, height: 740 },
       library: [QUESTION],
       prepare: async (page) => {
-        const learning = { version: 1, spaced: { 'quiz-1': true }, learning: {}, scores: {}, attempts: {} };
+        const learning = { version: 1, spaced: { 'quiz-1': true }, scores: {} };
         await page.evaluateOnNewDocument((state) => {
           if (!localStorage.getItem('learning.v1')) localStorage.setItem('learning.v1', state);
         }, JSON.stringify(learning));

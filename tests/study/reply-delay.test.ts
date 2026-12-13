@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { REPLY_DELAY_MS, StudyEngine } from '../../src/study/engine';
-import { TimedRun } from '../../src/study/timed';
-import { LEARNER, XXQJ1, clock, pt } from '../lib/helpers';
+import { LEARNER, XXQJ1, pt } from '../lib/helpers';
 
 // the book line of XXQJ1: the learner (White) plays LEARNER, Black answers with REPLIES between the moves
 const REPLIES = ['ki', 'hl', 'jh', 'kk', 'ij'];
@@ -77,25 +76,5 @@ describe('the opponent reply after a short pause', () => {
     assert.equal(e.play(pt('aa'), { deferReply: true }), 'wrong');
     assert.equal(e.replyPending, false);
     assert.equal(e.mistakes, 1);
-  });
-});
-
-describe('timed run with a deferred reply', () => {
-  it('counts each move once and solves the line when the last reply is played', () => {
-    const c = clock();
-    const run = new TimedRun(XXQJ1(), { now: c.now });
-    run.start();
-    LEARNER.forEach((m, i) => {
-      c.tick(1000);
-      const r = run.play(pt(m), true);
-      if (i < LEARNER.length - 1) {
-        assert.equal(r, 'ok');
-        assert.equal(run.engine.replyPending, true);
-        assert.equal(run.playReply(), 'ok');
-      }
-    });
-    assert.equal(run.phase, 'done');
-    assert.equal(run.moves, LEARNER.length);
-    assert.equal(run.mistakes, 0);
   });
 });

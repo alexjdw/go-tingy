@@ -2,7 +2,6 @@ import { useMemo, useReducer, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
-import { isPriority } from '../../progress/backlog';
 import { type LearningState, inCategory, isDueNow } from '../../progress/learning';
 import type { Attempt, ProgressMap } from '../../progress/skill';
 import { SESSION_SIZE, SessionQueue, pickSessionIds } from '../../study/session';
@@ -46,11 +45,7 @@ export function SessionScreen({
 }: Props) {
   const byId = useMemo(() => new Map(problems.map((p) => [p.id, p])), [problems]);
   const dueIds = () => problems.filter((p) => isDueNow(learning, p.id, progress[p.id])).map((p) => p.id);
-  // priority puzzles (see the backlog setting) come first
-  const pickIds = () => {
-    const due = dueIds();
-    return pickSessionIds(due, Math.random, SESSION_SIZE, new Set(due.filter((id) => isPriority(learning, id))));
-  };
+  const pickIds = () => pickSessionIds(dueIds(), Math.random, SESSION_SIZE);
   const [queue, setQueue] = useState(() => new SessionQueue(pickIds()));
   const [batch, setBatch] = useState(0);
   const [, force] = useReducer((n: number) => n + 1, 0);

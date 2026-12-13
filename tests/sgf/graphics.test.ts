@@ -7,9 +7,11 @@ import {
   linePoints,
   readGraphics,
   removeArrowsAt,
+  removeEyeArea,
   shade,
   shapePoints,
   toggleArrow,
+  toggleEyeArea,
 } from '../../src/sgf/graphics';
 import { flipColors, parseSgf, toSgf } from '../../src/sgf/parser';
 import { prepareSgf } from '../../src/sgf/normalize';
@@ -112,6 +114,45 @@ describe('board graphics in the SGF', () => {
     const e = new StudyEngine('(;SZ[9]AB[bb]AW[cc]GFX[arrow:aa:cc];B[dd]GFX[black:ee])', 'explore');
     assert.equal(e.graphics().arrows.length, 1);
     e.play(at(3, 3));
-    assert.deepEqual(e.graphics(), { arrows: [], black: [at(4, 4)], white: [], influence: [] });
+    assert.deepEqual(e.graphics(), { arrows: [], eyes: [], black: [at(4, 4)], white: [], influence: [] });
+  });
+});
+
+describe('eye areas', () => {
+  it('links the points of an eye to its eye mark, adds to them, and takes points out again', () => {
+    const props: Record<string, string[]> = {};
+    toggleEyeArea(props, at(1, 1), [at(1, 1), at(2, 1)], dims);
+    assert.deepEqual(props[GFX], ['eye:bb:bb:cb']);
+    toggleEyeArea(props, at(1, 1), [at(1, 2)], dims);
+    assert.deepEqual(props[GFX], ['eye:bb:bb:cb:bc'], 'one value per eye');
+    toggleEyeArea(props, at(1, 1), [at(2, 1), at(1, 2)], dims);
+    assert.deepEqual(props[GFX], ['eye:bb:bb'], 'points all in the eye already come out');
+    toggleEyeArea(props, at(1, 1), [at(1, 1)], dims);
+    assert.equal(props[GFX], undefined, 'an eye with no points is gone');
+  });
+
+  it('reads them with their anchor, keeps other graphics, and ignores damaged values', () => {
+    const props: Record<string, string[]> = {
+      GFX: ['arrow:aa:cc', 'eye:bb:bb:cb', 'eye:zz', 'eye:bb:99', 'black:dd'],
+    };
+    const g = readGraphics(props, dims);
+    assert.deepEqual(g.eyes, [{ anchor: at(1, 1), points: [at(1, 1), at(2, 1)] }]);
+    assert.equal(g.arrows.length, 1);
+    assert.deepEqual(g.black, [at(3, 3)]);
+    toggleEyeArea(props, at(5, 5), [at(5, 5)], dims);
+    assert.equal(props.GFX.length, 6, 'a second eye is its own value');
+    removeEyeArea(props, at(1, 1), dims);
+    assert.ok(!props.GFX.includes('eye:bb:bb:cb'));
+    assert.ok(props.GFX.includes('arrow:aa:cc') && props.GFX.includes('eye:ff:ff'));
+  });
+
+  it('survives flipping colors and counts for the view', () => {
+    const root = parseSgf('(;SZ[9];AB[cc]GFX[eye:cc:cc:dc][black:aa])'.replace(';AB', 'AB').replace('(', '(;'));
+    flipColors(root);
+    const out = toSgf(root);
+    assert.match(out, /eye:cc:cc:dc/);
+    assert.match(out, /white:aa/);
+    const pts = graphicsPoints(parseSgf('(;SZ[9]GFX[eye:cc:cc:dc])'), dims);
+    assert.equal(pts.length, 3);
   });
 });

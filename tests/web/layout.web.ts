@@ -37,15 +37,14 @@ LIBRARY.push({
 const LEARNING_STATE = {
   version: 1,
   spaced: { 'c-1': true, 'c-2': true, 'sample-capture-1': true },
-  learning: { 'c-1': true, 'sample-capture-1': true, 'c-3': true },
   scores: {
-    'sample-capture-1': { guided: { free: 0, cleared: true } },
+    'sample-capture-1': { seen: 1 },
     'c-1': {
-      guided: { free: 0, cleared: true },
+      seen: 1,
+      runs: 1,
       best: { score: 12, level: 'gold', moves: 12, mistakes: 0, ms: 60000, lines: 2, at: 1 },
     },
   },
-  attempts: {},
 };
 
 // Scripts that run inside the page (kept as strings: this project's TypeScript has no DOM types).
@@ -131,13 +130,11 @@ const STEPS: [string, string | null][] = [
   ['back to browse from the answer', '‹ Back'],
   ['browse: everything again', 'Questions (1)'],
   ['back to home', '‹ Back'],
-  ['learning', 'Guided Learning'],
-  ['learning: add puzzles', 'Add puzzles'],
-  ['learning: back from add puzzles', '‹ Back'],
-  ['learning: play (run)', 'Play'],
-  ['timed run: playing', 'Start'],
-  ['learning: back from run', '‹ Back'],
-  ['back to home from learning', '‹ Back'],
+  ['skillbuilder', 'Skillbuilder'],
+  ['skillbuilder: 5 minutes', '5m'],
+  ['skillbuilder: start', 'Start'],
+  ['skillbuilder: back from run', '‹ End'],
+  ['back to home from skillbuilder', '‹ Back'],
   ['settings', 'Settings'],
   ['about', 'About and licenses'],
   ['back to settings from about', '‹ Back'],

@@ -1,5 +1,5 @@
 /**
- * The Editor's marks: triangle, square, circle, cross, numbers and text labels (an emoji too), toggled by tapping a
+ * The Editor's marks: triangle, square, circle, cross, full eye, half eye, numbers and text labels (an emoji too), toggled by tapping a
  * point, and kept when the puzzle is saved. Run with `npm run test:web`.
  */
 import assert from 'node:assert/strict';
@@ -120,6 +120,69 @@ describe('marks and labels in the editor', { skip: skipWithoutChrome }, () => {
     const d = await drawn(page);
     assert.deepEqual([d.squares, d.circles, d.crossLines], [1, 1, 2]);
     for (const t of ['1', '2', '3', '😀', 'ko']) assert.ok(d.texts.includes(t), `${t} is still there`);
+  });
+
+  it('puts a full eye (a circle with a 1) and a half eye (a half circle) on points, and keeps them', async () => {
+    const { page } = app;
+    const eyes = () =>
+      page.evaluate(`(() => {
+        const svg = [...document.querySelectorAll('svg')].find((s) => s.querySelector('rect[fill="transparent"]'));
+        return {
+          circles: svg.querySelectorAll('circle[fill="none"]').length,
+          halves: [...svg.querySelectorAll('path[fill="none"]')].filter((p) => / A/.test(p.getAttribute('d'))).length,
+          ones: [...svg.querySelectorAll('text')].filter((t) => t.textContent === '1').length,
+        };
+      })()`) as Promise<{ circles: number; halves: number; ones: number }>;
+    await clickAria(page, 'Diagram marks'); // the eye marks are on a row of their own, hidden until asked for
+    const before = await eyes();
+    await clickAria(page, 'Full eye mark');
+    await tap(page, 6, 6);
+    await clickAria(page, 'Half eye mark');
+    await tap(page, 7, 6);
+    let now = await eyes();
+    assert.deepEqual([now.circles - before.circles, now.halves - before.halves, now.ones - before.ones], [1, 1, 1]);
+    await clickAria(page, 'Half eye mark'); // an eye mark turned the tool to its area: choose the mark again
+    await tap(page, 6, 6); // the full eye is replaced by a half eye
+    await clickAria(page, 'Half eye mark');
+    await tap(page, 7, 6); // the same one again takes it off
+    now = await eyes();
+    assert.deepEqual([now.circles - before.circles, now.halves - before.halves, now.ones - before.ones], [0, 1, 0]);
+    await click(page, 'Save puzzle');
+    await expectText(page, 'Browse');
+    await openEditor(page);
+    now = await eyes();
+    assert.equal(now.halves - before.halves, 1, 'the half eye is still there');
+  });
+
+  it('marks ko eyes and out, and links an eye area to its eye mark with wisps', async () => {
+    const { page } = app;
+    const count = (id: string) =>
+      page.evaluate(
+        `(() => { const svg = [...document.querySelectorAll('svg')].find((s) => s.querySelector('rect[fill="transparent"]')); return svg.querySelectorAll('[data-testid="${id}"]').length; })()`,
+      ) as Promise<number>;
+    await clickAria(page, 'Ko eye, advantage mark');
+    await tap(page, 4, 7);
+    await clickAria(page, 'Ko eye, disadvantage mark');
+    await tap(page, 5, 7);
+    await clickAria(page, 'Out mark');
+    await tap(page, 6, 7);
+    const texts = (await drawn(page)).texts;
+    for (const t of ['K+', 'K\u2212', 'out']) assert.ok(texts.includes(t), `${t}: ${texts.join(',')}`);
+
+    await clickAria(page, 'Full eye mark');
+    await tap(page, 1, 7);
+    // putting down an eye mark turns the tool to its area, with the mark's own point already in it
+    assert.equal(await count('eye-wisp'), 0, 'a wisp goes to a point other than the mark');
+    await tap(page, 2, 7);
+    await tap(page, 3, 7);
+    assert.equal(await count('eye-wisp'), 2, 'one wisp to each point but the mark itself');
+    await click(page, 'Save puzzle');
+    await expectText(page, 'Browse');
+    await openEditor(page);
+    assert.equal(await count('eye-wisp'), 2, 'kept when saved');
+    await clickAria(page, 'Circle mark');
+    await tap(page, 1, 7); // the full eye becomes a circle: its area goes with it
+    assert.equal(await count('eye-wisp'), 0);
   });
 
   it('threw no errors', () => {

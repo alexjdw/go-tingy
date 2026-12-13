@@ -8,19 +8,17 @@ interface Props {
   title: string | null;
   /** how many puzzles it holds, folders inside it included */
   total: number;
-  /** how many of them can go into guided learning (questions can't) */
-  learnable?: number;
-  /** how many of them are in each study mode already */
+  /** how many of them are in spaced repetition already */
   have: Record<Category, number>;
   onToggle: (category: Category, on: boolean) => void;
   onClose: () => void;
 }
 
-const NAMES: Record<Category, string> = { spaced: 'spaced repetition', learning: 'guided learning' };
+const NAMES: Record<Category, string> = { spaced: 'spaced repetition' };
 
-/** Long press (or double tap) on a collection or folder: add all its puzzles to a study mode, or remove them. */
-export function BulkMenu({ title, total, learnable = total, have, onToggle, onClose }: Props) {
-  const room: Record<Category, number> = { spaced: total, learning: learnable };
+/** Long press (or double tap) on a collection or folder: add all its puzzles to spaced repetition, or remove them. */
+export function BulkMenu({ title, total, have, onToggle, onClose }: Props) {
+  const room: Record<Category, number> = { spaced: total };
   return (
     <Modal transparent visible={title !== null} animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close menu">
@@ -31,7 +29,7 @@ export function BulkMenu({ title, total, learnable = total, have, onToggle, onCl
           <Text style={styles.sub}>
             {total} puzzle{total === 1 ? '' : 's'}, with everything in its folders.
           </Text>
-          {(['spaced', 'learning'] as Category[]).map((c) => (
+          {(['spaced'] as Category[]).map((c) => (
             <View key={c} style={styles.group}>
               <Text style={styles.sub}>
                 {have[c]} of {room[c]} already in {NAMES[c]}

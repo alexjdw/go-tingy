@@ -29,6 +29,7 @@ import {
 } from '../../sgf/parser';
 import { fullViewport } from '../../go/viewport';
 import { readGraphics } from '../../sgf/graphics';
+import { diagramTargets } from '../../study/eyes';
 import { resizeSetup, writeBoardProps } from '../../sgf/editing';
 import { fingerprint } from '../../sgf/fingerprint';
 import { describeExchange } from '../../analysis/describe';
@@ -354,8 +355,9 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
 
   /** The puzzle as it would be saved, or null (with the reason shown) if it is not ready. The tree itself is not touched. */
   const build = (): Problem | null => {
-    if (!root.children.length) {
-      setError('Add at least one move to the tree first.');
+    // a diagram puzzle (eye marks on the position) needs no move
+    if (!root.children.length && !diagramTargets(root, dims).length) {
+      setError('Add at least one move to the tree first, or mark the eyes for a diagram puzzle.');
       return null;
     }
     const out: SgfNode = {

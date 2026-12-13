@@ -5,30 +5,28 @@ Flashcard-style training for Go (baduk / weiqi): tsumego and joseki from SGF fil
 
 ## Features
 
-- **Pick how to study** on the home screen: **Spaced repetition**, **Guided Learning** or **Browse**.
+- **Pick how to study** on the home screen: **Spaced repetition**, **Skillbuilder** or **Browse**.
   - **Browse** shows every puzzle as a tile (a 7x7 window of its starting position) with **Play** and **+** under it.
     Play opens the puzzle, where you can switch between hints, solving it yourself and free exploration; **+** adds it
-    to spaced repetition and/or guided learning. Creating and importing puzzles are here too.
+    to spaced repetition. Creating and importing puzzles are here too.
   - **Spaced repetition** starts a review session at once: the puzzles that are due, one after another, a missed one
     coming back once at the end. The end screen offers **Add puzzles** and **Prune puzzles** (remove the ones that got
     too easy).
-  - **Guided Learning** lists your guided-learning puzzles as tiles, with **Add puzzles** at the top (it opens Browse, where you can also create or import puzzles). Play does each puzzle's next
-    training step (see below).
+  - **Skillbuilder** asks for a time (1, 2 or 5 minutes, or your own) and, if you like, one collection, then shows
+    puzzles one after another until the time is up; the puzzle on screen then shows its answer.
 - **Spaced repetition** records how each review went (accuracy and speed) to decide when a puzzle comes due again.
   Playing a puzzle from Browse never changes that.
 - **Multiple choice** puzzles (lettered `A`/`B`/`C` points) and an optional **mark-the-choices** step that replays to a
   branching point and asks you to mark every good move first.
-- **Two study categories** per puzzle: **spaced repetition** (the only puzzles that ever come due) and **guided
-  learning**.
-- **Guided learning:** a _guided run_ gives you some moves along a correct line (you click through them, for both sides, on the green dot; a short tutorial explains it the first time) and you solve the rest. Each clean
-  run gives fewer free moves, down to zero. Clearing that unlocks the _timed run_: solve every line of the puzzle in
-  random order; your score is correct moves per minute, halved for each mistake (green above 5, gold above 10, diamond
-  above 15). A **GM** badge on the tile fills with the level, and a progress bar shows how far along the puzzle is.
-  Each puzzle allows two guided/timed attempts a day. Scores are backed up when you leave a run (the 15
-  most recent backups are kept) and restored at startup if the saved state is lost.
+- **Skillbuilder:** solve as many puzzles as you can in the time. Each solve is scored in correct moves per minute,
+  halved for each mistake (green above 5, gold above 10, diamond above 15), and a puzzle keeps its best level.
+  About 70% of the puzzles are ones you have seen in Skillbuilder before (lower levels more often) and 30% are new.
+  A puzzle is not shown again for 6 hours unless you have been through the whole set. Diamond puzzles are left out
+  until you reset the set. Running out of time never counts against a puzzle. Scores are backed up when you leave a
+  session (the 15 most recent backups are kept) and restored at startup if the saved state is lost.
 - **Joseki mode** (per puzzle, set from Study or the **+** menu): the puzzle is played from the first side and then
   again from the second, with the first move played for you. It works in every mode.
-- **Tile stats:** hover over a tile, or long-press it, to see its stats for spaced repetition, guided learning and joseki.
+- **Tile stats:** hover over a tile, or long-press it, to see its stats for spaced repetition, Skillbuilder and joseki.
 - **New from game:** load a real game's SGF, scrub to pick the first and last move, then cut the board down to the
   part you want, and save it as a puzzle.
 - **Automatic color flipping**, one-shot click-to-zoom for large boards, stone animation and sound.

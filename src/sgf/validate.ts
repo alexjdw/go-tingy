@@ -15,6 +15,7 @@ import {
   pointList,
   sgfToPoint,
 } from './parser';
+import { diagramTargets } from '../study/eyes';
 
 export interface Validation {
   errors: string[]; // blocking
@@ -119,7 +120,8 @@ export function validateSgf(text: string): Validation {
   };
   walk(root, setup);
 
-  if (v.moves === 0 && !v.errors.length) err('The game tree has no moves');
+  // a diagram puzzle (eyes to mark, see study/eyes.ts) can be a position alone: nothing to play first
+  if (v.moves === 0 && !v.errors.length && !diagramTargets(root, dims).length) err('The game tree has no moves');
   if (!v.errors.length) {
     const pl = root.props.PL?.[0];
     if (pl && pl !== firstMoveColor({ ...root, props: { ...root.props, PL: [] } }))

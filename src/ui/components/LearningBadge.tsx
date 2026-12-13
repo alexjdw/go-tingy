@@ -3,9 +3,8 @@ import Svg, { Circle, Path, Polygon } from 'react-native-svg';
 import type { SkillMark } from '../../progress/learning';
 
 const NAMES: Record<SkillMark, string> = {
-  red: 'just starting',
-  yellow: 'getting there',
-  green: 'guided stage cleared',
+  red: 'solved',
+  green: 'green',
   sparkle: 'gold',
   diamond: 'diamond',
 };
@@ -29,8 +28,6 @@ function Glyph({ mark }: { mark: SkillMark }) {
   switch (mark) {
     case 'red':
       return <Dot fill="#e5484d" edge="#8f1d22" />;
-    case 'yellow':
-      return <Dot fill="#f5c542" edge="#9a7410" />;
     case 'green':
       return <Dot fill="#3fb950" edge="#1c6b2b" />;
     case 'sparkle':

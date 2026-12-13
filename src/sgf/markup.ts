@@ -1,11 +1,18 @@
 /**
- * Editing the marks on a node: triangle (TR), square (SQ), circle (CR), cross (MA) and labels (LB: a letter, a number or
+ * Editing the marks on a node: triangle (TR), square (SQ), circle (CR), cross (MA), full eye (EY), half eye (HE), ko eyes (KA, KD), out (OT) and labels (LB: a letter, a number or
  * any short text such as an emoji). A point has at most one mark or label. Pure.
  */
 import { type Dims, type Point, pointList, pointToSgf } from './parser';
 
-export type MarkKind = 'TR' | 'SQ' | 'CR' | 'MA';
-export const MARK_KINDS: readonly MarkKind[] = ['TR', 'SQ', 'CR', 'MA'];
+export type MarkKind = 'TR' | 'SQ' | 'CR' | 'MA' | 'EY' | 'HE' | 'KA' | 'KD' | 'OT';
+/**
+ * Our own properties, for diagrams of a situation: EY a full eye (a circle with a 1), HE a half eye (a half circle),
+ * KA a ko eye where the ko is to the group's advantage, KD one where it is to its disadvantage (both for alive
+ * groups), OT "out": the group can escape its confinement.
+ */
+export const MARK_KINDS: readonly MarkKind[] = ['TR', 'SQ', 'CR', 'MA', 'EY', 'HE', 'KA', 'KD', 'OT'];
+/** The marks that stand for an eye, which an eye area (see graphics.ts) can be linked to. */
+export const EYE_KINDS: readonly MarkKind[] = ['EY', 'HE', 'KA', 'KD'];
 
 /** Most characters (what a person sees as characters: an emoji counts once) a label may have. */
 export const MAX_LABEL = 24;
@@ -48,6 +55,11 @@ function clearPoint(props: Props, p: Point, dims: Dims): { kind: MarkKind | 'LB'
   }
   setList(props, 'LB', rest);
   return found;
+}
+
+/** The mark on a point of the node, if it has one (not a label). */
+export function markAt(props: Props, p: Point, dims: Dims): MarkKind | null {
+  return MARK_KINDS.find((kind) => pointList(props[kind], dims).some((q) => q.x === p.x && q.y === p.y)) ?? null;
 }
 
 /** Tap with a mark tool: puts the mark on the point, replacing what was there; the same mark again takes it off. */

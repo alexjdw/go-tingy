@@ -4,18 +4,10 @@ import { TextInput } from '../components/AppText';
 import { ADDED_LABEL, type AddedOrder, nextAddedOrder, sortByAdded } from '../../data/added';
 import type { Problem } from '../../data/samples';
 import { isQuestion } from '../../quiz/quiz';
-import {
-  type Category,
-  type LearningState,
-  inCategory,
-  localDay,
-  learningProgress,
-  skillMark,
-} from '../../progress/learning';
+import { type Category, type LearningState, inCategory, skillMark } from '../../progress/learning';
 import type { ProgressMap } from '../../progress/skill';
 import { tileStats } from '../../progress/stats';
 import { LearningBadge } from '../components/LearningBadge';
-import { cachedLearnerDepth } from '../../study/lines';
 import { CollectionBar, useCollectionFilter } from '../components/CollectionBar';
 import { BulkMenu } from '../components/BulkMenu';
 import { exportPuzzle, exportPuzzles } from '../exportSgf';
@@ -30,7 +22,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { Btn, theme, themed } from '../components/theme';
 
 const NO_LINKS: CollectionLink[] = [];
-const NAMES: Record<Category, string> = { learning: 'Guided learning', spaced: 'Spaced repetition' };
+const NAMES: Record<Category, string> = { spaced: 'Spaced repetition' };
 
 interface Props {
   /** set when opened from "Add puzzles": each tile then has an Add button for this study mode */
@@ -110,12 +102,7 @@ export function Browse({
   hidden,
   onHideCollection,
 }: Props) {
-  /** questions have no guided learning yet, so they are not offered when adding to it */
-  const learningAdd = addTo === 'learning';
-  const offered = useMemo(
-    () => (learningAdd ? problems.filter((p) => !isQuestion(p)) : problems),
-    [problems, learningAdd],
-  );
+  const offered = problems;
   const {
     collections,
     active,
@@ -231,7 +218,7 @@ export function Browse({
       />
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         <Btn label="New puzzle" onPress={() => onNew(here)} />
-        {learningAdd ? null : <Btn label="New question" kind="ghost" onPress={() => onNewQuestion(here)} />}
+        <Btn label="New question" kind="ghost" onPress={() => onNewQuestion(here)} />
         <Btn label="New from game" kind="ghost" onPress={() => onFromGame(here)} />
         <Btn label="+ SGF" kind="ghost" accessibilityLabel="Import SGF files" onPress={() => onImport(here)} />
         <Btn label="New collection" kind="ghost" onPress={() => setNaming('')} />
@@ -353,26 +340,21 @@ export function Browse({
         renderTile={(p, width) => {
           const spaced = inCategory(learning, 'spaced', p.id);
           const question = isQuestion(p);
-          const inLearning = !question && inCategory(learning, 'learning', p.id);
+          const mark = question ? null : skillMark(learning, p.id);
           const isJoseki = !question && joseki.includes(p.id);
           return (
             <PuzzleTile
               problem={p}
               width={width}
-              bar={inLearning ? learningProgress(learning, p.id, cachedLearnerDepth(p.sgf)) : undefined}
               caption={captionOf(p)}
-              badge={
-                inLearning ? <LearningBadge mark={skillMark(learning, p.id, cachedLearnerDepth(p.sgf))} /> : undefined
-              }
+              badge={mark ? <LearningBadge mark={mark} /> : undefined}
               stats={() =>
                 tileStats({
                   id: p.id,
                   history: progress[p.id],
                   learning,
-                  learnerMoves: cachedLearnerDepth(p.sgf),
                   joseki: isJoseki,
                   question,
-                  day: localDay(new Date()),
                 })
               }
               tags={[spaced ? 'Spaced repetition' : '', isJoseki ? 'Joseki' : ''].filter(Boolean)}
@@ -413,10 +395,8 @@ export function Browse({
       <BulkMenu
         title={bulk?.title ?? null}
         total={bulk?.ids.length ?? 0}
-        learnable={bulk ? problems.filter((p) => bulk.ids.includes(p.id) && !isQuestion(p)).length : 0}
         have={{
           spaced: bulk ? bulk.ids.filter((id) => inCategory(learning, 'spaced', id)).length : 0,
-          learning: bulk ? bulk.ids.filter((id) => inCategory(learning, 'learning', id)).length : 0,
         }}
         onToggle={(category, on) => bulk && onToggleMany(bulk.ids, category, on)}
         onClose={() => setBulk(null)}
@@ -440,7 +420,6 @@ export function Browse({
         title={menu?.title ?? null}
         question={!!menu && isQuestion(menu)}
         spaced={menu ? inCategory(learning, 'spaced', menu.id) : false}
-        learning={menu ? inCategory(learning, 'learning', menu.id) : false}
         joseki={menu ? joseki.includes(menu.id) : false}
         onJosekiChange={(on) => menu && onJosekiChange(menu.id, on)}
         onToggle={(category, on) => menu && onToggleCategory(menu.id, category, on)}

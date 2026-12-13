@@ -31,15 +31,14 @@ const PROGRESS = {
 const LEARNING = {
   version: 1,
   spaced: { 'sample-capture-1': true, 'sample-capture-2': true, 'sample-capture-3': true },
-  learning: { 'sample-capture-4': true, 'sample-capture-1': true },
   scores: {
-    'sample-capture-4': { guided: { free: 0, cleared: true } },
+    'sample-capture-4': { seen: Date.now() - DAY, runs: 1 },
     'sample-capture-1': {
-      guided: { free: 0, cleared: true },
+      seen: Date.now() - DAY,
+      runs: 1,
       best: { score: 12.4, level: 'gold', moves: 3, mistakes: 0, ms: 14500, lines: 1, at: Date.now() - DAY },
     },
   },
-  attempts: {},
 };
 
 // [file name, the buttons to press from the home screen, in order]
@@ -47,8 +46,8 @@ const SHOTS: [string, string[]][] = [
   ['01-home', []],
   ['02-browse', ['Browse']],
   ['03-add-to-modes', ['Browse', '+']],
-  ['04-learning', ['Guided Learning']],
-  ['05-add-puzzles', ['Guided Learning', 'Add puzzles']],
+  ['04-skillbuilder', ['Skillbuilder']],
+  ['05-add-puzzles', ['Spaced repetition', '‹ End', 'Add puzzles']],
   ['06-review-session', ['Spaced repetition']],
   ['07-prune', ['Spaced repetition', '‹ End', 'Prune puzzles']],
   ['08-play', ['Browse', 'Play']],

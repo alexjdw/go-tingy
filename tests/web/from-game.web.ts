@@ -84,15 +84,15 @@ describe('new from game in the browser', { skip: skipWithoutChrome }, () => {
     const inputs = (await page.evaluate(
       `[...document.querySelectorAll('input,textarea')].map((e) => e.value)`,
     )) as string[];
-    assert.ok(inputs.includes('Shiro vs Kuro · moves 1–3'), 'the Editor holds the new puzzle');
+    assert.ok(inputs.includes('Kuro (B) vs Shiro (W) · moves 1–3'), 'the Editor holds the new puzzle');
     await click(page, '‹ Cancel');
     await expectText(page, 'Browse');
-    await expectText(page, 'Shiro vs Kuro · moves 1–3');
+    await expectText(page, 'Kuro (B) vs Shiro (W) · moves 1–3');
     // the newest puzzle comes first when sorted by date added
     await click(page, 'Sort: library order');
     await expectText(page, 'Sort: newest first');
     const text = await bodyText(page);
-    assert.ok(text.indexOf('Shiro vs Kuro') < text.indexOf('Corner capture'), 'the new puzzle is first');
+    assert.ok(text.indexOf('Kuro (B) vs Shiro (W)') < text.indexOf('Corner capture'), 'the new puzzle is first');
   });
 
   it('threw no errors', () => {

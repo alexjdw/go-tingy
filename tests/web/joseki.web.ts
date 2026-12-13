@@ -87,37 +87,8 @@ describe('joseki mode in the browser', { skip: skipWithoutChrome }, () => {
     await clickAria(page, `Add ${PUZZLE.title} to a study mode`);
     await click(page, 'Joseki mode: play both sides');
     await expectText(page, '✓ Joseki mode (tap to turn off)');
-    await click(page, 'Add to guided learning');
     await click(page, 'Close');
     await expectText(page, 'Joseki');
-  });
-
-  it('applies in learning too: a guided run is played from both sides', async () => {
-    await click(page, '‹ Back');
-    await click(page, 'Guided Learning');
-    await expectText(page, 'Joseki');
-    await click(page, 'Play');
-    await expectText(page, 'Guided learning');
-    await click(page, 'Skip'); // the first-time tutorial
-    await expectText(page, 'side 1 of 2');
-    // the given moves are clicked through (the green dot), for both colors
-    await expectText(page, 'Follow the green dot');
-    await tapBoard(page, SGF, pt('pd'));
-    await tapBoard(page, SGF, pt('qf'));
-    const first = /You play (Black|White)/.exec(await expectText(page, /You play (Black|White)/, 6000))![1];
-    const second = first === 'Black' ? 'White' : 'Black';
-    await tapBoard(page, SGF, pt('qc'));
-    await expectText(page, 'First side solved');
-    await click(page, 'Other side ›');
-    await expectText(page, 'side 2 of 2');
-    // the other side also starts from move 1: click through the given moves, then play on
-    await expectText(page, 'Follow the green dot');
-    await tapBoard(page, SGF, pt('pd'));
-    await tapBoard(page, SGF, pt('qf'));
-    await tapBoard(page, SGF, pt('qc'));
-    await expectText(page, `You play ${second}`, 6000);
-    await tapBoard(page, SGF, pt('rc'));
-    await expectText(page, /Clean run|cleared/);
   });
 
   it('threw no errors', () => {

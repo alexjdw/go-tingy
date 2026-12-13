@@ -8,7 +8,7 @@
  *   - PL[B|W]        : player to move first (otherwise colour of first move in tree)
  *   - AB/AW/AE       : setup stones
  *   - C[]            : shown to the learner as an explanation
- *   - TR/SQ/CR/MA/LB : markup, rendered on the board
+ *   - TR/SQ/CR/MA/LB : markup, rendered on the board; EY/HE (private): full eye, half eye marks
  *   - SZ[n] / SZ[cols:rows] : board size; rectangular boards use the standard "cols:rows" form
  *   - OE[trbl]       : private property: which sides are "open" (cropped diagram edge, drawn without a
  *                      border). Display only: the rules still treat the diagram's last row/column as the edge.

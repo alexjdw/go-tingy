@@ -30,7 +30,7 @@ describe('loading a game', () => {
     const g = load(CORNER);
     assert.equal(g.moves.length, 5);
     assert.equal(g.boards.length, 6);
-    assert.equal(g.name, 'Shiro vs Kuro');
+    assert.equal(g.name, 'Kuro (B) vs Shiro (W)');
     assert.equal(g.boards[2].get({ x: 0, y: 0 }), 'W');
     assert.equal(g.boards[3].get({ x: 0, y: 0 }), null, 'captured on move 3');
   });
@@ -119,7 +119,7 @@ describe('making the puzzle', () => {
       { x: 0, y: 1 },
     ]);
     assert.equal(root.props.PL?.[0], 'W');
-    assert.equal(root.props.GN?.[0], 'Shiro vs Kuro', 'an empty title falls back to the game name');
+    assert.equal(root.props.GN?.[0], 'Kuro (B) vs Shiro (W)', 'an empty title falls back to the game name');
     assert.equal(openEdges(root).left, false);
   });
 

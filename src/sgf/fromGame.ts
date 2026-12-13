@@ -39,7 +39,7 @@ export interface Game {
   moves: GameMove[];
   /** boards[k] is the position after k moves */
   boards: Board[];
-  /** a name for the game: GN, or "White vs Black", or the event */
+  /** a name for the game: GN, or "Black (B) vs White (W)", or the event */
   name: string;
   /** how many games the file held (only the first is used) */
   gamesInFile: number;
@@ -99,7 +99,7 @@ export function loadGame(text: string): LoadResult {
   const black = cleanName(root.props.PB?.[0]);
   const name =
     cleanName(root.props.GN?.[0]) ??
-    (white && black ? `${white} vs ${black}` : undefined) ??
+    (white && black ? `${black} (B) vs ${white} (W)` : undefined) ??
     cleanName(root.props.EV?.[0]) ??
     'Game';
   return { game: { dims, moves, boards, name, gamesInFile: trees.length } };

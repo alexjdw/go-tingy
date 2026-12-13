@@ -1,10 +1,10 @@
 /**
  * Questions among the puzzles: the Browse filter and tiles, the + menu without what questions can't do, adding to
- * guided learning, and a phone-sized layout. Run with `npm run test:web`.
+ * and a phone-sized layout. Run with `npm run test:web`.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { type App, click, clickAria, expectNoText, expectText, skipWithoutChrome, sleep, startApp } from '../lib/web';
+import { type App, click, clickAria, expectNoText, expectText, skipWithoutChrome, startApp } from '../lib/web';
 
 const puzzle = {
   id: 'c-1700000000001',
@@ -97,29 +97,14 @@ describe('questions in Browse', { skip: skipWithoutChrome }, () => {
     await click(page, 'All puzzles');
   });
 
-  it('offers a question spaced repetition, edit and delete, but not guided learning, joseki or export', async () => {
+  it('offers a question spaced repetition, edit and delete, but not joseki or export', async () => {
     const { page } = app;
     await clickAria(page, 'Add Worded question to a study mode');
     await expectText(page, 'Add to spaced repetition');
     await expectText(page, 'Edit question');
     await expectText(page, 'Delete question');
-    await expectNoText(page, 'Add to guided learning');
     await expectNoText(page, 'Joseki mode');
     await expectNoText(page, 'Export SGF');
     await click(page, 'Close');
-  });
-
-  it('leaves questions out when adding to guided learning', async () => {
-    const { page } = app;
-    await click(page, '‹ Back');
-    await sleep(300);
-    await click(page, 'Guided Learning');
-    await click(page, 'Add puzzles');
-    await expectText(page, 'Plain puzzle');
-    await expectText(page, 'Mixed (1)');
-    await expectNoText(page, 'Worded question');
-    await expectNoText(page, 'Pictured question');
-    await expectNoText(page, 'New question');
-    assert.deepEqual(app.errors, []);
   });
 });

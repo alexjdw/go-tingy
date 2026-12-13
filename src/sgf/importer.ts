@@ -6,6 +6,7 @@ import type { Problem } from '../data/samples';
 import { baseName, expandFile } from './archive';
 import { layoutPaths, placeAll } from './folders';
 import { decodeSgfBytes } from './encoding';
+import { sgfHash } from './hash';
 import { prepareSgf } from './normalize';
 import { splitCollection } from './parser';
 import { type Validation, validateSgf } from './validate';
@@ -37,6 +38,8 @@ export interface Entry {
 }
 
 export const normalize = (s: string) => s.replace(/\s+/g, '');
+/** What makes two SGFs the same puzzle for the duplicate check: their content hash (see hash.ts). */
+export const duplicateKey = sgfHash;
 let counter = 0;
 
 /**
@@ -98,7 +101,7 @@ export function makeEntries(
   for (const { v } of prepared) if (v.title) gnCount.set(v.title, (gnCount.get(v.title) ?? 0) + 1);
   const multi = trees.length > 1;
   return prepared.map(({ p, v }, i) => {
-    const norm = normalize(p.sgf);
+    const norm = duplicateKey(p.sgf);
     const dup = taken.has(norm);
     taken.add(norm);
     const unique = v.title && gnCount.get(v.title) === 1;

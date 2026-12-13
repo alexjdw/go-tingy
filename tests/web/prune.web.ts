@@ -30,7 +30,7 @@ describe('pruning many puzzles at once', { skip: skipWithoutChrome }, () => {
       library: LIBRARY,
       prepare: async (page) => {
         const spaced = Object.fromEntries(LIBRARY.map((p) => [p.id, true]));
-        const learning = { version: 1, spaced, learning: {}, scores: {}, attempts: {} };
+        const learning = { version: 1, spaced, scores: {} };
         // only the missed and the fresh puzzles are due, so the session is short
         const tried = (correct: boolean) => [{ correct, ms: 1000, parMs: 1000, at: Date.now() }];
         const progress = { 'c-1': tried(true), 'c-2': tried(true), 'c-3': tried(true), 'c-4': tried(false) };

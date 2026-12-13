@@ -11,7 +11,7 @@ import {
   parseSgf,
 } from '../sgf/parser';
 
-/** Upper bound on the lines tracked for one puzzle (a runaway tree shouldn't make a timed run endless). */
+/** Upper bound on the lines tracked for one puzzle (a runaway tree shouldn't make a session endless). */
 export const MAX_LINES = 200;
 
 /**
@@ -83,26 +83,9 @@ export function linesOf(sgf: string): LineSet {
 }
 
 /**
- * How many moves the learner makes along the longest line. This is the "length" that sizes the guided
- * learning steps. 0 for a puzzle with no solution line.
+ * How many moves the learner makes along the longest line. 0 for a puzzle with no solution line.
  */
 export const learnerDepth = (sgf: string) => linesOf(sgf).maxLearnerMoves;
-
-const depthCache = new Map<string, number>();
-
-/** `learnerDepth` remembered per SGF (and 0 for one that cannot be read): tiles ask for it on every redraw. */
-export function cachedLearnerDepth(sgf: string): number {
-  let d = depthCache.get(sgf);
-  if (d === undefined) {
-    try {
-      d = learnerDepth(sgf);
-    } catch {
-      d = 0;
-    }
-    depthCache.set(sgf, d);
-  }
-  return d;
-}
 
 /**
  * The branch to follow when stepping forward through a tree: one that leads to a move marked correct, else one that

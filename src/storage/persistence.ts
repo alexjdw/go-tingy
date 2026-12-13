@@ -3,6 +3,7 @@ import { ADDED_ORDERS, type AddedOrder } from '../data/added';
 import type { Problem } from '../data/samples';
 import type { ProgressMap } from '../progress/skill';
 import { type CollectionLink, parseCollectionLinks } from '../progress/collectionLinks';
+import { withHash } from '../sgf/hash';
 import { type QuizCategory, parseCategories } from '../quiz/categories';
 
 const LIB = 'library.v1';
@@ -10,13 +11,13 @@ const PROG = 'progress.v1';
 
 export async function loadLibrary(): Promise<Problem[]> {
   try {
-    return JSON.parse((await AsyncStorage.getItem(LIB)) ?? '[]');
+    return (JSON.parse((await AsyncStorage.getItem(LIB)) ?? '[]') as Problem[]).map(withHash);
   } catch {
     return [];
   }
 }
 
-export const saveLibrary = (items: Problem[]) => AsyncStorage.setItem(LIB, JSON.stringify(items));
+export const saveLibrary = (items: Problem[]) => AsyncStorage.setItem(LIB, JSON.stringify(items.map(withHash)));
 
 export async function loadProgress(): Promise<ProgressMap> {
   try {

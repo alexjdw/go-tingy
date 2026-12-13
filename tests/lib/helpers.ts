@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { type StudyEngine } from '../../src/study/engine';
-import { type TimedRun } from '../../src/study/timed';
 import { readPickedFile } from '../../src/sgf/importer';
 import { splitCollection } from '../../src/sgf/parser';
 import { prepareSgf } from '../../src/sgf/normalize';
@@ -68,37 +67,5 @@ export function finishReplay(e: StudyEngine) {
   for (let i = 0; e.phase === 'replay'; i++) {
     assert.ok(i < 2000, 'replay did not finish');
     e.replayStep();
-  }
-}
-
-/** A clock the test moves by hand. */
-export function clock(start = 0) {
-  const c = { t: start, now: () => c.t, tick: (ms: number) => (c.t += ms) };
-  return c;
-}
-
-/** Play correct moves until the round ends (success), skipping refused ones. */
-export function playRound(run: TimedRun, c?: ReturnType<typeof clock>, stepMs = 0) {
-  for (let guard = 0; run.phase === 'playing'; guard++) {
-    assert.ok(guard < 1000, 'stuck'); // some collection lines run past 150 moves
-    let moved = false;
-    for (const p of run.engine.bookMoves()) {
-      const r = run.play(p);
-      if (r === 'redundant') continue;
-      assert.notEqual(r, 'wrong');
-      moved = true;
-      break;
-    }
-    assert.ok(moved, 'no acceptable move');
-    c?.tick(stepMs);
-  }
-}
-
-export function playRun(run: TimedRun, c?: ReturnType<typeof clock>, stepMs = 0) {
-  run.start();
-  for (let rounds = 0; run.phase !== 'done'; rounds++) {
-    assert.ok(rounds < 500, 'too many rounds');
-    playRound(run, c, stepMs);
-    if (run.phase === 'between') run.advance();
   }
 }

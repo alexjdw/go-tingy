@@ -4,7 +4,7 @@ import type { Board as GoBoard } from '../../go/board';
 import { SURFACES, circlePath, hashText, stoneLook } from '../../go/look';
 import { type Graphics, NO_GRAPHICS } from '../../sgf/graphics';
 import { BoardDefs } from './BoardDefs';
-import { Arrows, TerritoryShade } from './BoardGraphics';
+import { Arrows, EyeWisps, TerritoryShade } from './BoardGraphics';
 import { LookContext } from './look';
 import { type PlacedStone, TexturedStones, Wood } from './Textures';
 import type { Markup } from '../../study/engine';
@@ -270,6 +270,65 @@ export function BoardView({
                 <Line x1={cx - r} y1={cy + r} x2={cx + r} y2={cy - r} stroke={col} strokeWidth={2} />
               </G>
             );
+          case 'EY': {
+            const fs = r * 1.3;
+            return (
+              <G key={i}>
+                <Circle cx={cx} cy={cy} r={r * 1.05} fill="none" stroke={col} strokeWidth={2} />
+                <SvgText x={cx} y={cy + fs * 0.34} fontSize={fs} fontFamily={FONT_HEAVY} fill={col} textAnchor="middle">
+                  1
+                </SvgText>
+              </G>
+            );
+          }
+          case 'KA':
+          case 'KD': {
+            // a ring with K and a plus (the ko is to the group's advantage) or a minus (to its disadvantage)
+            const fs = r * 1.0;
+            return (
+              <G key={i}>
+                <Circle cx={cx} cy={cy} r={r * 1.3} fill="none" stroke={col} strokeWidth={2} />
+                <SvgText x={cx} y={cy + fs * 0.34} fontSize={fs} fontFamily={FONT_HEAVY} fill={col} textAnchor="middle">
+                  {m.kind === 'KA' ? 'K+' : 'K\u2212'}
+                </SvgText>
+              </G>
+            );
+          }
+          case 'OT': {
+            const fs = cell * 0.34;
+            return (
+              <G key={i}>
+                <Rect
+                  x={cx - cell * 0.42}
+                  y={cy - cell * 0.24}
+                  width={cell * 0.84}
+                  height={cell * 0.48}
+                  rx={cell * 0.14}
+                  fill="none"
+                  stroke={col}
+                  strokeWidth={2}
+                />
+                <SvgText x={cx} y={cy + fs * 0.34} fontSize={fs} fontFamily={FONT_HEAVY} fill={col} textAnchor="middle">
+                  out
+                </SvgText>
+              </G>
+            );
+          }
+          case 'HE': {
+            // the upper half of a circle on its flat side, centred on the point
+            const R = r * 1.05;
+            const base = cy + R / 2;
+            return (
+              <Path
+                key={i}
+                d={`M${cx - R} ${base} A${R} ${R} 0 0 1 ${cx + R} ${base} Z`}
+                fill="none"
+                stroke={col}
+                strokeWidth={2}
+                strokeLinejoin="round"
+              />
+            );
+          }
           case 'LB': {
             // a label sits on a box of board colour so it stays readable over the grid; longer text is set smaller
             const text = m.label ?? '';
@@ -306,6 +365,7 @@ export function BoardView({
         }
       })}
 
+      <EyeWisps eyes={graphics.eyes} still={paper} cell={cell} px={px} py={py} />
       <Arrows arrows={graphics.arrows} still={paper} cell={cell} px={px} py={py} />
 
       {/* Touch targets: per-intersection so it works identically on web and native. */}

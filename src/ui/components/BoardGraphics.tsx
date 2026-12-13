@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { G, Path } from 'react-native-svg';
-import { arrowPaths, squaresPath, territoryPath } from '../../go/graphicsShapes';
-import type { Arrow, Graphics } from '../../sgf/graphics';
+import { arrowPaths, squaresPath, territoryPath, wispPath } from '../../go/graphicsShapes';
+import type { Arrow, EyeArea, Graphics } from '../../sgf/graphics';
 import { theme } from './theme';
 
 interface Geometry {
@@ -21,6 +21,19 @@ const SHADE = { B: 0.3, W: 0.48 } as const;
 export function TerritoryShade({ graphics, cell, px, py }: Geometry & { graphics: Graphics }) {
   return (
     <>
+      {graphics.eyes.length ? (
+        <Path
+          testID="eye-area"
+          d={territoryPath(
+            graphics.eyes.flatMap((e) => e.points),
+            cell,
+            px,
+            py,
+          )}
+          fill={theme.accent}
+          fillOpacity={0.3}
+        />
+      ) : null}
       {graphics.black.length ? (
         <Path d={territoryPath(graphics.black, cell, px, py)} fill="#000" fillOpacity={SHADE.B} />
       ) : null}
@@ -99,6 +112,44 @@ export function Arrows({ arrows, still, cell, px, py }: Geometry & { arrows: Arr
               strokeDasharray={[dash, gap]}
               strokeDashoffset={-phase * (dash + gap)}
             />
+          </G>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * Wisps from each eye mark to every point of its eye: dotted curves, the dots drifting toward the points (still in
+ * paper mode).
+ */
+export function EyeWisps({ eyes, still, cell, px, py }: Geometry & { eyes: EyeArea[]; still: boolean }) {
+  const phase = usePhase(!still && eyes.length > 0);
+  const gap = cell * 0.2;
+  return (
+    <>
+      {eyes.map((e) => {
+        const from = { x: px(e.anchor.x), y: py(e.anchor.y) };
+        return (
+          <G key={`${e.anchor.x},${e.anchor.y}`}>
+            {e.points.map((p) => {
+              const d = wispPath(from, { x: px(p.x), y: py(p.y) }, cell);
+              return d ? (
+                <G key={`${p.x},${p.y}`}>
+                  <Path
+                    d={d}
+                    testID="eye-wisp"
+                    fill="none"
+                    stroke={theme.accent}
+                    strokeOpacity={0.9}
+                    strokeWidth={cell * 0.09}
+                    strokeLinecap="round"
+                    strokeDasharray={[0.1, gap]}
+                    strokeDashoffset={-phase * gap}
+                  />
+                </G>
+              ) : null;
+            })}
           </G>
         );
       })}

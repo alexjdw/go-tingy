@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { cleanLabel, nextLetter, nextNumber, splitLabel, toggleLabel, toggleMark } from '../../src/sgf/markup';
+import {
+  EYE_KINDS,
+  cleanLabel,
+  markAt,
+  nextLetter,
+  nextNumber,
+  splitLabel,
+  toggleLabel,
+  toggleMark,
+} from '../../src/sgf/markup';
 
 const DIMS = { cols: 19, rows: 19 };
 const at = (x: number, y: number) => ({ x, y });
@@ -64,5 +73,32 @@ describe('marks and labels', () => {
   it('splits a label at the first colon only', () => {
     assert.deepEqual(splitLabel('pd:a:b'), { pt: 'pd', text: 'a:b' });
     assert.deepEqual(splitLabel('pd:'), { pt: 'pd', text: '' });
+  });
+});
+
+describe('eye marks', () => {
+  it('a full eye (EY) and a half eye (HE) are marks: one per point, replacing and toggling like the others', () => {
+    const props: Record<string, string[]> = {};
+    toggleMark(props, 'EY', at(3, 3), DIMS);
+    assert.deepEqual(props, { EY: ['dd'] });
+    toggleMark(props, 'HE', at(3, 3), DIMS);
+    assert.deepEqual(props, { HE: ['dd'] }, 'replaces the full eye');
+    toggleMark(props, 'HE', at(3, 3), DIMS);
+    assert.deepEqual(props, {}, 'the same mark again takes it off');
+  });
+});
+
+describe('ko eyes and out', () => {
+  it('KA, KD and OT are marks too; only the eye marks can have an eye area', () => {
+    const props: Record<string, string[]> = {};
+    toggleMark(props, 'KA', at(1, 1), DIMS);
+    toggleMark(props, 'KD', at(2, 1), DIMS);
+    toggleMark(props, 'OT', at(3, 1), DIMS);
+    assert.deepEqual(props, { KA: ['bb'], KD: ['cb'], OT: ['db'] });
+    assert.deepEqual(
+      [at(1, 1), at(2, 1), at(3, 1), at(4, 1)].map((p) => markAt(props, p, DIMS)),
+      ['KA', 'KD', 'OT', null],
+    );
+    assert.deepEqual([...EYE_KINDS], ['EY', 'HE', 'KA', 'KD']);
   });
 });

@@ -1,74 +1,53 @@
 /**
  * The learning engine's data and rules. Everything here is pure: state in, new state out.
  *
- * Two categories a puzzle can be added to (and removed from):
- *  - spaced repetition: only these puzzles ever come "due"
- *  - guided learning: the puzzle is trained in two special modes
- *      guided run   the player is given N "free" moves along a correct line, then solves the rest. Each clean
- *                   run reduces N, until a clean run with 0 free moves clears the guided stage.
- *      timed run  unlocked once guided is cleared: solve every line, scored in moves per minute.
- *    Both modes are limited to DAILY_LIMIT attempts per puzzle per day.
+ *  - spaced repetition: a list of puzzles; only these ever come "due"
+ *  - Skillbuilder results per puzzle: its best and last speed score (the level: green, gold, diamond) and when the
+ *    puzzle was last shown (see `src/study/skillbuilder.ts`)
  */
-import { type Attempt, type SelfRating, type SkillBar, SELF_SCORE, barColor, isDue } from './skill';
+import { type Attempt, isDue } from './skill';
 
-export type Category = 'spaced' | 'learning';
+export type Category = 'spaced';
 export type TimedLevel = 'none' | 'green' | 'gold' | 'diamond';
 
-export const DAILY_LIMIT = 2;
 export const MAX_BACKUPS = 15;
-/** Timed score thresholds (moves per minute): strictly above. */
+/** Speed score thresholds (correct moves per minute): strictly above. */
 export const GREEN_ABOVE = 5;
 export const GOLD_ABOVE = 10;
 export const DIAMOND_ABOVE = 15;
 
-export interface GuidedScore {
-  /** free moves the next guided run will give */
-  free: number;
-  /** a clean run with 0 free moves has been completed */
-  cleared: boolean;
-  /** paper mode: how well the clearing run went (0..1, from the self-rating); missing means a full score */
-  quality?: number;
-}
-
+/** A solved Skillbuilder puzzle: how fast, scored per minute and halved for every mistake. */
 export interface TimedResult {
   /** correct moves per minute, halved for every mistake */
   score: number;
   level: TimedLevel;
-  /** correct clicks across the whole run */
+  /** correct moves */
   moves: number;
   mistakes: number;
   ms: number;
-  /** how many lines had to be solved */
+  /** how many lines had to be solved (Skillbuilder asks for one) */
   lines: number;
   at: number;
 }
 
 export interface PuzzleLearning {
-  guided?: GuidedScore;
-  /** highest-scoring timed run; the level shown comes from this */
+  /** highest-scoring result; the level shown comes from this */
   best?: TimedResult;
   last?: TimedResult;
   runs?: number;
+  /** Skillbuilder: when the puzzle was last shown (epoch ms): its cooldown, and it counts as seen */
+  seen?: number;
 }
 
 export interface LearningState {
   version: 1;
+  /** puzzles in spaced repetition */
   spaced: Record<string, true>;
-  learning: Record<string, true>;
+  /** Skillbuilder results per puzzle */
   scores: Record<string, PuzzleLearning>;
-  /** guided/timed attempts started per puzzle on a given local day */
-  attempts: Record<string, { day: string; count: number }>;
-  /** puzzle id -> when its priority ends (epoch ms); see `src/progress/backlog.ts`. Absent until something is chosen. */
-  priority?: Record<string, number>;
 }
 
-export const emptyLearningState = (): LearningState => ({
-  version: 1,
-  spaced: {},
-  learning: {},
-  scores: {},
-  attempts: {},
-});
+export const emptyLearningState = (): LearningState => ({ version: 1, spaced: {}, scores: {} });
 
 // ---------- categories ----------
 
@@ -92,58 +71,7 @@ export function setCategoryMany(s: LearningState, cat: Category, ids: string[], 
 export const isDueNow = (s: LearningState, id: string, history: Attempt[] | undefined, now = Date.now()) =>
   inCategory(s, 'spaced', id) && isDue(history, now);
 
-// ---------- guided stage ----------
-
-/** Free moves at the start: everything but the last move. */
-export const initialFree = (learnerMoves: number) => Math.max(0, learnerMoves - 1);
-
-/** How many free moves each clean run removes: longer puzzles step down faster (about five stages). */
-export const freeStep = (learnerMoves: number) => Math.max(1, Math.ceil(learnerMoves / 5));
-
-/** The free-move counts a puzzle goes through, from the first guided run to the final 0. */
-export function guidedStages(learnerMoves: number): number[] {
-  const out = [initialFree(learnerMoves)];
-  while (out[out.length - 1] > 0) out.push(Math.max(0, out[out.length - 1] - freeStep(learnerMoves)));
-  return out;
-}
-
-/** Current guided progress. `learnerMoves` is the puzzle's length (see learnerDepth); it clamps stale data. */
-export function guidedStatus(s: LearningState, id: string, learnerMoves: number): GuidedScore {
-  const start = initialFree(learnerMoves);
-  const g = s.scores[id]?.guided;
-  return g ? { ...g, free: Math.min(g.free, start) } : { free: start, cleared: false };
-}
-
-/**
- * Record a finished guided run. A clean run steps the free moves down (a clean run at 0 clears the stage); a
- * run with any mistake changes nothing.
- *
- * Paper mode passes the player's self-rating. "Too tough" counts as not clean and, unlike a mistake, adds free moves
- * back (one step, up to the starting count). Any other rating is a clean run; the rating of the run that clears the
- * stage (at 0 free moves) sets the guided score.
- */
-export function recordGuidedResult(
-  s: LearningState,
-  id: string,
-  learnerMoves: number,
-  correct: boolean,
-  rating?: SelfRating,
-): LearningState {
-  const cur = guidedStatus(s, id, learnerMoves);
-  if (cur.cleared) return s;
-  if (rating === 'toohard' || (rating && !correct)) {
-    const free = Math.min(initialFree(learnerMoves), cur.free + freeStep(learnerMoves));
-    return { ...s, scores: { ...s.scores, [id]: { ...s.scores[id], guided: { free, cleared: false } } } };
-  }
-  if (!correct) return s;
-  const guided: GuidedScore =
-    cur.free === 0
-      ? { free: 0, cleared: true, ...(rating ? { quality: SELF_SCORE[rating] } : {}) }
-      : { free: Math.max(0, cur.free - freeStep(learnerMoves)), cleared: false };
-  return { ...s, scores: { ...s.scores, [id]: { ...s.scores[id], guided } } };
-}
-
-// ---------- timed score ----------
+// ---------- speed score ----------
 
 /** Correct moves per minute, halved for each mistake. */
 export function timedScore(r: { moves: number; ms: number; mistakes: number }): number {
@@ -164,58 +92,23 @@ export function recordTimedResult(s: LearningState, id: string, r: TimedResult):
   return { ...s, scores: { ...s.scores, [id]: { ...cur, best, last: r, runs: (cur?.runs ?? 0) + 1 } } };
 }
 
-/**
- * A learning puzzle's progress as a bar: the first half fills as clean guided runs step the free moves down to zero,
- * the second half as the best timed score climbs to diamond. No numbers are shown.
- */
-export function learningProgress(s: LearningState, id: string, learnerMoves: number): SkillBar {
-  const g = guidedStatus(s, id, learnerMoves);
-  const stages = guidedStages(learnerMoves);
-  const done = g.cleared ? stages.length : Math.max(0, stages.indexOf(g.free));
-  const best = s.scores[id]?.best?.score ?? 0;
-  // the guided half is full unless a paper-mode self-rating cleared the stage with less; timed runs fill the rest
-  const guidedHalf = 0.5 * (g.quality ?? 1);
-  const timed = Math.min(1, Math.max(0, best) / DIAMOND_ABOVE);
-  const fill = g.cleared ? guidedHalf + (1 - guidedHalf) * timed : 0.5 * (done / stages.length);
-  return { fill, color: barColor(fill) };
-}
-
-/** The five marks of the badge on a learning puzzle's tile: red, yellow, green, gold star, diamond */
-export type SkillMark = 'red' | 'yellow' | 'green' | 'sparkle' | 'diamond';
-
-/**
- * The estimated skill level shown on a learning puzzle's tile, rising with the same progress as its bar:
- * red while the guided stages have hardly begun, yellow from half way through them, green once the guided stage is
- * cleared, sparkle at a gold timed best and diamond at a diamond timed best.
- */
-export function skillMark(s: LearningState, id: string, learnerMoves: number): SkillMark {
-  const level = puzzleTimedLevel(s, id);
-  if (level === 'diamond') return 'diamond';
-  if (level === 'gold') return 'sparkle';
-  if (guidedStatus(s, id, learnerMoves).cleared) return 'green';
-  return learningProgress(s, id, learnerMoves).fill >= 0.25 ? 'yellow' : 'red';
-}
-
-/** The level a puzzle has earned (its best run). */
+/** The level a puzzle has earned (its best result). */
 export const puzzleTimedLevel = (s: LearningState, id: string): TimedLevel => s.scores[id]?.best?.level ?? 'none';
 
-// ---------- daily attempts ----------
+/** The marks of the badge on a tile: red (solved, not fast yet), green, a gold star, a diamond. */
+export type SkillMark = 'red' | 'green' | 'sparkle' | 'diamond';
 
-/** Local calendar day, e.g. "2026-11-22". The limit resets at local midnight. */
-export const localDay = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-export function attemptsToday(s: LearningState, id: string, day: string): number {
-  const a = s.attempts[id];
-  return a && a.day === day ? a.count : 0;
-}
-
-export const attemptsLeft = (s: LearningState, id: string, day: string) =>
-  Math.max(0, DAILY_LIMIT - attemptsToday(s, id, day));
-
-/** Use one of today's attempts (guided and timed runs share the same two). */
-export function recordAttemptStart(s: LearningState, id: string, day: string): LearningState {
-  return { ...s, attempts: { ...s.attempts, [id]: { day, count: attemptsToday(s, id, day) + 1 } } };
+/** The badge a puzzle's tile shows from its Skillbuilder results; null until it has been solved there. */
+export function skillMark(s: LearningState, id: string): SkillMark | null {
+  const best = s.scores[id]?.best;
+  if (!best) return null;
+  return best.level === 'diamond'
+    ? 'diamond'
+    : best.level === 'gold'
+      ? 'sparkle'
+      : best.level === 'green'
+        ? 'green'
+        : 'red';
 }
 
 // ---------- persistence: validation and backups ----------
@@ -233,16 +126,10 @@ export function parseLearningState(raw: unknown): LearningState | null {
   const map = (v: unknown): Record<string, never> | null =>
     v === undefined ? {} : isRecord(v) ? (v as Record<string, never>) : null;
   const spaced = map(raw.spaced);
-  const learning = map(raw.learning);
   const scores = map(raw.scores);
-  const attempts = map(raw.attempts);
-  if (!spaced || !learning || !scores || !attempts) return null;
-  const out = { version: 1, spaced, learning, scores, attempts } as unknown as LearningState;
-  if (isRecord(raw.priority)) {
-    const priority = Object.fromEntries(Object.entries(raw.priority).filter(([, t]) => typeof t === 'number'));
-    if (Object.keys(priority).length) out.priority = priority as Record<string, number>;
-  }
-  return out;
+  if (!spaced || !scores) return null;
+  // what older versions kept for guided learning (its list, attempts, priority, stages) is dropped
+  return { version: 1, spaced, scores } as unknown as LearningState;
 }
 
 /** Add a backup, keeping only the most recent `keep` (oldest first in the list). */

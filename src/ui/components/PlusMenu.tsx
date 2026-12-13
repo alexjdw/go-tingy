@@ -12,7 +12,6 @@ interface Props {
   /** the puzzle's name; the menu is closed when null */
   title: string | null;
   spaced: boolean;
-  learning: boolean;
   /** joseki mode: the puzzle is played from both sides, wherever it is studied */
   joseki?: boolean;
   onJosekiChange?: (on: boolean) => void;
@@ -30,16 +29,15 @@ interface Props {
   onUnlink?: () => void;
   /** teacher mode: cut the puzzle into lessons (never shown for a question) */
   onCreateLessons?: () => void;
-  /** a multiple choice question: no guided learning (not built yet), joseki mode or SGF export */
+  /** a multiple choice question: no joseki mode or SGF export */
   question?: boolean;
   onClose: () => void;
 }
 
-/** The "+" menu: add the puzzle to (or remove it from) spaced repetition and learning. */
+/** The "+" menu: add the puzzle to (or remove it from) spaced repetition. */
 export function PlusMenu({
   title,
   spaced,
-  learning,
   joseki,
   onJosekiChange,
   onToggle,
@@ -72,16 +70,6 @@ export function PlusMenu({
               onPress={() => onToggle('spaced', !spaced)}
               onHover={setCaption}
             />
-            {!question || learning ? (
-              <IconButton
-                icon="guided"
-                large
-                on={learning}
-                label={learning ? '✓ Guided learning (tap to remove)' : 'Add to guided learning'}
-                onPress={() => onToggle('learning', !learning)}
-                onHover={setCaption}
-              />
-            ) : null}
           </View>
           {showJoseki || onEdit || onDelete || onExport || onLink || onUnlink || onCreateLessons ? (
             <View style={[styles.row, styles.more]}>

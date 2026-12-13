@@ -2,15 +2,7 @@
  * The stats a tile shows when you hover over it or long-press it: where the puzzle stands in every mode.
  * Pure: it builds lines of text from the saved state.
  */
-import {
-  DAILY_LIMIT,
-  type LearningState,
-  attemptsLeft,
-  guidedStages,
-  guidedStatus,
-  inCategory,
-  puzzleTimedLevel,
-} from './learning';
+import { type LearningState, inCategory, puzzleTimedLevel } from './learning';
 import { type Attempt, REVIEW_DAYS, computeSkill } from './skill';
 
 export interface StatRow {
@@ -24,7 +16,6 @@ export interface StatSection {
 }
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const TIMED_NAMES = { none: 'No level yet', green: 'Green', gold: 'Gold', diamond: 'Diamond' } as const;
 
@@ -41,17 +32,13 @@ export interface StatsInput {
   id: string;
   history: Attempt[] | undefined;
   learning: LearningState;
-  /** how many moves the learner makes in the puzzle's longest line */
-  learnerMoves: number;
   joseki: boolean;
   /** a multiple choice question: only spaced repetition applies to it */
   question?: boolean;
-  /** local day, e.g. "2026-11-22" */
-  day: string;
   now?: number;
 }
 
-/** Spaced repetition, learning and joseki, whether or not the puzzle is in them. A question has only the first. */
+/** Spaced repetition, Skillbuilder and joseki, whether or not the puzzle is in them. A question has only the first. */
 export function tileStats(i: StatsInput): StatSection[] {
   const skill = computeSkill(i.history);
 
@@ -71,24 +58,17 @@ export function tileStats(i: StatsInput): StatSection[] {
 
   if (i.question) return [spaced];
 
-  const learning: StatSection = { title: 'Guided learning', rows: [] };
-  if (!inCategory(i.learning, 'learning', i.id)) learning.rows.push({ label: 'Status', value: 'Not added' });
+  const learning: StatSection = { title: 'Skillbuilder', rows: [] };
+  const result = i.learning.scores[i.id];
+  if (!result?.seen) learning.rows.push({ label: 'Status', value: 'Not shown yet' });
   else {
-    const g = guidedStatus(i.learning, i.id, i.learnerMoves);
-    const stages = guidedStages(i.learnerMoves);
-    const step = g.cleared ? stages.length : Math.max(0, stages.indexOf(g.free));
-    const best = i.learning.scores[i.id]?.best;
     learning.rows.push(
       {
-        label: 'Guided',
-        value: g.cleared ? 'Cleared' : `Stage ${step + 1} of ${stages.length} (${plural(g.free, 'free move')})`,
+        label: 'Level',
+        value: result.best ? TIMED_NAMES[puzzleTimedLevel(i.learning, i.id)] : TIMED_NAMES.none,
       },
-      {
-        label: 'Best run',
-        value: best ? `${best.score.toFixed(1)} · ${TIMED_NAMES[puzzleTimedLevel(i.learning, i.id)]}` : 'None yet',
-      },
-      { label: 'Runs', value: String(i.learning.scores[i.id]?.runs ?? 0) },
-      { label: 'Today', value: `${attemptsLeft(i.learning, i.id, i.day)} of ${DAILY_LIMIT} attempts left` },
+      { label: 'Best score', value: result.best ? result.best.score.toFixed(1) : 'None yet' },
+      { label: 'Solved', value: String(result.runs ?? 0) },
     );
   }
 

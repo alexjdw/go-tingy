@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { gzipSync, strToU8, zipSync } from 'fflate';
 import {
   addToBatch,
-  normalize,
+  duplicateKey,
   readPickedFile,
   selectValid,
   summarize,
@@ -71,7 +71,7 @@ describe('Import SGF → "Choose files"', () => {
     assert.deepEqual(summarize(b), { total: 170, invalid: 0, duplicates: 85, selected: 85 });
     assert.ok(b.slice(85).every((e) => e.dup && !e.include));
 
-    const library = new Set(toProblems(a).map((p) => normalize(p.sgf)));
+    const library = new Set(toProblems(a).map((p) => duplicateKey(p.sgf)));
     const again = addToBatch([], library, pick('qjzm-a.zip'));
     assert.deepEqual(summarize(again), { total: 85, invalid: 0, duplicates: 85, selected: 0 });
   });
@@ -154,8 +154,8 @@ describe('Import SGF → "Add pasted text"', () => {
     assert.equal(entries[0].collection, 'Pasted puzzle');
   });
 
-  it('treats CRLF / re-wrapped text as the same puzzle (duplicate detection ignores whitespace)', () => {
-    const library = new Set([normalize(xxqjFirst)]);
+  it('treats CRLF / re-wrapped text, another property order or another game name as the same puzzle', () => {
+    const library = new Set([duplicateKey(xxqjFirst)]);
     const crlf = xxqjFirst.replace(/\n/g, '\r\n');
     const [e] = paste(crlf, library);
     assert.equal(e.dup, true);

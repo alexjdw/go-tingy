@@ -5,7 +5,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import type { Problem } from '../../data/samples';
 import {
   addToBatch,
-  normalize,
+  duplicateKey,
   readPickedFile,
   readPickedFolder,
   selectValid,
@@ -47,7 +47,7 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
   const [paste, setPaste] = useState('');
   const [notice, setNotice] = useState('');
   const [naming, setNaming] = useState<string | null>(null);
-  const existingNorm = useMemo(() => new Set(existing.map(normalize)), [existing]);
+  const existingNorm = useMemo(() => new Set(existing.map(duplicateKey)), [existing]);
 
   const add = (batch: BatchItem[]) => setEntries((prev) => addToBatch(prev, existingNorm, batch));
 

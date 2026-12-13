@@ -6,7 +6,7 @@ import { initialBoard } from '../go/setup';
 import { initialViewport } from '../go/viewport';
 import { writeBoardProps } from '../sgf/editing';
 import { GFX } from '../sgf/graphics';
-import { splitLabel } from '../sgf/markup';
+import { MARK_KINDS, splitLabel } from '../sgf/markup';
 import {
   type Dims,
   type OpenEdges,
@@ -32,7 +32,7 @@ export interface Position {
   marks: Record<string, string[]>;
 }
 
-const SHAPES = ['TR', 'SQ', 'CR', 'MA'] as const;
+const SHAPES = MARK_KINDS;
 
 export const emptyPosition = (): Position => ({
   dims: { cols: 19, rows: 19 },

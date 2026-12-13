@@ -10,7 +10,7 @@ invasion?"). Branch: `quiz-questions`.
   no category screens, chips or study actions yet; later work builds on the data.
 - A category keeps its items in order of difficulty, easiest first. The order can be changed in the editor. Nothing
   locks or reorders study because of it yet.
-- **Guided learning is on hold:** questions can't be added to it for now.
+- **Skillbuilder leaves questions out** for now (it is for puzzles).
 
 ## Data
 
@@ -61,9 +61,9 @@ interface QuizCategory {
 - From Browse: no timer, records nothing.
 - Spaced repetition: an ordinary attempt with 30 seconds as par.
 
-## Guided learning (on hold)
+## Skillbuilder (on hold)
 
-Idea to come back to: 30 seconds, then the answer is shown; mastery steps instead of free moves and timed runs.
+Idea to come back to: 30 seconds, then the answer is shown; speed levels instead of moves per minute.
 
 ## Creating and editing
 
@@ -87,5 +87,5 @@ Known gaps:
 - Joining same-named categories can bring back a puzzle that was taken out on one device before the two first synced.
 - Not tried on any phone, simulator or emulator.
 
-Later: guided learning, category screens (renaming, deleting), importing and exporting for sharing, built-in starter
+Later: Skillbuilder, category screens (renaming, deleting), importing and exporting for sharing, built-in starter
 quizzes.

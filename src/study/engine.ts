@@ -1,7 +1,8 @@
 import { type Board } from '../go/board';
 import { initialBoard } from '../go/setup';
 import { type Graphics, NO_GRAPHICS, readGraphics } from '../sgf/graphics';
-import { splitLabel } from '../sgf/markup';
+import { MARK_KINDS, type MarkKind, splitLabel } from '../sgf/markup';
+import { type EyeTarget, type PlacedMark, DIAGRAM_KINDS, checkDiagram, diagramTargets } from './eyes';
 import { preferredChild, solutionKids } from './lines';
 import type { Attempt } from '../progress/skill';
 import type { Tri } from '../storage/settings';
@@ -27,10 +28,9 @@ import {
 export type Mode = 'guided' | 'unguided' | 'explore';
 export type Status = 'playing' | 'solved';
 /**
- * replay: auto-playing up to the branching point; follow: the player clicks through the given moves (both colors)
- * on the green dot; mark: user marks good moves; play: normal solving
+ * replay: auto-playing up to the branching point; mark: user marks good moves; play: normal solving
  */
-export type Phase = 'replay' | 'follow' | 'mark' | 'play';
+export type Phase = 'replay' | 'mark' | 'play';
 
 /** How long a screen waits between the player's stone and the opponent's reply, so the reply is seen coming. */
 export const REPLY_DELAY_MS = 200;
@@ -39,14 +39,8 @@ export interface EngineOptions {
   markChoices?: Tri;
   flipColors?: Tri;
   rng?: () => number;
-  /**
-   * Guided learning: before the player moves, play this many of the learner's moves (and the opponent's
-   * replies) along a correct line. The rest of the puzzle is solved normally. Such a run is not tracked as an
-   * ordinary unguided attempt.
-   */
-  freeMoves?: number;
-  /** With `freeMoves`: the player clicks through the given moves, for both sides, instead of watching them. */
-  follow?: boolean;
+  /** Do not ask for a diagram's eyes after the correct stamp (a timed run), and show its marks as they are. */
+  noDiagram?: boolean;
   /** Timed runs: choose the opponent's reply from the candidates (instead of at random). */
   chooseReply?: (node: SgfNode, candidates: SgfNode[]) => SgfNode | null;
   /** Timed runs: refuse a correct move that leads only to lines already solved. */
@@ -61,7 +55,7 @@ export interface EngineOptions {
 }
 
 export interface Markup {
-  kind: 'TR' | 'SQ' | 'CR' | 'MA' | 'LB';
+  kind: MarkKind | 'LB';
   point: Point;
   label?: string;
 }
@@ -101,11 +95,12 @@ export class StudyEngine {
   /** Points the user has marked as candidate good moves (mark phase). */
   marks: Point[] = [];
   mistakes = 0;
+  /** the player's correct moves so far (for a speed score) */
+  playerMoves = 0;
   /** Count of stones placed; bumps on every placement (drives the stone animation). */
   placed = 0;
   hasMarkPhase = false;
   /** Learner moves actually played for free at the start (guided learning). */
-  freeMovesPlayed = 0;
 
   private history: Snapshot[] = [];
   /** The opponent's answer to the player's last move, waiting to be played (see `play`'s `deferReply`). */
@@ -145,32 +140,23 @@ export class StudyEngine {
     this.history = [];
     this.pendingReply = null;
     this.mistakes = 0;
+    this.playerMoves = 0;
     this.placed = 0;
     this.marks = [];
     this.plan = [];
     this.planIdx = 0;
     this.phase = 'play';
     this.hasMarkPhase = false;
-    this.freeMovesPlayed = 0;
     this.afterReplay = 'mark';
     this.snap = this.initial();
-    const free = this.opts.freeMoves ?? 0;
+    this.stage = null;
     const second = this.opts.side === 'second' && this.mode !== 'explore';
-    // the other side of a joseki starts with the first move played for you (and any free moves after it)
-    const lead = second ? (this.mode === 'unguided' && free > 0 ? this.freePlan(free) : []) : [];
-    const opening = second && !lead.length ? this.openingMove() : null;
-    const given = this.opts.follow ? 'follow' : 'replay';
-    if (second && (lead.length || opening)) {
-      this.plan = lead.length ? lead : [opening!];
-      this.phase = lead.length ? given : 'replay';
+    // the other side of a joseki starts with the first move played for you
+    const opening = second ? this.openingMove() : null;
+    if (second && opening) {
+      this.plan = [opening];
+      this.phase = 'replay';
       this.afterReplay = 'play';
-    } else if (this.mode === 'unguided' && free > 0) {
-      const plan = this.freePlan(free);
-      if (plan.length) {
-        this.plan = plan;
-        this.phase = given;
-        this.afterReplay = 'play';
-      }
     } else if (this.mode === 'unguided' && this.resolve(this.opts.markChoices)) {
       const path = this.findChoicePath();
       if (path) {
@@ -178,6 +164,15 @@ export class StudyEngine {
         this.phase = 'replay';
         this.hasMarkPhase = true;
         if (!path.length) this.enterMark();
+      }
+    }
+    // a diagram puzzle with no move to play starts at the marking of the eyes
+    if (!this.root.children.length && this.mode !== 'explore' && !this.opts.noDiagram) {
+      if (diagramTargets(this.root, this.dims).length) {
+        this.plan = [];
+        this.phase = 'play';
+        this.hasMarkPhase = false;
+        this.finishLine('Mark the eyes.');
       }
     }
   }
@@ -248,21 +243,6 @@ export class StudyEngine {
 
   // ---------- replay + mark phases ----------
 
-  /** The point the player should click next while following the given moves (the green dot). */
-  followHint(): Point | null {
-    if (this.phase !== 'follow') return null;
-    const node = this.plan[this.planIdx];
-    return (node && nodeMove(node, this.dims)?.point) || null;
-  }
-
-  /** Follow phase: clicking the green dot plays the next given move, whoever's it is; anything else is ignored. */
-  follow(p: Point): 'ok' | 'wrong' {
-    const want = this.followHint();
-    if (!want || !same(want, p)) return 'wrong';
-    this.step();
-    return 'ok';
-  }
-
   /** Advance the replay by one move. Returns true if a move was played. */
   replayStep(): boolean {
     if (this.phase !== 'replay') return false;
@@ -297,33 +277,6 @@ export class StudyEngine {
   private enterPlay() {
     this.phase = 'play';
     this.snap = { ...this.snap, message: '' };
-  }
-
-  /**
-   * A random correct line, cut after the `k`th learner move and the opponent's reply to it, leaving at least
-   * one learner move for the player. Shorter lines give fewer free moves.
-   */
-  private freePlan(k: number): SgfNode[] {
-    const line: SgfNode[] = [];
-    for (let n = this.root; ;) {
-      const kids = solutionKids(n, this.dims, this.playerColor);
-      if (!kids.length) break;
-      n = kids[Math.floor(this.rng() * kids.length)];
-      line.push(n);
-    }
-    const isLearner = (c: SgfNode) => nodeMove(c, this.dims)?.color === this.playerColor;
-    const free = Math.min(k, line.filter(isLearner).length - 1);
-    if (free <= 0) return [];
-    let end = 0;
-    for (let i = 0, seen = 0; i < line.length; i++) {
-      if (isLearner(line[i]) && ++seen === free) {
-        end = i + 1;
-        break;
-      }
-    }
-    if (end < line.length && !isLearner(line[end])) end++; // the reply, so it is the learner's turn
-    this.freeMovesPlayed = free;
-    return line.slice(0, end);
   }
 
   private enterMark() {
@@ -454,12 +407,27 @@ export class StudyEngine {
     return out;
   }
 
+  /** The end of a diagram puzzle shows the maker's eye marks only once the player has marked them. */
+  private get diagramHidden(): boolean {
+    const node = this.snap.node;
+    return (
+      !!node &&
+      !this.opts.noDiagram &&
+      this.mode !== 'explore' &&
+      this.snap.status !== 'solved' &&
+      diagramTargets(node, this.dims).length > 0
+    );
+  }
+
   markup(): Markup[] {
     const node = this.snap.node;
     if (!node) return [];
     const out: Markup[] = [];
-    for (const kind of ['TR', 'SQ', 'CR', 'MA'] as const)
-      for (const point of pointList(node.props[kind], this.dims)) out.push({ kind, point });
+    const hide = this.diagramHidden;
+    for (const kind of MARK_KINDS)
+      if (!hide || !DIAGRAM_KINDS.includes(kind))
+        for (const point of pointList(node.props[kind], this.dims)) out.push({ kind, point });
+    if (hide && this.diagramStage) out.push(...this.stage!.marks);
     for (const v of node.props.LB ?? []) {
       const { pt, text: label } = splitLabel(v);
       const point = pointList([pt], this.dims)[0];
@@ -470,7 +438,8 @@ export class StudyEngine {
 
   /** Arrows and shaded territory of the current position. */
   graphics(): Graphics {
-    return this.snap.node ? readGraphics(this.snap.node.props, this.dims) : NO_GRAPHICS;
+    const g = this.snap.node ? readGraphics(this.snap.node.props, this.dims) : NO_GRAPHICS;
+    return this.diagramHidden ? { ...g, eyes: [] } : g;
   }
 
   comment(): string {
@@ -522,7 +491,7 @@ export class StudyEngine {
     { deferReply = false }: { deferReply?: boolean } = {},
   ): 'illegal' | 'wrong' | 'ok' | 'solved' | 'redundant' {
     const s = this.snap;
-    if (s.status === 'solved' || this.phase !== 'play' || this.pendingReply) return 'illegal';
+    if (s.status === 'solved' || this.phase !== 'play' || this.pendingReply || this.diagramStage) return 'illegal';
     if (this.mode === 'explore') return this.playExplore(p);
 
     if (this.mode === 'unguided') {
@@ -550,15 +519,13 @@ export class StudyEngine {
       this.snap = { ...s, message: 'Correct, but you already solved that line. Find another correct move.' };
       return 'redundant';
     }
+    this.playerMoves++;
     const opp = other(s.toPlay);
     let board = res.board;
     let cur = match;
     let msg = comment(match);
     this.commit({ board, node: cur, toPlay: opp, last: p, status: 'playing', message: msg });
-    if (cur.children.length === 0) {
-      this.snap = { ...this.snap, status: 'solved', message: msg || 'Correct!' };
-      return 'solved';
-    }
+    if (cur.children.length === 0) return this.finishLine(msg);
     const reply = this.pickReply(cur);
     const m = reply && nodeMove(reply, this.dims);
     if (deferReply && reply && m) {
@@ -575,11 +542,74 @@ export class StudyEngine {
         this.commit({ board, node: cur, toPlay: this.playerColor, last: m.point, status: 'playing', message: msg });
       }
     }
-    if (cur.children.length === 0) {
-      this.snap = { ...this.snap, status: 'solved', message: msg || 'Correct!' };
+    if (cur.children.length === 0) return this.finishLine(msg);
+    return 'ok';
+  }
+
+  /** The marking of the eyes after the correct stamp: the maker's targets and what the player has put down so far. */
+  private stage: { node: SgfNode; targets: EyeTarget[]; marks: PlacedMark[] } | null = null;
+
+  /** A solved line that ends in a diagram is not over until the eyes are marked; any other is solved. */
+  private finishLine(msg: string): 'solved' | 'ok' {
+    const node = this.snap.node;
+    const targets = node && !this.opts.noDiagram && this.mode !== 'explore' ? diagramTargets(node, this.dims) : [];
+    if (node && targets.length) {
+      this.stage = { node, targets, marks: [] };
+      this.snap = { ...this.snap, message: msg || 'Correct! Now mark the eyes.' };
+      return 'ok';
+    }
+    this.snap = { ...this.snap, status: 'solved', message: msg || 'Correct!' };
+    return 'solved';
+  }
+
+  /** Is the player to mark the eyes now (the line is solved, the diagram is not)? */
+  get diagramStage(): boolean {
+    return !!this.stage && this.stage.node === this.snap.node && this.snap.status === 'playing';
+  }
+
+  /** How many marks the diagram takes in all, and how many are down. */
+  get diagramCount(): { total: number; placed: number } {
+    return this.diagramStage
+      ? { total: this.stage!.targets.length, placed: this.stage!.marks.length }
+      : { total: 0, placed: 0 };
+  }
+
+  /**
+   * Put an eye mark on a point, replacing the mark there; the same mark again takes it off. Never more marks than
+   * the diagram has eyes: 'full' when there is no mark left to put down.
+   */
+  toggleDiagramMark(kind: MarkKind, p: Point): 'ok' | 'full' | 'illegal' {
+    if (!this.diagramStage || !DIAGRAM_KINDS.includes(kind)) return 'illegal';
+    const st = this.stage!;
+    const at = st.marks.findIndex((m) => same(m.point, p));
+    if (at >= 0) {
+      const had = st.marks[at].kind;
+      st.marks.splice(at, 1);
+      if (had !== kind) st.marks.push({ kind, point: p });
+    } else if (st.marks.length >= st.targets.length) {
+      this.snap = { ...this.snap, message: `There are only ${st.targets.length}: take a mark off first.` };
+      return 'full';
+    } else st.marks.push({ kind, point: p });
+    this.snap = { ...this.snap };
+    return 'ok';
+  }
+
+  /** Check the marks: 'solved' when every eye has its mark and there are no others, else a mistake and a hint. */
+  checkDiagram(): 'solved' | 'wrong' | 'illegal' {
+    if (!this.diagramStage) return 'illegal';
+    const st = this.stage!;
+    const r = checkDiagram(st.targets, st.marks);
+    if (r.ok) {
+      this.stage = null;
+      this.snap = { ...this.snap, status: 'solved', message: 'Correct!' };
       return 'solved';
     }
-    return 'ok';
+    this.mistakes++;
+    this.snap = {
+      ...this.snap,
+      message: `${r.matched} of ${st.targets.length} marks are right. Move the others and check again.`,
+    };
+    return 'wrong';
   }
 
   /** Play the opponent's reply that `play(p, { deferReply: true })` left waiting: 'solved' if it ends the line. */
@@ -598,10 +628,7 @@ export class StudyEngine {
       status: 'playing',
       message: msg,
     });
-    if (reply.children.length === 0) {
-      this.snap = { ...this.snap, status: 'solved', message: msg || 'Correct!' };
-      return 'solved';
-    }
+    if (reply.children.length === 0) return this.finishLine(msg);
     return 'ok';
   }
 
@@ -630,12 +657,9 @@ export class StudyEngine {
     this.commit({ ...s, node: null, toPlay: other(s.toPlay), last: null, message: '' });
   }
 
-  /**
-   * Only plain unguided attempts count toward skill; guided and explore are free practice, and guided learning
-   * runs (which set `freeMoves`) are scored by the learning system instead.
-   */
+  /** Only unguided attempts count toward skill; hints and exploring are free practice. */
   get tracksSkill() {
-    return this.mode === 'unguided' && this.opts.freeMoves === undefined;
+    return this.mode === 'unguided';
   }
 
   /**

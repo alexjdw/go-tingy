@@ -32,10 +32,10 @@ shows the last one; Back pops it, and the Android back button does the same (fro
 `src/app/` routes folder. Don't add one without discussing it.
 
 The app opens on **Home**, where the player picks one of three modes: **Spaced repetition** (a review session that starts at once; Add puzzles and Prune puzzles are on its
-end screen), **Guided Learning** (a list of tiles with Add puzzles at the top) or **Browse** (every puzzle as tiles with Play and +; New puzzle, New from game and Import SGF live here).
+end screen), **Skillbuilder** (a timed practice set, see below) or **Browse** (every puzzle as tiles with Play and +; New puzzle, New from game and Import SGF live here).
 Below the modes, Home has a muted **Study pro games** link to Kifubara's game directory (`https://kifubara.app/games`,
 another site; opened in the browser; `tests/web/pro-games.web.ts`).
-**Add puzzles** (on the Guided Learning screen and the spaced-repetition end screen) opens that same Browse screen with `addTo`
+**Add puzzles** (on the spaced-repetition end screen) opens that same Browse screen with `addTo`
 set to the study mode: the title reads "Add puzzles", each tile has an Add button instead of Play (the + menu is still there),
 and with a collection chosen one button adds the whole collection or folder. So a new player can also create or import there.
 
@@ -55,19 +55,19 @@ src/go/setup.ts           a puzzle's starting position from its SGF             
 src/analysis/             KataGo second opinion: position -> engine query, protocol, review of a puzzle's tree,
                           suggestions for one position, the desktop bridge (pure TS; engine runs behind `Analyzer`)
 src/quiz/                 multiple choice questions (select all that apply) and quiz categories             (pure TS)
-src/study/engine.ts       guided / unguided / explore engine, choice modes, color flipping       (pure TS)
+src/study/engine.ts       guided (hints) / unguided / explore engine, choice modes, color flipping       (pure TS)
 src/study/lines.ts        a puzzle's solution lines (root-to-leaf paths) and their length        (pure TS)
 src/study/treeLayout.ts    the game tree on a grid (rows = lines of play) for the tree picture                    (pure TS)
-src/study/timed.ts         TimedRun: all lines in random order, clock, score                    (pure TS)
+src/study/skillbuilder.ts  Skillbuilder: pickNext (70% seen / 30% new, 6 h cooldown), solveResult, resetSet   (pure TS)
 src/study/session.ts      SessionQueue: a spaced-repetition session, missed puzzles retried once (pure TS)
 src/sync/                 cloud sync: snapshot + merge of two devices' data, the sync step, a Google Drive provider  (pure TS)
 src/update/check.ts       is there a newer APK on GitHub Releases (sideloaded Android only)        (pure TS)
 src/nav/stack.ts          the navigation stack                                                   (pure TS)
 src/nav/history.ts        browser Back/Forward <-> stack depth (web history entries)             (pure TS)
 src/progress/skill.ts     attempt history -> skill level, bar colors, spaced-repetition due dates            (pure TS)
-src/progress/learning.ts   categories, guided stages, timed score/levels, daily limit, backups  (pure TS)
+src/progress/learning.ts   spaced list, Skillbuilder scores/levels (`seen`, `best`, `runs`), backups  (pure TS)
 src/progress/stats.ts     the stats a tile shows on hover / long press, all modes                (pure TS)
-src/progress/practice.ts  what Play does in learning mode; which puzzles look easy (pruning)      (pure TS)
+src/progress/practice.ts  which puzzles look easy (pruning)      (pure TS)
 src/progress/collectionLinks.ts  a puzzle in more than one collection: links, membersOf, orphans, merge   (pure TS)
 src/sgf/lesson.ts         teacher lessons: sectionsFor (cuts, branch cut-offs), labels (TE/BM), placeLesson   (pure TS)
 src/sgf/lessonCuts.ts     the cuts and cut-offs a teacher chose, with undo; lessonReplay.ts the stone-drop jump;
@@ -76,8 +76,7 @@ src/sgf/fingerprint.ts    "did the content change", for the Discard changes guar
 src/ui/stoneCascade.ts, lessonKeys.ts   the soft stone sounds of the jump (planner), single-key commands (web)
 src/storage/              AsyncStorage persistence for library, progress, settings, learning (+15 backups)
 src/data/samples.ts       built-in demo problems and the Problem type
-src/ui/screens/           Home, Browse, LearningHome, SessionScreen, Prune, Study, TimedScreen (a learning
-                          run), Editor, FromGame (New from game), ImportScreen, SettingsScreen, CreateLessons (teacher mode)
+src/ui/screens/           Home, Browse, SkillbuilderScreen, SessionScreen, Prune, Study, Editor, FromGame (New from game), ImportScreen, SettingsScreen, CreateLessons (teacher mode)
 src/ui/components/        Board (SVG), PuzzleTile/PuzzleGrid/PlusMenu/CollectionBar,
                           LearningBadge (SVG: red, yellow, green dots, gold star, diamond), SkillBar (no numbers), ChipRow, ScreenHeader, theme + Btn
 src/ui/batch.ts           tile batch rules: 10 at a time (pure TS, tested)
@@ -92,38 +91,27 @@ scripts/                  asset generation (icons, screenshots) and the store-re
 Keep everything under `src/sgf`, `src/go`, `src/quiz`, `src/study`, `src/progress`, `src/sync` and `src/nav` free of React and React Native imports so it
 stays testable in plain Node.
 
-## Progress bar and joseki
+## Skillbuilder
 
-The progress bar (`SkillBar`, no numbers, red -> yellow -> green -> gold) is for **guided learning** puzzles only: the first half
-fills as clean guided runs step the free moves down, the second half as the best timed score climbs to diamond
-(`learningProgress` in `src/progress/learning.ts`). It shows on tiles of puzzles in learning, on the learning screens and after a
-guided run. Spaced repetition, joseki mode and normal Browse play never show or change it (spaced sessions still record
-attempts for due dates).
+Home's **Skillbuilder** (`SkillbuilderScreen`, screen `skillbuilder`; pure logic in `src/study/skillbuilder.ts`) replaced guided
+learning, the timed run, Auto, the backlog and priorities (all removed; older saved data keeps no trace of them). The player
+picks the puzzles (all, or one collection via `membersOf`) and a time (`SESSION_MINUTES` 1, 2, 5, or any 1-60), then puzzles
+come one after another in `<Study mode="unguided" skillbuilder>`. The goal is as many solves as possible; a solve is scored
+by `solveResult` (correct moves per minute, halved per mistake; green above 5, gold above 10, diamond above 15, the
+former timed score) and `recordTimedResult` keeps the best per puzzle in `LearningState.scores`. When the clock runs out
+the puzzle on screen is shown as a guided answer and **does not count against it** (a solve in its last moments ends the
+session instead). Selection (`pickNext`): puzzles shown in the last 6 h (`COOLDOWN_MS`, `scores[id].seen`, set by
+`markSeen` when a puzzle is shown) are skipped unless every non-diamond puzzle of the set is cooling, then the cooldown is
+ignored; about 70% (`TRIED_SHARE`) come from puzzles seen in Skillbuilder before (lower levels weighted more) and the rest
+are new; diamond puzzles are never shown until **Reset progress** (`resetSet`) on the set. Skillbuilder results never
+touch spaced repetition, and quiz questions are left out. The badge (`LearningBadge`, `skillMark`: red, green, gold star,
+diamond) shows on tiles of puzzles with a result. Tests: `tests/study/skillbuilder.test.ts`,
+`tests/progress/learning.test.ts`, `tests/web/skillbuilder.web.ts`.
 
 Joseki mode is a per-puzzle toggle, remembered in `joseki.v1`, set from Study or the + menu of any tile. It applies in
-every mode (Browse, sessions, guided and timed runs, not free exploration): the puzzle is played from the first side,
-then from the second (`StudyEngine` option `side: 'second'` plays move 1 for you, with the same colors). A session or
-guided run counts both sides as one attempt; a timed run needs every line from both sides.
-
-## Backlog, auto mode and diamond
-
-Settings has **Work through a backlog**: `backlogCount` (default 5) and `backlogDays` (default 7), plus Choose puzzles, which opens
-`BacklogPicker` (screen `backlog`). It lists puzzles in spaced repetition or guided learning, lowest score first
-(`backlogCandidates` in `src/progress/backlog.ts`: the average of the guided progress and the spaced score), and Confirm
-makes up to `count` of them a _priority_ for `days` days: `LearningState.priority` (id -> end time, optional, synced:
-`mergeSnapshots` keeps both devices' entries, the later end winning). Priority puzzles are at the top of the guided list
-(`guidedOrder`) and first in a spaced session when due (`pickSessionIds`' `first`). The settings are in the synced `Settings`.
-
-Guided learning has an **Auto** button: pick N, and `pickAutoIds` (`src/study/auto.ts`) takes the top N puzzles of the guided list order (`guidedOrder` in `src/progress/backlog.ts`: priority,
-then puzzles in progress in library order, then never tried, diamond last and never picked) that can be played today, and shuffles them.
-The guided list uses the same order. `App.tsx` keeps the plan in the `auto` state. A run screen shows "Auto 2 of 5 · 3 to go" (`autoStatus`) and, once the run is over, a Next button (`autoNext`: Next puzzle or Finish; `swap`, with a `nonce`) that goes to the next puzzle that can still be played; a puzzle is never repeated in one run. Back (`‹ End auto`) always ends auto mode.
-
-Reaching diamond on a timed run asks (`DiamondPrompt`) whether to move the puzzle to spaced repetition
-(`graduateToSpaced`): it leaves guided learning (scores kept), joins spaced repetition, and if it was not there its history gets
-ten perfect attempts (gold, due in three weeks). Long press or double tap on a collection or folder chip in Browse opens
-`BulkMenu`: add or remove everything inside (folders too) to or from either mode. `ChipRow` wraps and folds to three lines
-with View more. Letters (LB) on a puzzle only force a choice when one of them is a correct branch (`choicePoints`); otherwise they just explain. Tests: `tests/progress/backlog.test.ts`, `tests/study/auto.test.ts`, `tests/web/backlog.web.ts`,
-`tests/web/chips.web.ts`, `tests/web/collections.web.ts`.
+every mode that plays a puzzle normally (Browse and spaced sessions, not free exploration or Skillbuilder): the puzzle is
+played from the first side, then from the second (`StudyEngine` option `side: 'second'` plays move 1 for you, with the same
+colors). A session counts both sides as one attempt.
 
 ## Pruning
 
@@ -140,7 +128,7 @@ others stored but unseen) whose `sgf` is the optional
 main position (often `''`: never parse it blindly). Positions are drawn with `PositionBoard`, never color flipped.
 `QuizScreen` answers one (also inside a spaced session; Browse records nothing). `QuestionEditor` writes one, with
 `PositionEditor` and `PositionPicker` ("Copy from a puzzle"); `BoardSizePanel` and `boardTools` are shared with the
-puzzle Editor. Questions are made in Browse ("New question", "Questions" filter) and are left out of guided learning
+puzzle Editor. Questions are made in Browse ("New question", "Questions" filter) and are left out of Skillbuilder
 (App refuses to add them), joseki and SGF export. Categories (`categories.v1`, synced; `CategoryField` in both editors)
 are optional ordered lists of puzzle ids, easiest first; deleting a puzzle takes it out of them (`removePuzzles`, and
 `mergeCategories` for other devices' copies). A view opened inside a screen
@@ -192,9 +180,30 @@ SVG markup from a file. `flipColors` swaps the shades. A tap or drag goes throug
 dashes moving (still in paper mode); the outlines are `src/go/graphicsShapes.ts` (pure).
 Thumbnails leave them out. Tests: `tests/sgf/graphics.test.ts`, `tests/go/graphicsShapes.test.ts`, `tests/web/graphics.web.ts`.
 
+## Diagram the situation (eyes)
+
+Our own marks, kept as SGF properties (`MARK_KINDS` in `src/sgf/markup.ts`): `EY` full eye (circle with a 1), `HE` half eye
+(half circle), `KA` / `KD` ko eye with the ko to the group's advantage / disadvantage (alive groups), `OT` out (the group
+can escape). Putting an eye mark down turns the Editor to its area, linking every point of its eye: tap the points
+(or drag a box); it is saved in `GFX` as `eye:<mark>:<point>:<point>…` (`toggleEyeArea`, `EyeArea`), shaded in the accent
+color with dotted wisps back to the mark (`EyeWisps`), and goes when its mark is removed or replaced. A puzzle whose correct
+end node carries these marks is a diagram puzzle: after the correct stamp `StudyEngine` holds the line unsolved
+(`diagramStage`; `finishLine`) while the player puts the same kinds of marks down (`toggleDiagramMark`: one per point, never
+more than the maker's, `'full'` otherwise) and taps **Check eyes** (`checkDiagram`: each mark of the right kind on any point
+of its eye's area, an `OT` on its own point; a wrong check is a mistake). The maker's marks and areas stay hidden until then.
+The hint (guided) answer and Explore skip it (`noDiagram`). Logic in `src/study/eyes.ts` (pure). Tests: `tests/study/eyes.test.ts`,
+`tests/sgf/graphics.test.ts`, `tests/web/eyes.web.ts`, `tests/web/marks.web.ts`.
+
+## Puzzle hash
+
+`Problem.sgfHash` is the SHA-256 of the puzzle's SGF in a canonical form (`src/sgf/hash.ts`, pure: properties sorted, no `GN`,
+spacing ignored; `sgfHash`, memoized). It is _not_ the id (ids stay, so editing a puzzle keeps its scores, links and
+categories); it says which puzzles are the same. `loadLibrary` and `saveLibrary` set it (an edited puzzle's old hash is
+replaced), and the import's duplicate check uses it (`duplicateKey`). Tests: `tests/sgf/hash.test.ts`, `tests/sgf/import.test.ts`.
+
 ## Exporting a puzzle
 
-The + menu of a tile (Browse, Guided Learning) has **Export SGF**: on the web and in the desktop app the browser downloads
+The + menu of a tile (Browse) has **Export SGF**: on the web and in the desktop app the browser downloads
 `<title>.sgf`; on a phone the system share sheet opens with the SGF text (`src/ui/exportSgf.ts`, no extra native module).
 `exportFileName` and `exportText` (`src/sgf/exportFile.ts`) make a safe file name and add the title as `GN` if the puzzle has
 no game name. Tests: `tests/sgf/export.test.ts`, `tests/web/export.web.ts`.
@@ -202,22 +211,18 @@ no game name. Tests: `tests/sgf/export.test.ts`, `tests/web/export.web.ts`.
 ## Paper mode
 
 Setting `paper` (on / random / off, default off), rolled once when a solving puzzle opens (`Study`; not Hints, Explore or
-timed runs). The board is a still diagram (`BoardView paper`, muted palette); in a guided run the given moves are still
-clicked through, then the player taps Done and rates it Easy / Medium / Tough / Too tough (`RatingPrompt`, `SelfRating` in
+Skillbuilder). The board is a still diagram (`BoardView paper`, muted palette); the player taps Done and rates it Easy / Medium / Tough / Too tough (`RatingPrompt`, `SelfRating` in
 `src/progress/skill.ts`). Spaced sessions record the rating on the `Attempt` (`self` replaces the speed score; too tough =
-failed, so the puzzle returns once). A guided run passes it to `recordGuidedResult`: too tough adds one step of free moves
-back; the rating of the run that clears the stage at 0 free moves sets `GuidedScore.quality`, which scales the guided half
-of the bar. Double tapping the diagram turns it over to the numbered main solution line (`solutionDiagram` in
+failed, so the puzzle returns once). Double tapping the diagram turns it over to the numbered main solution line (`solutionDiagram` in
 `src/study/diagram.ts`; setup stones unnumbered), and again turns it back; `tests/study/diagram.test.ts`, `tests/web/paper.web.ts`.
 Browse records nothing. A joseki counts the worse of its two sides. Tests: `tests/progress/paper.test.ts`.
 
 ## The opponent's reply
 
 `StudyEngine.play(p)` plays the opponent's reply at once; `play(p, { deferReply: true })` leaves it waiting
-(`replyPending`) and `playReply()` plays it. `Study` and `TimedScreen` defer it and wait `REPLY_DELAY_MS` (200 ms,
+(`replyPending`) and `playReply()` plays it. `Study` defers it and wait `REPLY_DELAY_MS` (200 ms,
 `src/study/engine.ts`) so the reply is seen coming, with its own stone sound; the player cannot move meanwhile, and
-`undo()` / `reset()` drop a reply that was still waiting. `TimedRun.play(p, true)` / `playReply()` do the same for a
-timed run (the 200 ms is part of the run's clock). The replay of given moves has its own pace (550 ms). Tests:
+`undo()` / `reset()` drop a reply that was still waiting. Tests:
 `tests/study/reply-delay.test.ts`.
 
 ## Explore mode and the tree
@@ -256,12 +261,6 @@ valid solution must not be marked wrong. The Editor keeps a puzzle's other field
 On the web each screen is a history entry (`{depth}` state, kept in step in `App.tsx`): in-app Back calls `history.back()`, and the
 browser's Back/Forward move along the stack (`toDepth`, screens left behind are kept for Forward until something new
 is opened). Android uses the hardware back handler. `tests/web/history.web.ts` covers it.
-
-## Guided runs
-
-In a guided learning run the given (free) moves are not replayed: the player clicks through them, for both colors, on the
-green dot (engine phase `follow`, option `follow`; wrong clicks are ignored), then solves the rest alone. The first time,
-`RunTutorial` explains this; `seen.v1` remembers which tutorials were shown.
 
 ## Color flip
 

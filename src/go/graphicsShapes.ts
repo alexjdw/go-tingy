@@ -95,3 +95,13 @@ export function arrowPaths(a: Pt, b: Pt, cell: number) {
       `Q${at(base)} ${at(base)}Q${at(base)} ${at({ x: back.x + u.y * wing, y: back.y - u.x * wing })}z`,
   };
 }
+
+/** A wisp from an eye mark to a point of its eye (screen coordinates): a gentle curve, `cell` the size of a square. */
+export function wispPath(a: Pt, b: Pt, cell: number): string {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  if (length < 1) return '';
+  const bow = Math.min(length * 0.2, cell * 0.5);
+  const x = (a.x + b.x) / 2 + ((b.y - a.y) / length) * bow;
+  const y = (a.y + b.y) / 2 - ((b.x - a.x) / length) * bow;
+  return `M${n(a.x)} ${n(a.y)}Q${n(x)} ${n(y)} ${n(b.x)} ${n(b.y)}`;
+}

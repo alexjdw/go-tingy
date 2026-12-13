@@ -10,12 +10,8 @@ interface Props {
   dueCount: number;
   /** puzzles in spaced repetition, due or not */
   spacedCount: number;
-  /** puzzles in learning */
-  learningCount: number;
-  /** learning puzzles that can be played today (they have an attempt left) */
-  learningReady: number;
   puzzleCount: number;
-  onLearning: () => void;
+  onSkillbuilder: () => void;
   onSpaced: () => void;
   onBrowse: () => void;
   onSettings: () => void;
@@ -32,10 +28,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export function Home({
   dueCount,
   spacedCount,
-  learningCount,
-  learningReady,
   puzzleCount,
-  onLearning,
+  onSkillbuilder,
   onSpaced,
   onBrowse,
   onSettings,
@@ -69,13 +63,9 @@ export function Home({
         onPress={onSpaced}
       />
       <ModeCard
-        title="Guided Learning"
-        status={
-          learningCount
-            ? `${plural(learningCount, 'puzzle')} · ${learningReady} ready today`
-            : 'No puzzles yet. Add some.'
-        }
-        onPress={onLearning}
+        title="Skillbuilder"
+        status="Solve as many puzzles as you can in 1, 2 or 5 minutes."
+        onPress={onSkillbuilder}
       />
       <ModeCard title="Browse" status={plural(puzzleCount, 'puzzle')} onPress={onBrowse} />
 

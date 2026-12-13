@@ -4,6 +4,8 @@ export interface Problem {
   id: string;
   title: string;
   sgf: string;
+  /** SHA-256 of the SGF in a canonical form (`src/sgf/hash.ts`): equal puzzles share it. Not the id; set when saved. */
+  sgfHash?: string;
   /** The collection (a named folder of puzzles) this puzzle is in, chosen when it was imported. */
   collection?: string;
   /** Folders below the collection, "Part 1/Peep". */

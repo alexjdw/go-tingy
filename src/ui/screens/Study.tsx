@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
+import { DIAGRAM_MARKS } from '../../study/eyes';
+import type { MarkKind } from '../../sgf/markup';
 import { REPLY_DELAY_MS, StudyEngine, chooseFlip, hasSecondSide, rollTri, type Mode } from '../../study/engine';
 import { graphicsPoints } from '../../sgf/graphics';
 import { allPoints, boardDims, type Point, type SgfNode } from '../../sgf/parser';
@@ -15,16 +17,13 @@ import {
   type Attempt,
   type Level,
   type SelfRating,
-  type SkillBar as SkillBarData,
   LEVEL_COLORS,
   SELF_LABEL,
   reachedPaperLevel,
   worseRating,
 } from '../../progress/skill';
 import { RatingPrompt } from '../components/RatingPrompt';
-import { RunTutorial } from '../components/RunTutorial';
 import { SolvedStamp } from '../components/SolvedStamp';
-import { SkillBar } from '../components/SkillBar';
 import { TreeView } from '../components/TreeView';
 import { Btn, theme, themed } from '../components/theme';
 import { useArrowKeys } from '../keys';
@@ -40,15 +39,6 @@ interface Props {
   onExit: () => void;
   /** Spaced-repetition sessions only: records the attempt. Normal play records nothing. */
   onResult?: (a: Attempt) => Promise<void> | void;
-  /**
-   * A guided learning run: this many moves are played for you first, then you solve the rest. Results go to
-   * `onRunResult` (not to skill tracking), and undo/restart are hidden so the attempt can't be dodged.
-   */
-  run?: { freeMoves: number };
-  /** Called once, on the first move of a run: it uses up one of today's attempts. */
-  onRunStart?: () => void;
-  /** Called when the run is solved. May return a message to show, like what the next stage will be. */
-  onRunResult?: (r: { correct: boolean; rating?: SelfRating }) => string | void;
   /**
    * Part of a spaced-repetition session: shows where you are, offers Skip, and Next once the puzzle is solved.
    * Restart is hidden (it would wipe the mistakes that the session records).
@@ -75,16 +65,11 @@ interface Props {
    */
   joseki?: boolean;
   onJosekiChange?: (on: boolean) => void;
-  /** A guided learning run: the puzzle's learning progress, shown once the run is solved. */
-  runBar?: SkillBarData;
-  /** Show the first-time introduction to guided runs, until onTutorialDone. */
-  tutorial?: string;
-  onTutorialDone?: () => void;
   /**
-   * Guided learning's auto mode: where the player is in the set, and the Next button that goes on once this run is
-   * over. Back then ends auto mode.
+   * Skillbuilder: the puzzle is one of a timed practice. Solving it reports the speed (the screen goes on to the next
+   * puzzle); there is no paper mode, joseki or restart, which would dodge the score.
    */
-  auto?: { position: number; total: number; left: number; nextLabel: string; onNext: () => void };
+  skillbuilder?: { onSolved: (r: { ms: number; mistakes: number; moves: number }) => void };
 }
 
 /** Height of everything above and below the board that must stay on screen: header, mode buttons, "to play" line. */
@@ -100,14 +85,11 @@ export function Study({
   problem,
   mode,
   skill,
+  skillbuilder,
   settings,
   onExit,
   onResult,
-  run,
-  onRunStart,
-  onRunResult,
   session,
-  auto,
   onNext,
   onSkip,
   onSplit,
@@ -116,15 +98,12 @@ export function Study({
   onFlipLock,
   joseki = false,
   onJosekiChange,
-  runBar,
-  tutorial,
-  onTutorialDone,
 }: Props) {
   const { width, height: screenH } = useWindowDimensions();
   // Joseki mode: a second pass from the other side, with the same colors as the first.
   const twoSided = useMemo(
-    () => joseki && mode !== 'explore' && hasSecondSide(problem.sgf),
-    [joseki, mode, problem.sgf],
+    () => joseki && mode !== 'explore' && !skillbuilder && hasSecondSide(problem.sgf),
+    [joseki, mode, problem.sgf, skillbuilder],
   );
   const [side, setSide] = useState<'first' | 'second'>('first');
   // Chosen once when the puzzle loads, then kept: for every mode, restart and joseki side.
@@ -132,7 +111,8 @@ export function Study({
   useEffect(() => onFlipLock?.(flip), []); // eslint-disable-line react-hooks/exhaustive-deps
   // Paper mode (solving only): a still diagram, solved in the head and then rated. Chosen once, like the flip.
   const [paper] = useState(
-    () => mode === 'unguided' && reachedPaperLevel(skill, settings.paperFrom) && rollTri(settings.paper),
+    () =>
+      mode === 'unguided' && !skillbuilder && reachedPaperLevel(skill, settings.paperFrom) && rollTri(settings.paper),
   );
   const [asking, setAsking] = useState(false);
   /** Paper mode: the diagram is turned over to show the numbered solution (double tap). */
@@ -144,14 +124,12 @@ export function Study({
   const engine = useMemo(
     () =>
       new StudyEngine(problem.sgf, mode, {
-        markChoices: run || paper || activeSide === 'second' ? 'off' : settings.markChoices,
+        markChoices: paper || activeSide === 'second' ? 'off' : settings.markChoices,
         flipColors: settings.flipColors,
-        freeMoves: run?.freeMoves,
-        follow: !!run,
         side: activeSide,
         flipped: flip,
       }),
-    [problem.sgf, mode, settings, run?.freeMoves, activeSide, flip], // eslint-disable-line react-hooks/exhaustive-deps
+    [problem.sgf, mode, settings, activeSide, flip], // eslint-disable-line react-hooks/exhaustive-deps
   );
   /** The first side of a joseki is done, and the other side is still to play. */
   const sidePending = twoSided && side === 'first' && (paper ? rating !== null : engine.snap.status === 'solved');
@@ -199,9 +177,9 @@ export function Study({
     [engine, mode],
   );
   const [flash, setFlash] = useState<'wrong' | null>(null);
+  /** After the correct stamp of a diagram puzzle: the kind of mark a tap puts down. */
+  const [diagramKind, setDiagramKind] = useState<MarkKind>('EY');
   const [showBook, setShowBook] = useState(false);
-  const [runMessage, setRunMessage] = useState('');
-  const runStarted = useRef(false);
 
   // Timer starts on the first board interaction (or when the replay finishes), not on screen open.
   const startRef = useRef<number | null>(null);
@@ -249,12 +227,7 @@ export function Study({
     zoom.reset(); // the zoom needs taps, which a still diagram does not take
     if (startRef.current == null) startRef.current = Date.now();
   }, [looking]); // eslint-disable-line react-hooks/exhaustive-deps
-  const followHint = engine.followHint();
-  const hints = followHint
-    ? [followHint]
-    : phase === 'play' && (mode === 'guided' || showBook)
-      ? engine.bookMoves()
-      : [];
+  const hints = phase === 'play' && (mode === 'guided' || showBook) ? engine.bookMoves() : [];
 
   const shake = () => {
     setFlash('wrong');
@@ -263,18 +236,13 @@ export function Study({
 
   /**
    * A side is over: solved on the board, or (paper mode) rated by the player, who gives `self`. The first side of a
-   * joseki waits for the other; otherwise the result goes to the guided run or the spaced-repetition session.
+   * joseki waits for the other; otherwise the result goes to Skillbuilder or the spaced-repetition session.
    */
   const finishAttempt = (ms: number, mistakes: number, self?: SelfRating) => {
-    if (twoSided && side === 'first') {
+    if (skillbuilder) {
+      skillbuilder.onSolved({ ms, mistakes, moves: Math.max(1, engine.playerMoves) });
+    } else if (twoSided && side === 'first') {
       setCarry({ mistakes, ms, parMs: engine.parMs(), self });
-    } else if (run) {
-      // a joseki run is clean only if both sides were
-      const msg = onRunResult?.({
-        correct: mistakes === 0 && (carry?.mistakes ?? 0) === 0,
-        rating: worseRating(carry?.self, self),
-      });
-      if (msg) setRunMessage(msg);
     } else if (engine.tracksSkill && session && onResult) {
       const one: Attempt = self
         ? { correct: mistakes === 0, ms, parMs: engine.parMs(), at: Date.now(), self }
@@ -302,11 +270,9 @@ export function Study({
 
   const handle = (p: { x: number; y: number }) => {
     if (phase === 'replay' || engine.replyPending) return;
-    if (phase === 'follow') {
-      if (engine.follow(p) === 'ok') {
-        playStone();
-        if (engine.phase !== 'follow') startRef.current = Date.now();
-      }
+    if (engine.diagramStage) {
+      if (startRef.current == null) startRef.current = Date.now();
+      engine.toggleDiagramMark(diagramKind, p);
       force();
       return;
     }
@@ -314,10 +280,6 @@ export function Study({
       engine.toggleMark(p);
       force();
       return;
-    }
-    if (run && !runStarted.current) {
-      runStarted.current = true;
-      onRunStart?.();
     }
     if (startRef.current == null) startRef.current = Date.now();
     const r = engine.play(p, { deferReply: true });
@@ -349,10 +311,6 @@ export function Study({
     force();
   };
   const paperDone = () => {
-    if (run && !runStarted.current) {
-      runStarted.current = true;
-      onRunStart?.();
-    }
     setAsking(true);
   };
   const clearPaper = () => {
@@ -373,6 +331,17 @@ export function Study({
       lastTap.current = 0;
       setFlipped((f) => !f);
     } else lastTap.current = now;
+  };
+
+  /** Check the eyes the player marked after the correct stamp. */
+  const checkEyes = () => {
+    const r = engine.checkDiagram();
+    if (r === 'wrong') shake();
+    if (r === 'solved') {
+      playStone();
+      solved();
+    }
+    force();
   };
 
   const submit = () => {
@@ -418,8 +387,9 @@ export function Study({
   const me = engine.playerColor === 'B' ? 'Black' : 'White';
   let status: string;
   if (phase === 'replay') status = 'Watch the moves…';
-  else if (phase === 'follow') status = 'Follow the green dot';
   else if (phase === 'mark') status = `Mark every move that could be correct (${engine.marks.length} marked)`;
+  else if (engine.diagramStage)
+    status = `Correct! Now mark the eyes: pick a mark, then tap a point inside the eye (${engine.diagramCount.placed} of ${engine.diagramCount.total} marks down)`;
   else if (sidePending)
     status = paper
       ? 'First side rated. Now the other side.'
@@ -444,18 +414,13 @@ export function Study({
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
       <View style={styles.header}>
-        <Btn label={session ? '‹ End' : auto ? '‹ End auto' : '‹ Back'} onPress={onExit} kind="ghost" />
+        <Btn label={session ? '‹ End' : skillbuilder ? '‹ End' : '‹ Back'} onPress={onExit} kind="ghost" />
         <View style={{ flex: 1, marginLeft: 8 }}>
           <Text style={styles.title} numberOfLines={1}>
             {problem.title}
           </Text>
           <Text style={styles.sub}>
-            {run
-              ? `Guided learning · ${engine.freeMovesPlayed} free move${engine.freeMovesPlayed === 1 ? '' : 's'}`
-              : session
-                ? `Review ${session.position} of ${session.total}`
-                : MODE_LABEL[mode]}
-            {auto ? ` · Auto ${auto.position} of ${auto.total} · ${auto.left} to go` : ''}
+            {session ? `Review ${session.position} of ${session.total}` : MODE_LABEL[mode]}
             {twoSided ? ` · joseki, side ${side === 'first' ? 1 : 2} of 2` : ''}
             {mode !== 'explore' ? ` · ${(elapsed / 1000).toFixed(0)}s` : ''}
             {engine.flipped ? ' · colors flipped' : ''}
@@ -471,7 +436,7 @@ export function Study({
         ) : null}
       </View>
 
-      {onModeChange && !run && !session ? (
+      {onModeChange && !session && !skillbuilder ? (
         <View style={styles.row}>
           {(
             [
@@ -514,17 +479,10 @@ export function Study({
         {s.status === 'solved' && mode !== 'explore' ? <SolvedStamp /> : null}
       </View>
 
-      {tutorial && onTutorialDone ? <RunTutorial onDone={onTutorialDone} /> : null}
       <Text style={[styles.status, s.status === 'solved' && phase === 'play' && { color: LEVEL_COLORS.green }]}>
         {status}
       </Text>
       {asking ? <RatingPrompt onRate={rate} /> : null}
-      {run && (paper ? rating !== null : s.status === 'solved') && !sidePending && runBar ? (
-        <View style={styles.skill}>
-          <SkillBar bar={runBar} height={10} label="Learning progress" />
-        </View>
-      ) : null}
-      {runMessage ? <Text style={styles.status}>{runMessage}</Text> : null}
       {s.message || engine.comment() ? <Text style={styles.comment}>{s.message || engine.comment()}</Text> : null}
 
       {treeLayout ? (
@@ -536,39 +494,47 @@ export function Study({
         </>
       ) : null}
 
+      {engine.diagramStage ? (
+        <View style={styles.row}>
+          {DIAGRAM_MARKS.map(([kind, label, name]) => (
+            <Btn
+              key={kind}
+              label={label}
+              accessibilityLabel={`${name} mark`}
+              kind={diagramKind === kind ? 'solid' : 'ghost'}
+              onPress={() => setDiagramKind(kind)}
+            />
+          ))}
+          <Btn label="Check eyes" onPress={checkEyes} disabled={engine.diagramCount.placed === 0} />
+        </View>
+      ) : null}
+
       <View style={styles.row}>
         {looking && !asking && rating === null ? <Btn label="Done" onPress={paperDone} /> : null}
         {phase === 'mark' ? <Btn label="Submit choices" onPress={submit} disabled={engine.marks.length === 0} /> : null}
-        {run ? null : (
-          <>
-            {paper ? null : (
-              <Btn
-                label="Undo"
-                onPress={() => {
-                  engine.undo();
-                  force();
-                }}
-                disabled={!engine.canUndo}
-              />
-            )}
-            {session ? null : <Btn label="Restart" onPress={restart} />}
-            {onJosekiChange && mode !== 'explore' ? (
-              <Btn
-                label={joseki ? 'Joseki mode: on' : 'Joseki mode: off'}
-                kind={joseki ? 'solid' : 'ghost'}
-                accessibilityLabel={joseki ? 'Joseki mode on' : 'Joseki mode off'}
-                onPress={() => {
-                  if (side === 'second') resetSides();
-                  onJosekiChange(!joseki);
-                }}
-              />
-            ) : null}
-          </>
+        {paper ? null : (
+          <Btn
+            label="Undo"
+            onPress={() => {
+              engine.undo();
+              force();
+            }}
+            disabled={!engine.canUndo}
+          />
         )}
-        {sidePending ? <Btn label="Other side ›" onPress={otherSide} /> : null}
-        {auto && run && (paper ? rating !== null : s.status === 'solved') && !sidePending ? (
-          <Btn label={auto.nextLabel} onPress={auto.onNext} />
+        {session || skillbuilder ? null : <Btn label="Restart" onPress={restart} />}
+        {onJosekiChange && mode !== 'explore' ? (
+          <Btn
+            label={joseki ? 'Joseki mode: on' : 'Joseki mode: off'}
+            kind={joseki ? 'solid' : 'ghost'}
+            accessibilityLabel={joseki ? 'Joseki mode on' : 'Joseki mode off'}
+            onPress={() => {
+              if (side === 'second') resetSides();
+              onJosekiChange(!joseki);
+            }}
+          />
         ) : null}
+        {sidePending ? <Btn label="Other side ›" onPress={otherSide} /> : null}
         {mode === 'explore' ? (
           <>
             <Btn label="Forward ›" onPress={stepForward} disabled={!engine.canForward} />

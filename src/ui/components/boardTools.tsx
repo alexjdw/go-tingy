@@ -3,10 +3,23 @@
  * (`onChange`). */
 import { useState } from 'react';
 import { View } from 'react-native';
-import { type Shape, type Weight, GFX, boxShape, removeArrowsAt, shade, toggleArrow } from '../../sgf/graphics';
 import {
+  type Shape,
+  type Weight,
+  GFX,
+  boxShape,
+  removeArrowsAt,
+  removeEyeArea,
+  shade,
+  shapePoints,
+  toggleArrow,
+  toggleEyeArea,
+} from '../../sgf/graphics';
+import {
+  EYE_KINDS,
   type MarkKind,
   MAX_LABEL,
+  markAt,
   cleanLabel,
   nextLetter,
   nextNumber,
@@ -16,6 +29,7 @@ import {
 } from '../../sgf/markup';
 import { type Color, type Dims, type Point, type SgfNode, pointList, pointToSgf } from '../../sgf/parser';
 import type { Markup } from '../../study/engine';
+import { DIAGRAM_MARKS, diagramTargets } from '../../study/eyes';
 import type { useZoom } from '../zoom';
 import { Text, TextInput } from './AppText';
 import { Btn, theme, themed } from './theme';
@@ -24,7 +38,7 @@ import { Btn, theme, themed } from './theme';
  * What a tap does: play a move (or whatever else the screen does with it), put a mark (triangle, square, circle,
  * cross) or a label (letter, number, own text), or draw a graphic (an arrow, shaded territory) by tapping or dragging.
  */
-export type BoardTool = 'move' | MarkKind | 'label' | 'number' | 'text' | 'arrow' | 'territory';
+export type BoardTool = 'move' | MarkKind | 'label' | 'number' | 'text' | 'arrow' | 'territory' | 'eye';
 type Shade = Color | null;
 const SHADES: [Shade, string][] = [
   ['B', 'Shade black'],
@@ -37,12 +51,13 @@ const SIZES: [Weight, string, string][] = [
   [2, '⅔', 'Two-thirds square'],
   [1, '⅓', 'One-third square'],
 ];
-const MARK_TOOLS: [MarkKind, string, string][] = [
+const BASIC_MARKS: [MarkKind, string, string][] = [
   ['TR', '△', 'Triangle'],
   ['SQ', '□', 'Square'],
   ['CR', '○', 'Circle'],
   ['MA', '✕', 'Cross'],
 ];
+const MARK_TOOLS = [...BASIC_MARKS, ...DIAGRAM_MARKS];
 
 const samePoint = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
 
@@ -74,6 +89,8 @@ interface Options {
 /** The state of the mark, label, arrow and territory tools, and what taps and drags do with them. */
 export function useBoardTools({ node, dims, occupied, zoom, onChange, initialTool = 'move' }: Options) {
   const [tool, setTool] = useState<BoardTool>(initialTool);
+  /** the row of diagram marks (eyes, ko eyes, out): shown from the start when the node has some */
+  const [diagramRow, setDiagramRow] = useState(() => diagramTargets(node, dims).length > 0);
   const [labelText, setLabelText] = useState('');
   const [shadeColor, setShadeColor] = useState<Shade>('B');
   const [shadeWeight, setShadeWeight] = useState<Weight>(3);
@@ -83,7 +100,12 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
   /** the points picked one by one for a line or shape of territory, while it is being made */
   const [picked, setPicked] = useState<{ node: SgfNode; points: Point[] } | null>(null);
 
-  const drawing = tool === 'arrow' || tool === 'territory';
+  const [eyeAt, setEyeAt] = useState<{ node: SgfNode; point: Point } | null>(null);
+
+  const drawing = tool === 'arrow' || tool === 'territory' || tool === 'eye';
+  /** the eye mark whose area is being drawn: it must still be on the node, and still an eye */
+  const eyeMark =
+    eyeAt && eyeAt.node === node && EYE_KINDS.includes(markAt(node.props, eyeAt.point, dims)!) ? eyeAt.point : null;
   const arrowStart = anchor && anchor.node === node ? anchor.point : null;
   const corners = picked && picked.node === node ? picked.points : [];
 
@@ -102,14 +124,26 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
       toggleLabel(props, here ? splitLabel(here).text : String(nextNumber(props)), p, dims);
     } else if (tool === 'text') {
       toggleLabel(props, labelText, p, dims);
-    } else toggleMark(props, tool, p, dims);
+    } else {
+      toggleMark(props, tool, p, dims);
+      // an eye area belongs to its eye mark: it goes when the mark does. A new eye mark starts its area afresh (take the
+      // mark off and put it on again to redraw it), and the tool turns to the area, with the mark's own point shaded.
+      removeEyeArea(props, p, dims);
+      if (EYE_KINDS.includes(markAt(props, p, dims)!)) {
+        toggleEyeArea(props, p, [p], dims);
+        setEyeAt({ node, point: p });
+        setTool('eye');
+      }
+    }
     onChange();
   };
 
   /** Apply the graphic tool to a drag on a node's properties: a box of territory, or an arrow. */
   const draw = (props: SgfNode['props'], from: Point, to: Point) => {
     if (tool === 'territory') shade(props, boxShape(from, to), shadeColor, dims, shadeWeight);
-    else toggleArrow(props, from, to);
+    else if (tool === 'eye') {
+      if (eyeMark) toggleEyeArea(props, eyeMark, shapePoints(boxShape(from, to)), dims);
+    } else toggleArrow(props, from, to);
   };
 
   const drawn = () => {
@@ -133,6 +167,7 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
   /** A tap or drag over the board with a graphic tool (from the DragLayer). */
   const select = (from: Point, to: Point) => {
     const tapped = samePoint(from, to);
+    if (tool === 'eye' && !eyeMark) return;
     if (tool === 'territory' && (tapped || corners.length)) pick(to);
     else if (tool === 'arrow' && tapped) {
       // two taps make an arrow; the same point twice takes off the arrows there
@@ -163,7 +198,17 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
     setDrag,
     preview,
     /** points to highlight while something is being drawn */
-    pending: tool === 'territory' ? corners : tool === 'arrow' && arrowStart ? [arrowStart] : [],
+    pending:
+      tool === 'territory'
+        ? corners
+        : tool === 'arrow' && arrowStart
+          ? [arrowStart]
+          : tool === 'eye' && eyeMark
+            ? [eyeMark]
+            : [],
+    eyeMark,
+    diagramRow,
+    setDiagramRow,
     labelText,
     setLabelText,
     shadeColor,
@@ -192,13 +237,26 @@ export function MarkToolButtons({ tools }: { tools: BoardTools }) {
   return (
     <>
       <Btn label="Label A/B/C" kind={kind('label')} onPress={() => setTool('label')} />
-      {MARK_TOOLS.map(([k, glyph, name]) => (
+      {BASIC_MARKS.map(([k, glyph, name]) => (
         <Btn key={k} label={glyph} accessibilityLabel={`${name} mark`} kind={kind(k)} onPress={() => setTool(k)} />
       ))}
       <Btn label="1 2 3" accessibilityLabel="Number labels" kind={kind('number')} onPress={() => setTool('number')} />
       <Btn label="Text…" accessibilityLabel="Text label" kind={kind('text')} onPress={() => setTool('text')} />
       <Btn label="Arrow" kind={kind('arrow')} onPress={() => setTool('arrow')} />
       <Btn label="Territory" kind={kind('territory')} onPress={() => setTool('territory')} />
+      <Btn
+        label={tools.diagramRow ? 'Diagram marks ▴' : 'Diagram marks ▾'}
+        accessibilityLabel="Diagram marks"
+        kind="ghost"
+        onPress={() => tools.setDiagramRow(!tools.diagramRow)}
+      />
+      {tools.diagramRow ? (
+        <View style={[styles.row, { width: '100%' }]}>
+          {DIAGRAM_MARKS.map(([k, label, name]) => (
+            <Btn key={k} label={label} accessibilityLabel={`${name} mark`} kind={kind(k)} onPress={() => setTool(k)} />
+          ))}
+        </View>
+      ) : null}
     </>
   );
 }
@@ -268,9 +326,13 @@ export function ToolOptions({
       ) : null}
       {drawing ? (
         <Text style={styles.hint}>
-          {tool === 'territory'
-            ? 'Tap points one by one, then Fill shape (or tap the first again) or Finish line (or tap the last again). Drag for a box. Whole shades the cell as territory; ⅔ and ⅓ paint smaller squares to show influence. Selecting points shaded the same way again takes the shade off.'
-            : 'Drag from the start of the arrow to its end, or tap both. Tap one point twice to remove its arrows.'}
+          {tool === 'eye'
+            ? tools.eyeMark
+              ? 'Tap the points of this eye one by one, or drag a box over them: each is joined back to the eye mark. Tap points already in the eye to take them out. To draw the area again, take the eye mark off and put it on again.'
+              : 'Put an eye, half eye or ko eye mark on the board first: then you mark the points of its eye.'
+            : tool === 'territory'
+              ? 'Tap points one by one, then Fill shape (or tap the first again) or Finish line (or tap the last again). Drag for a box. Whole shades the cell as territory; ⅔ and ⅓ paint smaller squares to show influence. Selecting points shaded the same way again takes the shade off.'
+              : 'Drag from the start of the arrow to its end, or tap both. Tap one point twice to remove its arrows.'}
         </Text>
       ) : null}
       {tools.hasGraphics ? (

@@ -11,8 +11,6 @@ const SETTINGS = {
   markChoices: 'off',
   flipColors: 'random',
   paper: 'off',
-  backlogCount: 5,
-  backlogDays: 7,
   theme: 'dojo',
   board: 'theme',
   stones: 'shell',
@@ -26,7 +24,7 @@ const snap = (over: Partial<Snapshot> = {}): Snapshot => ({
   deleted: {},
   progress: {},
   joseki: [],
-  learning: { version: 1, spaced: {}, learning: {}, scores: {}, attempts: {} },
+  learning: { version: 1, spaced: {}, scores: {} },
   settings: { ...SETTINGS },
   ...over,
 });
@@ -79,13 +77,13 @@ describe('merging two devices', () => {
     const a = snap({
       library: [puzzle('x')],
       progress: { x: [attempt(1)] },
-      learning: { ...snap().learning, learning: { x: true } },
+      learning: { ...snap().learning, scores: { x: { runs: 2 } } },
     });
     const b = snap({ updatedAt: 500, deleted: { x: 400 } });
     const m = mergeSnapshots(a, b);
     assert.equal(m.library.length, 0);
     assert.equal(m.progress.x, undefined);
-    assert.equal(m.learning.learning.x, undefined);
+    assert.equal(m.learning.scores.x, undefined);
     assert.equal(m.deleted.x, 400);
   });
 
@@ -127,30 +125,23 @@ describe('merging two devices', () => {
     }
   });
 
-  it('keeps the priorities of both devices, the later end date winning, and drops those of deleted puzzles', () => {
-    const l = (priority: Record<string, number>) => ({ ...snap().learning, priority });
-    const a = snap({ updatedAt: 1, learning: l({ x: 100, y: 500, gone: 9 }) });
-    const b = snap({ updatedAt: 2, learning: l({ x: 300, z: 7 }), deleted: { gone: 5 } });
-    for (const m of [mergeSnapshots(a, b), mergeSnapshots(b, a)]) {
-      assert.deepEqual(m.learning.priority, { x: 300, y: 500, z: 7 });
-    }
-    assert.equal('priority' in mergeSnapshots(snap(), snap()).learning, false, 'no priorities, no field');
-    assert.equal(sameContent(a, snap({ updatedAt: 9, learning: l({ x: 100, y: 500, gone: 9 }) })), true);
-    assert.equal(sameContent(a, snap({ learning: l({ x: 101, y: 500, gone: 9 }) })), false);
+  it('keeps the more practiced Skillbuilder record, and the later time a puzzle was shown', () => {
+    const l = (runs: number, seen: number) => ({ ...snap().learning, scores: { p: { runs, seen } } });
+    const m = mergeSnapshots(snap({ updatedAt: 9, learning: l(1, 500) }), snap({ learning: l(4, 100) }));
+    assert.equal(m.learning.scores.p.runs, 4);
+    assert.equal(m.learning.scores.p.seen, 500, 'the cooldown holds on both devices');
+    assert.equal(sameContent(snap({ learning: l(1, 5) }), snap({ updatedAt: 9, learning: l(1, 5) })), true);
+    assert.equal(sameContent(snap({ learning: l(1, 5) }), snap({ learning: l(1, 6) })), false);
   });
 
-  it('keeps the more practiced learning record, and the later day count', () => {
-    const l = (runs: number, count: number, day: string) => ({
-      ...snap().learning,
-      scores: { p: { runs } },
-      attempts: { p: { day, count } },
-    });
-    const m = mergeSnapshots(
-      snap({ updatedAt: 9, learning: l(1, 1, '2026-01-02') }),
-      snap({ learning: l(4, 3, '2026-01-01') }),
-    );
-    assert.equal(m.learning.scores.p.runs, 4);
-    assert.deepEqual(m.learning.attempts.p, { day: '2026-01-02', count: 1 });
+  it('ignores what an older app kept for guided learning', () => {
+    const old = JSON.parse(stringifySnapshot(snap()));
+    old.learning.learning = { x: true };
+    old.learning.attempts = { x: { day: '2026-01-01', count: 1 } };
+    old.learning.priority = { x: 5 };
+    const parsed = parseSnapshot(JSON.stringify(old))!;
+    const m = mergeSnapshots(parsed, snap());
+    assert.deepEqual(Object.keys(m.learning).sort(), ['scores', 'spaced', 'version']);
   });
 
   it('when both changed one puzzle, the newer snapshot keeps its version', () => {
@@ -342,10 +333,9 @@ describe('syncing the device', () => {
 });
 
 describe('connecting a device that has never synced', () => {
-  const learning = (spaced: string[], learningIds: string[]) => ({
+  const learning = (spaced: string[]) => ({
     ...snap().learning,
     spaced: Object.fromEntries(spaced.map((id) => [id, true as const])),
-    learning: Object.fromEntries(learningIds.map((id) => [id, true as const])),
   });
 
   it("keeps the cloud's study lists, joseki list and settings, and adds the device's puzzles to them", async () => {
@@ -357,20 +347,19 @@ describe('connecting a device that has never synced', () => {
           updatedAt: 100,
           library: [puzzle('old')],
           joseki: ['old'],
-          learning: learning(['old'], ['old']),
+          learning: learning(['old']),
           settings: { ...SETTINGS, paper: 'on' },
         }),
       ),
     );
     // a new device: a bunch of puzzles added, nothing else set up
-    const local = snap({ library: [puzzle('n1'), puzzle('n2')], joseki: ['n1'], learning: learning(['n1'], []) });
+    const local = snap({ library: [puzzle('n1'), puzzle('n2')], joseki: ['n1'], learning: learning(['n1']) });
     const { updatedAt: _u, ...content } = local;
     void _u;
     const { result } = await runSync(cloud, content, emptyMeta(), 5000);
     const m = result.merged;
     assert.deepEqual(m.library.map((p) => p.id).sort(), ['n1', 'n2', 'old']);
     assert.deepEqual(Object.keys(m.learning.spaced).sort(), ['n1', 'old']);
-    assert.deepEqual(Object.keys(m.learning.learning), ['old'], "the cloud's guided learning list is still there");
     assert.deepEqual([...m.joseki].sort(), ['n1', 'old']);
     assert.equal(m.settings.paper, 'on', "the cloud's settings win over a device's defaults");
     assert.deepEqual(parseSnapshot(cloud.text!)!.library.length, 3, 'and the cloud has it all');
@@ -379,8 +368,8 @@ describe('connecting a device that has never synced', () => {
   it('a device that has synced before still lets its newer change win, as before', async () => {
     const { runSync } = await import('../../src/sync/run');
     const cloud = new Memory();
-    await cloud.write(stringifySnapshot(snap({ updatedAt: 100, joseki: ['a'], learning: learning(['a'], []) })));
-    const { updatedAt: _u, ...content } = snap({ joseki: [], learning: learning([], []) });
+    await cloud.write(stringifySnapshot(snap({ updatedAt: 100, joseki: ['a'], learning: learning(['a']) })));
+    const { updatedAt: _u, ...content } = snap({ joseki: [], learning: learning([]) });
     void _u;
     const meta = { updatedAt: 50, lastSyncedAt: 50, syncedKey: 'something else' };
     const { result } = await runSync(cloud, content, meta, 5000);

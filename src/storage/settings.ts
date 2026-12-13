@@ -8,16 +8,12 @@ export type Tri = 'on' | 'off' | 'random';
 export interface Settings {
   /** Unguided only: replay to a branching point and have the user mark all good moves first. */
   markChoices: Tri;
-  /** Guided/unguided: swap black and white. */
+  /** Swap black and white. */
   flipColors: Tri;
   /** Solving only: show the puzzle as a still diagram, solve it in your head, then rate how it went. */
   paper: Tri;
   /** Paper mode is used only for puzzles whose spaced repetition skill has reached this level. */
   paperFrom?: PaperFrom;
-  /** Backlog: how many puzzles to choose to work on first (see src/progress/backlog.ts). */
-  backlogCount: number;
-  /** Backlog: how many days those puzzles stay a priority. */
-  backlogDays: number;
   /** The app's colors (see src/ui/palettes.ts). */
   theme: ThemeId;
   /** The board's surface; "theme" takes the one that goes with the theme. */
@@ -34,8 +30,6 @@ export const DEFAULT_SETTINGS: Settings = {
   flipColors: 'random',
   paper: 'off',
   paperFrom: 'any',
-  backlogCount: 5,
-  backlogDays: 7,
   theme: 'dojo',
   board: 'theme',
   stones: 'shell',

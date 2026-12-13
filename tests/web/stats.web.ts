@@ -37,8 +37,7 @@ describe('tile stats in the browser', { skip: skipWithoutChrome }, () => {
     const { x, y } = await titleBox(page);
     await page.mouse.move(x, y);
     const t = await expectText(page, 'Joseki mode');
-    for (const s of ['Spaced repetition', 'Guided learning', 'Not added', 'Both sides: Off'])
-      assert.ok(t.includes(s), s);
+    for (const s of ['Spaced repetition', 'Skillbuilder', 'Not added', 'Both sides: Off']) assert.ok(t.includes(s), s);
     await page.mouse.move(2, 2);
     await sleep(300);
     assert.equal(await page.evaluate(`document.querySelectorAll('[aria-label="Puzzle stats"]').length`), 0);
