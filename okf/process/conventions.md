@@ -1,0 +1,27 @@
+---
+type: Playbook
+title: 'Working rules for this repo'
+description: 'Commit, content and Expo rules to follow.'
+tags: [process, conventions]
+generated:
+  by: claude-code/claude-sonnet-5-5
+  at: '2026-12-13'
+---
+
+# Working rules
+
+- Expo changes every SDK: read the `expo` major version and check the matching docs before touching an Expo, EAS or React
+  Native API (AGENTS.md has the steps). Use `npx expo install <package>` to add packages. Never edit `ios/` or `android/` by hand.
+- Never commit or push unless asked. Commit messages end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+- Keep the pure folders free of React (see [layout](/architecture/project-layout.md)).
+- Run `npm run check` before declaring a task done; run only the browser tests a change touches ([Testing](/process/testing.md)).
+- When behavior changes, update the matching concept in this bundle and add a line to `log.md`.
+
+## Copyrighted and scraped puzzles
+
+Never put copyrighted or scraped puzzles (anything downloaded from a website or taken from a book or app without a licence
+that allows redistribution, such as the `scraped/` folder) in the repo, and never include them in any build: not the
+phone apps, the web export, the desktop installers, the store graphics or screenshots, nor test fixtures or built-in samples.
+`scraped/` is git-ignored and for personal use only; keep it that way, and keep it out of Metro, `tsc`, ESLint, the Electron
+bundle and EAS uploads. Only puzzles we wrote, or whose licence allows it (see `tests/fixtures/README.md`), may ship. If
+unsure whether a puzzle may be redistributed, leave it out and ask.

@@ -1,0 +1,47 @@
+---
+okf_version: '0.3'
+title: 'Go Flashcards project knowledge'
+description: 'What the Go Flashcards app does and the rules for changing it, for agents and contributors.'
+---
+
+# Architecture
+
+- [Navigation and screens](architecture/navigation.md) - Own nav stack, three Home modes, browser history.
+- [Project layout and purity rules](architecture/project-layout.md) - Where code lives; pure TS folders.
+- [Themes, boards and stones](architecture/themes-and-boards.md) - Themed styles, look settings, cheap boards.
+
+# Study
+
+- [Skillbuilder](study/skillbuilder.md) - Timed practice replacing guided learning.
+- [Spaced repetition](study/spaced-repetition.md) - Review sessions and pruning.
+- [Joseki mode](study/joseki.md) - Play a puzzle from both sides.
+- [Paper mode](study/paper-mode.md) - Solve a still diagram and self-rate.
+- [Study engine](study/study-engine.md) - Modes, opponent reply, explore, color flip.
+
+# Puzzles and the Editor
+
+- [Collections and soft links](puzzles/collections.md) - Folders, hiding, linking by reference.
+- [Diagram the situation (eyes)](puzzles/diagram-eyes.md) - Eye marks, areas and the solving stage.
+- [Marks, labels, arrows and territory](puzzles/marks-and-graphics.md) - Editor markup and GFX.
+- [Puzzle hash (sgfHash)](puzzles/sgf-hash.md) - Canonical hash for duplicates.
+- [Exporting a puzzle](puzzles/export-sgf.md) - Export SGF from the + menu.
+- [Quiz questions](puzzles/quiz-questions.md) - Multiple choice questions.
+- [Teacher lessons](puzzles/teacher-lessons.md) - Create Lessons flow.
+- [Leaving an editor](editor/discard-changes.md) - The Discard changes guard.
+
+# Sync
+
+- [Cloud sync and the web app](sync/cloud-sync.md) - Google Drive sync, GitHub Pages.
+
+# Desktop and releases
+
+- [Desktop shell](desktop/desktop-shell.md) - Electron around the web export; builds.
+- [KataGo setup](desktop/katago-setup.md) - Finding and installing KataGo.
+- [Splitting a puzzle and KataGo help](desktop/split-puzzle.md) - Split off here; refutation bar.
+- [APK updates](desktop/apk-updates.md) - Update banner and APK versioning.
+
+# Process
+
+- [Testing and checks](process/testing.md) - npm run check, targeted browser tests.
+- [Responsiveness](process/performance.md) - Never stall or lag.
+- [Working rules for this repo](process/conventions.md) - Commit, content and Expo rules; copyrighted puzzles.

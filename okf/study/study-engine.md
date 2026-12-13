@@ -1,0 +1,39 @@
+---
+type: Component
+title: 'Study engine'
+description: 'StudyEngine behavior: modes, color flip, opponent reply, explore, tree.'
+tags: [study, engine]
+generated:
+  by: claude-code/claude-sonnet-5-5
+  at: '2026-12-13'
+---
+
+# Study engine (`src/study/engine.ts`)
+
+Modes: guided (shows the book move; also used for the time-up answer in [Skillbuilder](/study/skillbuilder.md)), unguided and
+explore. Letters (LB) on a puzzle only force a choice when one of them is a correct branch (`choicePoints`); otherwise they just
+explain. A correct end node with eye marks holds the line unsolved: see [Diagram the situation](/puzzles/diagram-eyes.md).
+
+## The opponent's reply
+
+`StudyEngine.play(p)` plays the opponent's reply at once; `play(p, { deferReply: true })` leaves it waiting
+(`replyPending`) and `playReply()` plays it. `Study` defers it and wait `REPLY_DELAY_MS` (200 ms,
+`src/study/engine.ts`) so the reply is seen coming, with its own stone sound; the player cannot move meanwhile, and
+`undo()` / `reset()` drop a reply that was still waiting. Tests:
+`tests/study/reply-delay.test.ts`.
+
+## Explore mode and the tree
+
+In explore mode `StudyEngine` walks the tree: `back()` (the parent; after leaving the book, the previous position),
+`forward()` (`preferredChild` in `src/study/lines.ts`: a branch leading to a correct move, else one not leading only to
+failure, else the first) and `jumpTo(node)`. The left/right arrow keys (`useArrowKeys`, web only) and the tree picture
+(`TreeView`, tap a move) use them; the Editor's move tree has the same picture and keys, and New from game's "Choose the moves" step steps one move with them. `TreeView` redraws only when
+its `layout` changes, so callers memoize the layout (`treeSignature` tells an in-place edited tree apart) and pass a
+stable `onSelect`. Tests: `tests/study/explore-walk.test.ts`, `tests/web/tree.web.ts`.
+
+## Color flip
+
+Whether a puzzle is shown with its colors flipped is decided once, when it opens (`chooseFlip` in `src/study/engine.ts`), and then
+kept: the engine remembers it across a reset, and the study screen (`Screen.flipped` in `App.tsx`) carries it across
+Hints / Solve / Explore (Study is remounted when the mode changes). Explore shows the same colors as solving. A puzzle
+opened again gets a new draw. `tests/web/flip.web.ts` covers it.
