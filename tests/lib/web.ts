@@ -96,6 +96,11 @@ export async function startApp(name: string, options: AppOptions = {}): Promise<
   }
 }
 
+/** Load the app's front page again. (A plain reload now stays on the screen the address names.) */
+export async function reloadHome(page: Page) {
+  await page.goto(new URL('/', page.url()).href, { waitUntil: 'networkidle0' });
+}
+
 export const bodyText = (page: Page) => page.evaluate('document.body.innerText') as Promise<string>;
 
 /** The text of the page plus the labels of icon buttons (the + menu's icons have no text of their own). */

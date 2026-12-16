@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import type { Page } from 'puppeteer-core';
-import { type App, click, expectText, skipWithoutChrome, sleep, startApp } from '../lib/web';
+import { type App, click, expectText, skipWithoutChrome, sleep, startApp, reloadHome } from '../lib/web';
 
 interface Drawn {
   background: string;
@@ -105,7 +105,7 @@ describe('appearance settings in the browser', { skip: skipWithoutChrome }, () =
   });
 
   it('keeps the choice after a reload, on every screen', async () => {
-    await page.reload({ waitUntil: 'networkidle0' });
+    await reloadHome(page);
     await sleep(900);
     await expectText(page, 'How do you want to study?');
     assert.equal((await drawn(page)).background, 'rgb(241, 234, 219)');

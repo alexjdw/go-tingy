@@ -11,6 +11,10 @@ export interface Problem {
   /** Folders below the collection, "Part 1/Peep". */
   folder?: string;
   builtin?: boolean;
+  /** the player marked it as not correct: it is left out of every mode until it is fixed (Settings > Review broken) */
+  broken?: boolean;
+  /** the puzzle's id on OGS (online-go.com) once it was imported from there or sent there, so a second send changes it */
+  ogsId?: number;
   /** present on a multiple choice question (see `src/quiz`) */
   quiz?: Quiz;
 }

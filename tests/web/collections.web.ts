@@ -14,6 +14,7 @@ import {
   clickAria,
   bodyText,
   sleep,
+  reloadHome,
 } from '../lib/web';
 import type { Page } from 'puppeteer-core';
 
@@ -168,7 +169,7 @@ describe('collections', { skip: skipWithoutChrome }, () => {
     await expectText(page, 'Life and death (0)');
     await expectText(page, 'No puzzles here. Move some here');
     await sleep(300);
-    await page.reload({ waitUntil: 'networkidle0' });
+    await reloadHome(page);
     await click(page, 'Browse');
     await expectText(page, 'Life and death (0)');
   });
@@ -280,7 +281,7 @@ describe('a puzzle in two collections (links)', { skip: skipWithoutChrome }, () 
     await expectText(page, 'Pearl two');
     // and the link is saved: it is still there after a reload
     await sleep(300);
-    await page.reload({ waitUntil: 'networkidle0' });
+    await reloadHome(page);
     await click(page, 'Browse');
     await click(page, 'Tactics (4)');
     await expectText(page, 'Pearl two');
@@ -401,7 +402,7 @@ describe('hiding a collection', { skip: skipWithoutChrome }, () => {
     await expectNoText(page, 'Tesuji (3)');
     await expectNoText(page, 'Peep one');
 
-    await page.reload();
+    await reloadHome(page);
     await expectText(page, 'How do you want to study?');
     await click(page, 'Browse');
     await expectText(page, 'Hidden collections (1)');

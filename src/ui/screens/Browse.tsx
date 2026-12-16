@@ -61,6 +61,10 @@ interface Props {
   /** teacher mode: open Create Lessons on a puzzle (leave out to hide the button) */
   onCreateLessons?: (p: Problem) => void;
   onDelete: (p: Problem) => void;
+  /** mark a puzzle as broken: it leaves every mode (and this screen) until it is fixed */
+  onBroken: (p: Problem) => void;
+  /** send a puzzle to OGS (leave out where that is not offered) */
+  onOgs?: (p: Problem) => void;
   onRenameCollection: (collection: string, name: string) => void;
   /** names of the collections left out unless "Hidden collections" is chosen */
   hidden: string[];
@@ -98,6 +102,8 @@ export function Browse({
   onEdit,
   onCreateLessons,
   onDelete,
+  onBroken,
+  onOgs,
   onRenameCollection,
   hidden,
   onHideCollection,
@@ -460,6 +466,25 @@ export function Browse({
             : undefined
         }
         canEdit={!menu?.builtin}
+        onOgs={
+          menu && onOgs && !isQuestion(menu)
+            ? () => {
+                const p = menu;
+                setMenu(null);
+                onOgs(p);
+              }
+            : undefined
+        }
+        onOgsSent={menu?.ogsId !== undefined}
+        onBroken={
+          menu && !menu.builtin
+            ? () => {
+                const p = menu;
+                setMenu(null);
+                onBroken(p);
+              }
+            : undefined
+        }
         onDelete={
           menu && !menu.builtin
             ? () => {

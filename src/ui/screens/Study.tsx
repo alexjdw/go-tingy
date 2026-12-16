@@ -65,6 +65,8 @@ interface Props {
    */
   joseki?: boolean;
   onJosekiChange?: (on: boolean) => void;
+  /** the puzzle doesn't look correct: take it out of every mode (shown as a button when given) */
+  onBroken?: () => void;
   /**
    * Skillbuilder: the puzzle is one of a timed practice. Solving it reports the speed (the screen goes on to the next
    * puzzle); there is no paper mode, joseki or restart, which would dodge the score.
@@ -98,6 +100,7 @@ export function Study({
   onFlipLock,
   joseki = false,
   onJosekiChange,
+  onBroken,
 }: Props) {
   const { width, height: screenH } = useWindowDimensions();
   // Joseki mode: a second pass from the other side, with the same colors as the first.
@@ -420,7 +423,7 @@ export function Study({
             {problem.title}
           </Text>
           <Text style={styles.sub}>
-            {session ? `Review ${session.position} of ${session.total}` : MODE_LABEL[mode]}
+            {session ? `Review ${session.position} of ${session.total}` : mode === 'guided' ? MODE_LABEL[mode] : ''}
             {twoSided ? ` · joseki, side ${side === 'first' ? 1 : 2} of 2` : ''}
             {mode !== 'explore' ? ` · ${(elapsed / 1000).toFixed(0)}s` : ''}
             {engine.flipped ? ' · colors flipped' : ''}
@@ -534,6 +537,7 @@ export function Study({
             }}
           />
         ) : null}
+        {onBroken ? <Btn label="Mark as broken" kind="ghost" onPress={onBroken} /> : null}
         {sidePending ? <Btn label="Other side ›" onPress={otherSide} /> : null}
         {mode === 'explore' ? (
           <>

@@ -29,6 +29,12 @@ interface Props {
   onUnlink?: () => void;
   /** teacher mode: cut the puzzle into lessons (never shown for a question) */
   onCreateLessons?: () => void;
+  /** mark the puzzle as broken (not correct): it leaves every mode until it is fixed */
+  onBroken?: () => void;
+  /** send the puzzle to OGS (online-go.com); shown where that is possible */
+  onOgs?: () => void;
+  /** the puzzle is already on OGS: sending updates it */
+  onOgsSent?: boolean;
   /** a multiple choice question: no joseki mode or SGF export */
   question?: boolean;
   onClose: () => void;
@@ -48,6 +54,9 @@ export function PlusMenu({
   onLink,
   onUnlink,
   onCreateLessons,
+  onBroken,
+  onOgs,
+  onOgsSent,
   question = false,
   onClose,
 }: Props) {
@@ -71,7 +80,15 @@ export function PlusMenu({
               onHover={setCaption}
             />
           </View>
-          {showJoseki || onEdit || onDelete || onExport || onLink || onUnlink || onCreateLessons ? (
+          {showJoseki ||
+          onEdit ||
+          onDelete ||
+          onExport ||
+          onLink ||
+          onUnlink ||
+          onCreateLessons ||
+          onBroken ||
+          onOgs ? (
             <View style={[styles.row, styles.more]}>
               {onJosekiChange && !question ? (
                 <IconButton
@@ -103,6 +120,17 @@ export function PlusMenu({
                   hint={canEdit ? undefined : BUILT_IN_HINT}
                   onHover={setCaption}
                 />
+              ) : null}
+              {onOgs ? (
+                <IconButton
+                  icon="ogs"
+                  label={onOgsSent ? 'Update on OGS' : 'Send to OGS'}
+                  onPress={onOgs}
+                  onHover={setCaption}
+                />
+              ) : null}
+              {onBroken ? (
+                <IconButton icon="broken" label={`Mark ${noun} as broken`} onPress={onBroken} onHover={setCaption} />
               ) : null}
               {onDelete ? (
                 <IconButton icon="delete" danger label={`Delete ${noun}`} onPress={onDelete} onHover={setCaption} />

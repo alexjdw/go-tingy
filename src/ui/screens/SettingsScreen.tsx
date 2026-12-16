@@ -36,12 +36,20 @@ export function SettingsScreen({
   onChange,
   onBack,
   onAbout,
+  onBroken,
+  brokenCount = 0,
+  ogs,
   sync,
 }: {
   settings: Settings;
   onChange: (s: Settings) => void;
   onBack: () => void;
   onAbout?: () => void;
+  /** open the list of puzzles marked as broken */
+  onBroken?: () => void;
+  brokenCount?: number;
+  /** OGS (online-go.com) sign-in; leave out where it is not offered */
+  ogs?: { user: string | null; error?: string; onSignIn: () => void; onSignOut: () => void };
   sync?: SyncApi;
 }) {
   return (
@@ -105,6 +113,33 @@ export function SettingsScreen({
         </View>
       </View>
       {sync?.available ? <SyncCard sync={sync} /> : null}
+      {ogs ? (
+        <View style={styles.card}>
+          <Text style={styles.title}>OGS (online-go.com)</Text>
+          <Text style={styles.desc}>
+            Importing puzzles from OGS needs no account: paste a link in Import SGF. Sign in with your OGS account (the
+            one you already use there) to send your puzzles to your own OGS collections. Graphics OGS has no place for
+            are kept in a block at the end of the description.
+          </Text>
+          {ogs.error ? <Text style={styles.desc}>{ogs.error}</Text> : null}
+          {ogs.user ? <Text style={styles.desc}>Signed in as {ogs.user}</Text> : null}
+          <View style={styles.seg}>
+            {ogs.user ? (
+              <Btn label="Sign out of OGS" kind="ghost" onPress={ogs.onSignOut} />
+            ) : (
+              <Btn label="Sign in to OGS" onPress={ogs.onSignIn} />
+            )}
+          </View>
+        </View>
+      ) : null}
+      {onBroken ? (
+        <Btn
+          label={`Review broken (${brokenCount})`}
+          accessibilityLabel="Review broken puzzles"
+          kind="ghost"
+          onPress={onBroken}
+        />
+      ) : null}
       {onAbout ? <Btn label="About and licenses" kind="ghost" onPress={onAbout} /> : null}
     </ScrollView>
   );

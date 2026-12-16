@@ -5,7 +5,17 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import type { BrowserContext, HTTPRequest, Page } from 'puppeteer-core';
-import { type Site, click, clickAria, expectNoText, expectText, skipWithoutChrome, sleep, startSite } from '../lib/web';
+import {
+  type Site,
+  click,
+  clickAria,
+  expectNoText,
+  expectText,
+  skipWithoutChrome,
+  sleep,
+  startSite,
+  reloadHome,
+} from '../lib/web';
 
 const PUZZLE = { id: 'c-1-a', title: 'Synced puzzle one', sgf: '(;GM[1]SZ[19]PL[B]AB[dd]AW[cd];B[ed]TE[1])' };
 const SECOND = { id: 'c-2-b', title: 'Second device puzzle', sgf: '(;GM[1]SZ[19]PL[B]AB[pp]AW[pq];B[qp]TE[1])' };
@@ -152,7 +162,7 @@ describe('syncing with Google Drive in the browser', { skip: skipWithoutChrome }
     const categories = (page: Page) =>
       page.evaluate(`JSON.parse(localStorage.getItem('categories.v1'))`) as Promise<{ id: string; items: string[] }[]>;
     const syncNow = async (page: Page) => {
-      await page.reload({ waitUntil: 'networkidle0' });
+      await reloadHome(page);
       await sleep(1500);
       await openSettings(page);
       await click(page, 'Sync now');
@@ -182,7 +192,7 @@ describe('syncing with Google Drive in the browser', { skip: skipWithoutChrome }
   const requests = (page: Page) => page.evaluate('window.__tokenRequests || 0') as Promise<number>;
 
   it('reloading the page syncs with the saved token and never asks Google again', async () => {
-    await two.reload({ waitUntil: 'networkidle0' });
+    await reloadHome(two);
     await sleep(1200);
     assert.equal(await requests(two), 0, 'Google was not asked for a token, so no sign-in window');
     assert.equal(await indicator(two), 'Google Drive: signed in');
@@ -193,7 +203,7 @@ describe('syncing with Google Drive in the browser', { skip: skipWithoutChrome }
 
   it('without a usable token it does not pop up Google on its own: the cloud turns amber and a tap signs in', async () => {
     await two.evaluate("sessionStorage.removeItem('gdrive.token')");
-    await two.reload({ waitUntil: 'networkidle0' });
+    await reloadHome(two);
     await sleep(1200);
     assert.equal(await requests(two), 0, 'nothing was requested by itself');
     assert.equal(await indicator(two), 'Google Drive: sign in again');

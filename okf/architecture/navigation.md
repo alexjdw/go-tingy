@@ -1,7 +1,7 @@
 ---
 type: Architecture
 title: 'Navigation and screens'
-description: 'The app uses its own navigation stack, not Expo Router; Home offers three modes; browser history follows the stack.'
+description: 'The app uses its own navigation stack, not Expo Router; Home offers three modes; browser history follows the stack; every screen has an address.'
 tags: [navigation, app]
 generated:
   by: claude-code/claude-sonnet-5-5
@@ -29,5 +29,23 @@ A view opened inside a screen (not on the nav stack) registers with `addBackStep
 On the web each screen is a history entry (`{depth}` state, kept in step in `App.tsx`): in-app Back calls `history.back()`, and the
 browser's Back/Forward move along the stack (`toDepth`, screens left behind are kept for Forward until something new
 is opened). Android uses the hardware back handler. `tests/web/history.web.ts` covers it.
+
+## Addresses (web)
+
+Every screen has its own address, so it can be linked, bookmarked and reloaded (`src/nav/routes.ts`, pure TS; `tests/nav/routes.test.ts`,
+`tests/web/links.web.ts`). Paths are lowercase and hyphenated, with no trailing slash: `/browse`, `/add-puzzles/spaced`, `/spaced-repetition`,
+`/skillbuilder`, `/prune`, `/settings`, `/settings/broken`, `/about`, `/import`, `/new-from-game`, `/puzzles/new`, `/questions/new`, `/puzzles/{id}`
+(`?mode=unguided|explore`; guided when left out), `/puzzles/{id}/edit`, `/puzzles/{id}/lessons`, `/questions/{id}` and
+`/questions/{id}/edit`. Things that only narrow a screen go in the query (`?collection=…&folder=…`).
+
+- The address follows the stack: a new screen is a new history entry (`pushState`), changing the current screen (the study mode, the
+  place in Browse) rewrites it (`replaceState`), and the tab title follows (`titleFor`).
+- A linked address is read when the library has loaded (`resolveRoute`), and its screen opens **on top of Home**, so Back and the
+  browser's Back go up to Home instead of leaving the app. An address that names nothing, or a puzzle that is not in this library,
+  shows Home and the address is corrected to `/`. Puzzle ids are local to a library (a link to one opens only where it exists).
+- Not in the address: the color flip, the Create Lessons step, and anything typed or open inside a screen.
+- The app may be hosted under a sub-path (`experiments.baseUrl`, `process.env.EXPO_BASE_URL`; GitHub Pages serves `/repo`). Links in
+  `public/index.html` therefore can't be relative: the app adds the manifest and icon links itself. Pages has no rewrites, so the
+  workflow copies `index.html` to `404.html`. Any other host needs the same "unknown paths get index.html" rule (`serveDir` does).
 
 See also [Collections](/puzzles/collections.md) (Add puzzles) and [Spaced repetition](/study/spaced-repetition.md).

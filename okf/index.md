@@ -21,6 +21,8 @@ description: 'What the Go Flashcards app does and the rules for changing it, for
 # Puzzles and the Editor
 
 - [Collections and soft links](puzzles/collections.md) - Folders, hiding, linking by reference.
+- [OGS import and export](puzzles/ogs.md) - Take puzzles from online-go.com by link; send your own there.
+- [Broken puzzles](puzzles/broken-puzzles.md) - Mark a puzzle as not correct; review them in Settings.
 - [Diagram the situation (eyes)](puzzles/diagram-eyes.md) - Eye marks, areas and the solving stage.
 - [Marks, labels, arrows and territory](puzzles/marks-and-graphics.md) - Editor markup and GFX.
 - [Puzzle hash (sgfHash)](puzzles/sgf-hash.md) - Canonical hash for duplicates.

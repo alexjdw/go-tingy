@@ -51,7 +51,7 @@ Or do it yourself:
 
 ```bash
 npm install
-npm run web          # opens the app in your browser (the quickest way to try it)
+npm run web          # opens the app in your browser at https://localhost:8443 (set up once, see okf/puzzles/ogs.md)
 npm start            # starts the Expo dev server: press w for web, or scan the QR code with Expo Go
 npm run android      # Android emulator or device (needs Android Studio / a connected device)
 npm run ios          # iOS simulator (macOS with Xcode only)

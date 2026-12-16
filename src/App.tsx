@@ -16,6 +16,7 @@ import { type Attempt, type ProgressMap, computeSkill, recordAttempt } from './p
 import { takeBackStep } from './nav/backSteps';
 import { depthOf, toDepth } from './nav/history';
 import { canGoBack, current, pop, push, replace, reset, type Stack } from './nav/stack';
+import { type Screen, parseRoute, resolveRoute, stripBase, titleFor, urlFor } from './nav/routes';
 import {
   type CollectionLink,
   type LinkStamp,
@@ -45,7 +46,6 @@ import { asyncKv } from './storage/asyncKv';
 import { createLearningStore } from './storage/learning';
 import { DEFAULT_SETTINGS, type Settings, loadSettings, saveSettings } from './storage/settings';
 import { loadDeleted, saveDeleted } from './storage/syncState';
-import type { Mode } from './study/engine';
 import type { Snapshot } from './sync/snapshot';
 import { Btn, applyTheme, theme, themed } from './ui/components/theme';
 import { LookContext } from './ui/components/look';
@@ -91,38 +91,21 @@ import { SkillbuilderScreen } from './ui/screens/SkillbuilderScreen';
 import { Prune } from './ui/screens/Prune';
 import { SessionScreen } from './ui/screens/SessionScreen';
 import { AboutScreen } from './ui/screens/AboutScreen';
+import { BrokenScreen } from './ui/screens/BrokenScreen';
 import { SettingsScreen } from './ui/screens/SettingsScreen';
 import { Study } from './ui/screens/Study';
 import { getBridge } from './analysis/bridge';
-
-type Screen =
-  | { name: 'home' }
-  /** `place`: the collection and folder being looked at, kept for coming back */
-  | { name: 'browse'; addTo?: Category; place?: Placement }
-  | { name: 'skillbuilder' }
-  | { name: 'session' }
-  | { name: 'prune' }
-  | { name: 'settings' }
-  | { name: 'about' }
-  /** `into`: the collection new puzzles go into */
-  | { name: 'import'; into?: Placement }
-  | { name: 'fromGame'; into?: Placement }
-  | { name: 'editor'; problem?: Problem; into?: Placement }
-  | { name: 'questionEditor'; problem?: Problem; into?: Placement }
-  | { name: 'quiz'; problem: Problem }
-  /** teacher mode: cut a puzzle into lessons (the flow state is `lesson` in App) */
-  | { name: 'createLessons'; problem: Problem }
-  | {
-      name: 'study';
-      problem: Problem;
-      mode: Mode;
-      /** the color flip chosen when the puzzle opened, kept while its mode changes */
-      flipped?: boolean;
-    };
+import { OgsSend } from './ui/components/OgsSend';
+import { finishOgsLogin, ogsAvailable, ogsSession, signOutOgs, startOgsLogin } from './ui/ogsAuth';
 
 const learningStore = createLearningStore(asyncKv);
 /** The time, for deletion markers (kept out of the component so that the render lint sees no impure call). */
 const stamp = () => Date.now();
+/** Where the web app is hosted (`/repo` on GitHub Pages, nothing at a domain's root); see experiments.baseUrl. */
+const BASE = process.env.EXPO_BASE_URL ?? '';
+/** The screen the page's address names (read once, when the page loads); null for Home or an address that names none. */
+const addressRoute = () =>
+  Platform.OS === 'web' ? parseRoute(stripBase(window.location.pathname, BASE), window.location.search) : null;
 
 export default function App() {
   // the app's font; the screen stays blank for the moment it takes to load (if it fails, the system font is used)
@@ -216,6 +199,14 @@ export default function App() {
   // Web: one history entry per screen; the browser's Back and Forward buttons move along the stack.
   const forwardRef = useRef<Screen[]>([]);
   const histDepth = useRef(1);
+  /** the route the page was opened on, until the library has loaded and it can be turned into a screen */
+  const landing = useRef(addressRoute());
+  /** the address follows the screen only after a linked address has been opened (or found to name nothing) */
+  /** the OGS account signed in on this tab (see ogsAuth.ts), a message about the last sign-in, and the puzzle being sent */
+  const [ogsUser, setOgsUser] = useState<string | null>(() => ogsSession()?.username ?? null);
+  const [ogsError, setOgsError] = useState('');
+  const [sending, setSending] = useState<Problem | null>(null);
+  const [addressed, setAddressed] = useState(Platform.OS !== 'web');
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     window.history.replaceState({ depth: 1 }, '');
@@ -236,14 +227,32 @@ export default function App() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [backupLearning]);
+  // the address and the tab's title follow the screen: a new screen is a new history entry
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== 'web' || !addressed) return;
+    const url = urlFor(current(stack), BASE);
     if (stack.length > histDepth.current) {
       forwardRef.current = []; // opening something new drops the screens ahead
-      window.history.pushState({ depth: stack.length }, '');
+      window.history.pushState({ depth: stack.length }, '', url);
+    } else if (url !== window.location.pathname + window.location.search) {
+      window.history.replaceState(window.history.state, '', url);
     }
     histDepth.current = stack.length;
-  }, [stack]);
+    document.title = titleFor(current(stack));
+  }, [stack, addressed]);
+  // the manifest and icon are found from the app's base path, since the page may be at any depth under it
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    for (const [rel, file] of [
+      ['manifest', 'manifest.json'],
+      ['apple-touch-icon', 'apple-touch-icon.png'],
+    ]) {
+      const link = document.createElement('link');
+      link.rel = rel;
+      link.href = `${BASE}/${file}`;
+      document.head.appendChild(link);
+    }
+  }, []);
 
   const record = useCallback(
     async (id: string, a: Attempt): Promise<void> => {
@@ -258,7 +267,43 @@ export default function App() {
   const desktop = useMemo(() => getBridge() !== null, []);
 
   // what screens get to see; `custom` keeps everything, so that hiding an entry never deletes it
-  const problems = [...SAMPLES, ...custom.filter(fitsFormat)];
+  const everything = useMemo(() => [...SAMPLES, ...custom.filter(fitsFormat)], [custom]);
+  /** the puzzles marked as broken: in no mode, only in Settings > Review broken */
+  const broken = everything.filter((p) => p.broken);
+  const problems = broken.length ? everything.filter((p) => !p.broken) : everything;
+
+  // A linked address opens its screen on top of Home, so that Back goes somewhere (an address naming nothing, or a
+  // puzzle that is gone, shows Home).
+  useEffect(() => {
+    if (!ready || addressed) return;
+    const route = landing.current;
+    landing.current = null;
+    if (route?.name === 'ogsCallback') {
+      finishOgsLogin(window.location.search)
+        .then((s) => setOgsUser(s.username))
+        .catch((e: Error) => setOgsError(e.message));
+    }
+    const target = route && route.name !== 'home' ? resolveRoute(route, everything) : null;
+    if (target) {
+      window.history.replaceState({ depth: 1 }, '', urlFor({ name: 'home' }, BASE));
+      stackRef.current = [{ name: 'home' }, target];
+      setStack(stackRef.current);
+    }
+    setAddressed(true);
+  }, [ready, addressed, everything]);
+  /** Mark a puzzle as broken (it leaves every mode), or as fixed. */
+  const setBroken = async (id: string, on: boolean) => {
+    const next = custom.map((c) => (c.id === id ? { ...c, broken: on || undefined } : c));
+    setCustom(next);
+    await saveLibrary(next);
+  };
+
+  /** A puzzle was sent to OGS: keep its id there, so the next send changes it. */
+  const setOgsId = async (id: string, ogsId: number) => {
+    const next = custom.map((c) => (c.id === id ? { ...c, ogsId } : c));
+    setCustom(next);
+    await saveLibrary(next);
+  };
 
   const saveProblem = async (p: Problem, draft?: QuizCategory[]) => {
     const editing = screen.name === 'editor' || screen.name === 'questionEditor';
@@ -510,6 +555,15 @@ export default function App() {
               onEdit={(problem) => go({ name: isQuestion(problem) ? 'questionEditor' : 'editor', problem })}
               onCreateLessons={settings.teacherMode ? openLessons : undefined}
               onDelete={(p) => void removeMany([p.id])}
+              onBroken={(p) => void setBroken(p.id, true)}
+              onOgs={
+                ogsAvailable
+                  ? (p) => {
+                      if (ogsSession()) setSending(p);
+                      else void startOgsLogin();
+                    }
+                  : undefined
+              }
               onRenameCollection={(from, to) => void renameCollection(from, to)}
               hidden={settings.hiddenCollections}
               onHideCollection={(c, hide) => saveHidden(setHidden(settings.hiddenCollections, c, hide))}
@@ -538,6 +592,7 @@ export default function App() {
               record={record}
               joseki={joseki}
               onJosekiChange={setJosekiMode}
+              onBroken={(id) => void setBroken(id, true)}
               // from the end screen, Add/Prune replace the session so that Back returns home, not to a new session
               onAddPuzzles={() => swap({ name: 'browse', addTo: 'spaced' })}
               onPrune={() => swap({ name: 'prune' })}
@@ -571,6 +626,14 @@ export default function App() {
               }}
               joseki={joseki.includes(screen.problem.id)}
               onJosekiChange={(on) => setJosekiMode(screen.problem.id, on)}
+              onBroken={
+                screen.problem.builtin
+                  ? undefined
+                  : () => {
+                      void setBroken(screen.problem.id, true);
+                      back();
+                    }
+              }
               onExit={back}
             />
           )}
@@ -584,11 +647,36 @@ export default function App() {
               }}
               onBack={back}
               onAbout={() => go({ name: 'about' })}
+              onBroken={() => go({ name: 'broken' })}
+              brokenCount={broken.length}
+              ogs={
+                ogsAvailable
+                  ? {
+                      user: ogsUser,
+                      error: ogsError,
+                      onSignIn: () => void startOgsLogin(),
+                      onSignOut: () => {
+                        void signOutOgs();
+                        setOgsUser(null);
+                      },
+                    }
+                  : undefined
+              }
               sync={sync}
             />
           )}
 
           {screen.name === 'about' && <AboutScreen onBack={back} />}
+
+          {screen.name === 'broken' && (
+            <BrokenScreen
+              problems={broken}
+              onEdit={(problem) => go({ name: isQuestion(problem) ? 'questionEditor' : 'editor', problem })}
+              onFixed={(p) => void setBroken(p.id, false)}
+              onDelete={(p) => void removeMany([p.id])}
+              onBack={back}
+            />
+          )}
 
           {screen.name === 'editor' && (
             <Editor
@@ -694,6 +782,14 @@ export default function App() {
             />
           )}
         </Fragment>
+        {sending && ogsSession() ? (
+          <OgsSend
+            problem={sending}
+            session={ogsSession()!}
+            onSent={(id) => void setOgsId(sending.id, id)}
+            onClose={() => setSending(null)}
+          />
+        ) : null}
       </SafeAreaView>
     </LookContext.Provider>
   );

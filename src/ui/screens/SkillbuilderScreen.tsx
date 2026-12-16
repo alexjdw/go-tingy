@@ -87,6 +87,8 @@ export function SkillbuilderScreen({
   const names = useMemo(() => collectionsOf(playable, created).filter(([, n]) => n > 0), [playable, created]);
   const [collection, setCollection] = useState<string | null>(null);
   const [minutes, setMinutes] = useState<number>(2);
+  /** the Custom button is chosen: the minutes are typed instead of picked from the presets */
+  const [custom, setCustom] = useState(false);
   const [phase, setPhase] = useState<Phase>('setup');
   const [current, setCurrent] = useState<Problem | null>(null);
   const [round, setRound] = useState(0);
@@ -271,12 +273,18 @@ export function SkillbuilderScreen({
             key={m}
             label={`${m}m`}
             accessibilityLabel={`${m} minutes`}
-            kind={minutes === m ? 'solid' : 'ghost'}
-            onPress={() => setMinutes(m)}
+            kind={!custom && minutes === m ? 'solid' : 'ghost'}
+            onPress={() => {
+              setCustom(false);
+              setMinutes(m);
+            }}
           />
         ))}
+        <Btn label="Custom" kind={custom ? 'solid' : 'ghost'} onPress={() => setCustom(true)} />
       </View>
-      <NumberField label="Or any number of minutes" value={minutes} min={1} max={60} onChange={setMinutes} />
+      {custom ? (
+        <NumberField label="Whole minutes (1-60)" value={minutes} min={1} max={60} onChange={setMinutes} />
+      ) : null}
       <View style={styles.card}>
         <Text style={styles.big}>{label}</Text>
         <Text style={styles.text}>

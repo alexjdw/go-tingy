@@ -20,6 +20,7 @@ import {
   tapBoard,
   bodyText,
   sleep,
+  reloadHome,
 } from '../lib/web';
 import type { Page } from 'puppeteer-core';
 
@@ -175,7 +176,7 @@ describe('journeys', { skip: skipWithoutChrome }, () => {
   });
 
   it('keeps everything after a reload', async () => {
-    await page.reload({ waitUntil: 'networkidle0' });
+    await reloadHome(page);
     await sleep(800);
     await expectText(page, 'How do you want to study?');
     await expectText(page, '1 due now');

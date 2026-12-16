@@ -6,9 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <title>%WEB_TITLE%</title>
     <meta name="theme-color" content="#14161a" />
-    <!-- Relative links, so they also work when the app is hosted under a sub-path (GitHub Pages) -->
-    <link rel="manifest" href="manifest.json" />
-    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <!-- The manifest and icon links are added by the app (src/App.tsx), from its base path: relative ones would break at /puzzles/... -->
     <!-- iPhone: "Add to Home Screen" opens it full screen like an app. The status bar stays solid (not translucent) so
          nothing is drawn under the notch. -->
     <meta name="apple-mobile-web-app-capable" content="yes" />

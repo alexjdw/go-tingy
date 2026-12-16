@@ -14,6 +14,7 @@ import {
   tapBoard,
   bodyText,
   sleep,
+  reloadHome,
 } from '../lib/web';
 import type { Page } from 'puppeteer-core';
 import { pt } from '../lib/helpers';
@@ -65,7 +66,7 @@ describe('joseki mode in the browser', { skip: skipWithoutChrome }, () => {
   it('remembers the puzzle is joseki, after leaving and after a reload', async () => {
     await click(page, '‹ Back');
     await expectText(page, 'Joseki');
-    await page.reload({ waitUntil: 'networkidle0' });
+    await reloadHome(page);
     await sleep(800);
     await click(page, 'Browse');
     await expectText(page, 'Joseki');

@@ -13,7 +13,7 @@ generated:
 Home's Skillbuilder (`SkillbuilderScreen`, pure logic in `src/study/skillbuilder.ts`) replaced guided learning, timed runs,
 Auto, the backlog and priorities. Those are **removed**; do not reintroduce them without being asked.
 
-**Setup:** all puzzles or one collection (`membersOf`), and a time of 1, 2 or 5 minutes or any 1-60 (`SESSION_MINUTES`,
+**Setup:** all puzzles or one collection (`membersOf`), and a time of 1, 2 or 5 minutes or Custom: any whole 1-60 (`SESSION_MINUTES`,
 `sessionMs`). Questions ([quiz](/puzzles/quiz-questions.md)) are left out. **Reset progress** (`resetSet`) clears a set.
 
 **Run:** puzzles come one after another in `<Study mode="unguided" skillbuilder>`. A solve is scored by `solveResult`:

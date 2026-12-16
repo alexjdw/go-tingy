@@ -64,3 +64,9 @@ store.config.json
 
 # downloaded third-party collections (copyright: not for the repo without the authors' permission)
 /scraped/
+
+# local https certificates (mkcert), see okf/puzzles/ogs.md
+.certs/
+
+# OGS client id for local testing (not to be duplicated), see okf/puzzles/ogs.md
+okf/puzzles/ogs-client.local.md

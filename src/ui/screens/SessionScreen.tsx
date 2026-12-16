@@ -22,6 +22,8 @@ interface Props {
   /** ids of the puzzles in joseki mode, and a way to change that */
   joseki: string[];
   onJosekiChange: (id: string, on: boolean) => void;
+  /** mark a puzzle as broken: it leaves the session */
+  onBroken: (id: string) => void;
   onAddPuzzles: () => void;
   onPrune: () => void;
   onDone: () => void;
@@ -39,6 +41,7 @@ export function SessionScreen({
   record,
   joseki,
   onJosekiChange,
+  onBroken,
   onAddPuzzles,
   onPrune,
   onDone,
@@ -87,6 +90,16 @@ export function SessionScreen({
         settings={settings}
         joseki={joseki.includes(problem.id)}
         onJosekiChange={(on) => onJosekiChange(problem.id, on)}
+        onBroken={
+          problem.builtin
+            ? undefined
+            : () => {
+                queue.skip();
+                queue.next();
+                force();
+                onBroken(problem.id);
+              }
+        }
       />
     );
   }

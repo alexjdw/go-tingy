@@ -16,6 +16,10 @@ import {
 import type { BatchItem, Entry } from '../../sgf/importer';
 import { suggestName } from '../../sgf/folders';
 import { LEVEL_COLORS } from '../../progress/skill';
+import { OGS_URL, type OgsPuzzle, fetchCollection, fetchPuzzle, parseOgsLink } from '../../ogs/api';
+import { ogsToSgf } from '../../ogs/convert';
+import { ogsSession } from '../ogsAuth';
+import { ogsFetch } from '../ogsFetch';
 import { Btn, theme, themed } from '../components/theme';
 
 interface Props {
@@ -47,6 +51,8 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
   const [paste, setPaste] = useState('');
   const [notice, setNotice] = useState('');
   const [naming, setNaming] = useState<string | null>(null);
+  const [ogsLink, setOgsLink] = useState('');
+  const [ogsBusy, setOgsBusy] = useState(false);
   const existingNorm = useMemo(() => new Set(existing.map(duplicateKey)), [existing]);
 
   const add = (batch: BatchItem[]) => setEntries((prev) => addToBatch(prev, existingNorm, batch));
@@ -90,6 +96,41 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
     }
   };
 
+  /** Import from OGS: a puzzle or a whole collection, named by its link. Private ones need the OGS sign-in of Settings. */
+  const addFromOgs = async () => {
+    const link = parseOgsLink(ogsLink);
+    if (!link) return setNotice('That is not an OGS puzzle or collection link, like https://online-go.com/puzzle/45');
+    setNotice('');
+    setOgsBusy(true);
+    try {
+      const f = ogsFetch;
+      const token = ogsSession()?.token;
+      const puzzles: OgsPuzzle[] =
+        link.kind === 'puzzle'
+          ? [await fetchPuzzle(f, link.id, token)]
+          : (await fetchCollection(f, link.id, token)).puzzles;
+      const batch: BatchItem[] = [];
+      const warnings = new Set<string>();
+      for (const p of puzzles) {
+        try {
+          const r = ogsToSgf(p.data, p.name, `${OGS_URL}/puzzle/${p.id}`);
+          r.warnings.forEach((w) => warnings.add(w));
+          batch.push({ name: r.title, text: r.sgf, collection: p.collection?.name });
+        } catch (e) {
+          warnings.add(`${p.name}: ${(e as Error).message}`);
+        }
+      }
+      if (!batch.length) setNotice(puzzles.length ? [...warnings].join('. ') : 'OGS has no puzzles there');
+      else if (warnings.size) setNotice([...warnings].join('. '));
+      add(batch);
+      setOgsLink('');
+    } catch (e) {
+      setNotice((e as Error).message);
+    } finally {
+      setOgsBusy(false);
+    }
+  };
+
   const addPasted = () => {
     add([{ name: 'Pasted puzzle', text: paste }]);
     setPaste('');
@@ -130,6 +171,22 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
         style={[styles.input, { height: 90, textAlignVertical: 'top' }]}
       />
       <Btn label="Add pasted text" kind="ghost" onPress={addPasted} disabled={!paste.trim()} />
+      <TextInput
+        value={ogsLink}
+        onChangeText={setOgsLink}
+        placeholder="…or an OGS puzzle or collection link"
+        placeholderTextColor={theme.muted}
+        accessibilityLabel="OGS link"
+        autoCapitalize="none"
+        autoCorrect={false}
+        style={styles.input}
+      />
+      <Btn
+        label={ogsBusy ? 'Fetching from OGS…' : 'Import from OGS'}
+        kind="ghost"
+        onPress={() => void addFromOgs()}
+        disabled={!ogsLink.trim() || ogsBusy}
+      />
       {notice ? <Text style={{ color: LEVEL_COLORS.red }}>{notice}</Text> : null}
       {entries.length ? (
         <Text style={styles.hint}>

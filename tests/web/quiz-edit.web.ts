@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import type { Page } from 'puppeteer-core';
-import { type App, click, clickAria, expectText, skipWithoutChrome, sleep, startApp } from '../lib/web';
+import { type App, click, clickAria, expectText, skipWithoutChrome, sleep, startApp, reloadHome } from '../lib/web';
 
 const PUZZLE = { id: 'c-base', title: 'Base', sgf: '(;GM[1]SZ[9]PL[B]AB[cc](;B[ee]TE[1]))' };
 const PROMPT = 'Which of these is an attachment?';
@@ -153,7 +153,7 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     await clickAria(page, 'Copy from a puzzle to the question');
     await clickAria(page, 'Copy Base');
     await click(page, 'Save question');
-    await page.reload({ waitUntil: 'networkidle0' });
+    await reloadHome(page);
     await sleep(700);
     const q = await question(page);
     assert.equal(q.quiz!.choices[0].text, 'Neither');

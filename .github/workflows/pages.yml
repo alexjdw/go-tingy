@@ -4,6 +4,8 @@
 #   Settings > Pages > Source: GitHub Actions
 #   Settings > Secrets and variables > Actions > Variables: GOOGLE_CLIENT_ID = the Google "Web application" OAuth
 #   client id (public, not a secret). Without it the app works but hides "Sync with Google Drive".
+#   ... Variables: OGS_CLIENT_ID = the OGS (online-go.com) public OAuth2 client id, redirect address
+#   https://<owner>.github.io/<repo>/ogs-callback. Without it Send to OGS is hidden (importing from OGS still works).
 # Only the app itself is published: puzzles from the git-ignored scraped/ folder never are (see AGENTS.md).
 name: Web app
 
@@ -42,7 +44,12 @@ jobs:
       - name: Export the web app
         env:
           EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          EXPO_PUBLIC_OGS_CLIENT_ID: ${{ vars.OGS_CLIENT_ID }}
         run: npx expo export --platform web --output-dir site
+      # GitHub Pages has no rewrites: an address like /repo/puzzles/abc is not a file, so it gets 404.html, which is the
+      # app itself (the app reads the address and opens the screen it names).
+      - name: Let linked addresses open the app
+        run: cp site/index.html site/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
