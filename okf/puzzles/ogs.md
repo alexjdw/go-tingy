@@ -107,4 +107,8 @@ hour. The dialog says how long a share takes, shows its progress and has a Stop 
 "Share the rest" (or sharing again later) sends the remainder. Code: `src/ogs/share.ts` (pure), `OgsShare.tsx`; tests
 `tests/ogs/share.test.ts`, `tests/web/ogs-share.web.ts`.
 
+Checked against the live server (2026-12-16): a private collection that already existed was made public by sharing into it
+(`PATCH` with `private: false`), a player with no sign-in could then read and import it (before, OGS answered 404), and sharing
+again sent nothing.
+
 Two-way sync is not built: OGS lets only a collection's owner change it, so the other player could not write back.
