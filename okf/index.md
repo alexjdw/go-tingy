@@ -8,6 +8,7 @@ description: 'What the Go Flashcards app does and the rules for changing it, for
 
 - [Navigation and screens](architecture/navigation.md) - Own nav stack, three Home modes, browser history.
 - [Project layout and purity rules](architecture/project-layout.md) - Where code lives; pure TS folders.
+- [Target structure (proposal)](architecture/target.md) - Planned libraries and app split; one lint fence.
 - [Themes, boards and stones](architecture/themes-and-boards.md) - Themed styles, look settings, cheap boards.
 
 # Study

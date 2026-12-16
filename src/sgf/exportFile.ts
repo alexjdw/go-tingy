@@ -2,7 +2,7 @@
  * Saving a puzzle to a file: the SGF text (with the puzzle's title as the game name, so it survives the trip) and a
  * file name made from the title. Pure.
  */
-import type { Problem } from '../data/samples';
+import type { Problem } from './problem';
 import { parseSgf, toSgf } from './parser';
 
 /** A file name from a title: no characters a file system refuses, no dots or spaces at the ends, ending in `.sgf`. */

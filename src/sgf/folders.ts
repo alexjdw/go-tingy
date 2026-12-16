@@ -2,7 +2,7 @@
  * Collections are folders of puzzles: a collection has a name, and its puzzles can sit in sub-folders
  * (`Problem.folder`, a path like "Part 1/Peep"). Pure functions for naming, laying out and browsing them.
  */
-import type { Problem } from '../data/samples';
+import type { Problem } from './problem';
 
 /** The parts of a path, split on / and \, without empty, "." or ".." parts. */
 export const pathParts = (p: string): string[] => p.split(/[\\/]/).filter((s) => s && s !== '.' && s !== '..');

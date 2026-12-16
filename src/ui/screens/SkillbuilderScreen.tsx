@@ -11,7 +11,7 @@ import {
 import { type CollectionLink, membersOf } from '../../progress/collectionLinks';
 import { collectionsOf } from '../../sgf/folders';
 import { isQuestion } from '../../quiz/quiz';
-import type { Settings } from '../../storage/settings';
+import type { Settings } from '../../settings/types';
 import {
   SESSION_MINUTES,
   markSeen,

@@ -128,7 +128,7 @@ describe('SGF -> OGS', () => {
   it('keeps graphics and our own marks in a block that only this app reads', () => {
     const { data, warnings } = sgfToOgs(SGF, { title: 'Live' });
     assert.match(data.puzzle_description!, /^Black to live\n\n⟦goflash1 \{/);
-    assert.ok(warnings.some((w) => /block/.test(w)));
+    assert.ok(warnings.some((w) => /cannot show some of your marks/.test(w)));
     const { text, block } = splitBlock(data.puzzle_description!);
     assert.equal(text, 'Black to live');
     assert.deepEqual(block?.r, { GFX: ['black2:ff', 'arrow:aa:cc'] });

@@ -6,7 +6,6 @@ import { SAMPLES, type Problem } from './data/samples';
 import {
   type Category,
   type LearningState,
-  emptyLearningState,
   inCategory,
   isDueNow,
   setCategory,
@@ -27,26 +26,19 @@ import {
   removePuzzleLinks,
   renameLinks,
 } from './progress/collectionLinks';
+import { DEFAULT_SETTINGS, type Settings } from './settings/types';
 import {
-  loadCategories,
-  loadCollectionLinks,
-  loadDeviceId,
-  loadCollections,
-  saveCollectionLinks,
-  loadJoseki,
-  loadLibrary,
-  loadProgress,
-  saveCategories,
-  saveCollections,
-  saveJoseki,
-  saveLibrary,
-  saveProgress,
-} from './storage/persistence';
-import { asyncKv } from './storage/asyncKv';
-import { createLearningStore } from './storage/learning';
-import { DEFAULT_SETTINGS, type Settings, loadSettings, saveSettings } from './storage/settings';
-import { loadDeleted, saveDeleted } from './storage/syncState';
-import type { Snapshot } from './sync/snapshot';
+  categoriesSlice,
+  collectionLinksSlice,
+  collectionsSlice,
+  deletedSlice,
+  josekiSlice,
+  learningSlice,
+  librarySlice,
+  progressSlice,
+  settingsSlice,
+} from './sync/slices';
+import { useAppStore } from './ui/useAppStore';
 import { Btn, applyTheme, theme, themed } from './ui/components/theme';
 import { LookContext } from './ui/components/look';
 import { SharedDefs } from './ui/components/BoardDefs';
@@ -100,7 +92,6 @@ import { OgsShare } from './ui/components/OgsShare';
 import { type Shared, shareKey } from './ogs/share';
 import { finishOgsLogin, ogsAvailable, ogsSession, signOutOgs, startOgsLogin } from './ui/ogsAuth';
 
-const learningStore = createLearningStore(asyncKv);
 /** The time, for deletion markers (kept out of the component so that the render lint sees no impure call). */
 const stamp = () => Date.now();
 /** Where the web app is hosted (`/repo` on GitHub Pages, nothing at a domain's root); see experiments.baseUrl. */
@@ -118,25 +109,30 @@ export default function App() {
     stackRef.current = stack;
   }, [stack]);
   const screen = current(stack);
-  const [custom, setCustom] = useState<Problem[]>([]);
-  const [progress, setProgress] = useState<ProgressMap>({});
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [learning, setLearning] = useState<LearningState>(emptyLearningState());
-  const [joseki, setJoseki] = useState<string[]>([]);
-  /** names of the collections the player made (they exist even while empty) */
-  const [collections, setCollections] = useState<string[]>([]);
-  /** quiz categories: ordered lists of puzzle ids (see src/quiz) */
-  const [categories, setCategories] = useState<QuizCategory[]>([]);
-  /** puzzles linked into a collection other than their home (see src/progress/collectionLinks.ts) */
-  const [collectionLinks, setCollectionLinks] = useState<CollectionLink[]>([]);
-  /** this install's id (`device.v1`): settles which of two devices' link changes is later */
-  const deviceRef = useRef('');
-  const linkStamp = (): LinkStamp => ({ at: stamp(), dev: deviceRef.current });
-  /** puzzles the player deleted -> when, so the deletion reaches their other devices (see src/sync) */
-  const [deleted, setDeleted] = useState<Record<string, number>>({});
-  const [ready, setReady] = useState(false);
-  // the latest learning state, so several updates in one event see each other
-  const learningRef = useRef(learning);
+  const app = useAppStore();
+  const { ready, set: setSlice, update: updateSlice, backup: backupSlice } = app;
+  const {
+    library: custom,
+    progress,
+    settings,
+    learning,
+    joseki,
+    collections, // names of the collections the player made (they exist even while empty)
+    categories, // quiz categories: ordered lists of puzzle ids (see src/quiz)
+    collectionLinks, // puzzles linked into a collection other than their home (see src/progress/collectionLinks.ts)
+    deleted, // puzzles the player deleted -> when, so the deletion reaches their other devices (see src/sync)
+  } = app.values as {
+    library: Problem[];
+    progress: ProgressMap;
+    settings: Settings;
+    learning: LearningState;
+    joseki: string[];
+    collections: string[];
+    categories: QuizCategory[];
+    collectionLinks: CollectionLink[];
+    deleted: Record<string, number>;
+  };
+  const linkStamp = (): LinkStamp => ({ at: stamp(), dev: app.deviceId.current });
   /**
    * Create Lessons: which step is showing and the sections between steps. It lives here because Create Lessons unmounts
    * while the Editor is open on a section ('edit') or while a section is chopped further ('chop').
@@ -166,37 +162,14 @@ export default function App() {
     return () => sub.remove();
   }, []);
 
-  useEffect(() => {
-    // everything is loaded before the app is ready (a sync must never see half-loaded data)
-    void Promise.all([
-      loadLibrary().then(setCustom),
-      loadProgress().then(setProgress),
-      loadSettings().then(setSettings),
-      loadJoseki().then(setJoseki),
-      loadCollections().then(setCollections),
-      loadCategories().then(setCategories),
-      loadCollectionLinks().then(setCollectionLinks),
-      loadDeviceId().then((id) => (deviceRef.current = id)),
-      loadDeleted().then(setDeleted),
-      // the saved state, or the newest backup if it is missing or damaged
-      learningStore.load().then(({ state }) => {
-        learningRef.current = state;
-        setLearning(state);
-      }),
-    ]).then(() => setReady(true));
-  }, []);
-
   /** Change the learning state and save it. Returns the new state. */
-  const updateLearning = useCallback((fn: (s: LearningState) => LearningState) => {
-    const next = fn(learningRef.current);
-    learningRef.current = next;
-    setLearning(next);
-    void learningStore.save(next);
-    return next;
-  }, []);
+  const updateLearning = useCallback(
+    (fn: (s: LearningState) => LearningState) => updateSlice(learningSlice, fn),
+    [updateSlice],
+  );
 
   /** Snapshot the scores; done whenever a guided or timed run is left. */
-  const backupLearning = useCallback(() => void learningStore.backup(learningRef.current), []);
+  const backupLearning = useCallback(() => backupSlice(learningSlice), [backupSlice]);
 
   // Web: one history entry per screen; the browser's Back and Forward buttons move along the stack.
   const forwardRef = useRef<Screen[]>([]);
@@ -260,18 +233,19 @@ export default function App() {
 
   const record = useCallback(
     async (id: string, a: Attempt): Promise<void> => {
-      const next = recordAttempt(progress, id, a);
-      setProgress(next);
-      await saveProgress(next);
+      await setSlice(progressSlice, recordAttempt(progress, id, a));
     },
-    [progress],
+    [progress, setSlice],
   );
 
   /** The desktop app (it has the KataGo bridge): splitting a puzzle is offered there. */
   const desktop = useMemo(() => getBridge() !== null, []);
 
   // what screens get to see; `custom` keeps everything, so that hiding an entry never deletes it
-  const everything = useMemo(() => [...SAMPLES, ...custom.filter(fitsFormat)], [custom]);
+  const everything = useMemo(
+    () => [...(settings.hideSamples ? [] : SAMPLES), ...custom.filter(fitsFormat)],
+    [custom, settings.hideSamples],
+  );
   /** the puzzles marked as broken: in no mode, only in Settings > Review broken */
   const broken = everything.filter((p) => p.broken);
   const problems = broken.length ? everything.filter((p) => !p.broken) : everything;
@@ -298,15 +272,13 @@ export default function App() {
   /** Mark a puzzle as broken (it leaves every mode), or as fixed. */
   const setBroken = async (id: string, on: boolean) => {
     const next = custom.map((c) => (c.id === id ? { ...c, broken: on || undefined } : c));
-    setCustom(next);
-    await saveLibrary(next);
+    await app.set(librarySlice, next);
   };
 
   /** A puzzle was sent to OGS: keep its id there, so the next send changes it. */
   const setOgsId = async (id: string, ogsId: number) => {
     const next = custom.map((c) => (c.id === id ? { ...c, ogsId, ogsHash: shareKey(c) } : c));
-    setCustom(next);
-    await saveLibrary(next);
+    await app.set(librarySlice, next);
   };
 
   /** Puzzles of a shared collection are on OGS now: keep their ids and what was sent, so sharing again sends only changes. */
@@ -316,8 +288,7 @@ export default function App() {
       const s = byId.get(c.id);
       return s ? { ...c, ogsId: s.ogsId, ogsHash: s.hash } : c;
     });
-    setCustom(next);
-    await saveLibrary(next);
+    await app.set(librarySlice, next);
   };
 
   const saveProblem = async (p: Problem, draft?: QuizCategory[]) => {
@@ -326,8 +297,7 @@ export default function App() {
     const next = custom.some((c) => c.id === p.id)
       ? custom.map((c) => (c.id === p.id ? p : c))
       : [...custom, { ...p, ...into }];
-    setCustom(next);
-    await saveLibrary(next);
+    await app.set(librarySlice, next);
     // merged, so that categories which arrived from another device while editing are kept
     if (draft) await changeQuizCategories(mergeCategories(categories, draft, deleted));
     back();
@@ -337,15 +307,13 @@ export default function App() {
   const saveAndEdit = async (made: Problem) => {
     const p = { ...made, ...(screen.name === 'fromGame' ? screen.into : undefined) };
     const next = [...custom, p];
-    setCustom(next);
-    await saveLibrary(next);
+    await app.set(librarySlice, next);
     swap({ name: 'editor', problem: p });
   };
 
   const addMany = async (items: Problem[]) => {
     const next = [...custom, ...items];
-    setCustom(next);
-    await saveLibrary(next);
+    await app.set(librarySlice, next);
     back();
   };
 
@@ -353,8 +321,7 @@ export default function App() {
   const saveLesson = async (made: Problem[], links: CollectionLink[]) => {
     const ids = new Set(made.map((p) => p.id));
     const next = [...custom.filter((c) => !ids.has(c.id)), ...made];
-    setCustom(next);
-    await saveLibrary(next);
+    await app.set(librarySlice, next);
     let names = collections;
     for (const n of [...made.map((p) => p.collection), ...links.map((l) => l.name)]) if (n) names = addName(names, n);
     if (names !== collections) await changeCollections(names);
@@ -367,39 +334,32 @@ export default function App() {
   };
 
   const saveHidden = (hiddenCollections: string[]) => {
-    const next = { ...settings, hiddenCollections };
-    setSettings(next);
-    void saveSettings(next);
+    void app.set(settingsSlice, { ...app.get(settingsSlice), hiddenCollections });
   };
 
   const changeCollections = async (names: string[]) => {
-    setCollections(names);
-    await saveCollections(names);
+    await app.set(collectionsSlice, names);
   };
 
   const changeQuizCategories = async (next: QuizCategory[]) => {
-    setCategories(next);
-    await saveCategories(next);
+    await app.set(categoriesSlice, next);
   };
 
   const changeLinks = async (next: CollectionLink[]) => {
-    setCollectionLinks(next);
-    await saveCollectionLinks(next);
+    await app.set(collectionLinksSlice, next);
   };
 
   const renameCollection = async (from: string, to: string) => {
     const next = renameCollectionIn(custom, from, to);
-    setCustom(next);
     if (to.trim() !== from) await changeLinks(renameLinks(collectionLinks, from, to.trim(), linkStamp()));
     saveHidden(renameHidden(settings.hiddenCollections, problems, from, to, collections));
-    await saveLibrary(next);
+    await app.set(librarySlice, next);
     await changeCollections(renameName(collections, from, to));
   };
 
   const moveToCollection = async (id: string, to: Placement) => {
     const next = movePuzzles(custom, [id], to);
-    setCustom(next);
-    await saveLibrary(next);
+    await app.set(librarySlice, next);
   };
 
   /** Delete a collection. Puzzles linked into another collection are never deleted; `deleteOrphans` decides the rest. */
@@ -418,14 +378,12 @@ export default function App() {
     const drop = new Set(ids);
     const kept = custom.filter((c) => !drop.has(c.id));
     const next = tweak ? tweak(kept) : kept;
-    setCustom(next);
     const hidden = pruneHidden(settings.hiddenCollections, [...SAMPLES, ...next], collections);
     if (hidden.length !== settings.hiddenCollections.length) saveHidden(hidden);
-    await saveLibrary(next);
+    await app.set(librarySlice, next);
     const now = stamp();
     const marks = { ...deleted, ...Object.fromEntries(ids.map((id) => [id, now])) };
-    setDeleted(marks);
-    await saveDeleted(marks);
+    await app.set(deletedSlice, marks);
     const pruned = removePuzzles(categories, ids);
     if (pruned !== categories) await changeQuizCategories(pruned);
     const unlinked = removePuzzleLinks(collectionLinks, ids);
@@ -433,65 +391,18 @@ export default function App() {
   };
 
   // Keep the player's data in step with their Google Drive (web only; see src/sync and src/ui/useSync.ts).
-  const customRef = useRef(custom);
-  const progressRef = useRef(progress);
-  const josekiRef = useRef(joseki);
-  const settingsRef = useRef(settings);
-  const collectionsRef = useRef(collections);
-  const deletedRef = useRef(deleted);
-  const categoriesRef = useRef(categories);
-  const linksRef = useRef(collectionLinks);
-  useEffect(() => {
-    linksRef.current = collectionLinks;
-    customRef.current = custom;
-    progressRef.current = progress;
-    josekiRef.current = joseki;
-    settingsRef.current = settings;
-    deletedRef.current = deleted;
-    collectionsRef.current = collections;
-    categoriesRef.current = categories;
-  }, [custom, progress, joseki, settings, deleted, collections, categories, collectionLinks]);
   const sync = useSync({
     ready,
     busy: screen.name === 'study' || screen.name === 'skillbuilder' || screen.name === 'quiz',
-    getContent: () => ({
-      version: 1,
-      library: customRef.current,
-      deleted: deletedRef.current,
-      progress: progressRef.current,
-      joseki: josekiRef.current,
-      collections: collectionsRef.current,
-      categories: categoriesRef.current,
-      collectionLinks: linksRef.current,
-      learning: learningRef.current,
-      settings: settingsRef.current,
-    }),
-    apply: (m: Snapshot) => {
-      setCustom(m.library);
-      void saveLibrary(m.library);
-      setProgress(m.progress);
-      void saveProgress(m.progress);
-      setJoseki(m.joseki);
-      void saveJoseki(m.joseki);
-      void changeCollections(m.collections ?? []);
-      void changeQuizCategories(m.categories ?? []);
-      void changeLinks(m.collectionLinks ?? []);
-      setDeleted(m.deleted);
-      void saveDeleted(m.deleted);
-      setSettings(m.settings);
-      void saveSettings(m.settings);
-      learningRef.current = m.learning;
-      setLearning(m.learning);
-      void learningStore.save(m.learning);
-    },
-    version: [custom, progress, joseki, learning, settings, deleted, collections, categories, collectionLinks],
+    getContent: app.content,
+    apply: app.apply,
+    version: app.values,
   });
 
   /** Mark or unmark a puzzle as joseki; the app remembers it. */
   const setJosekiMode = (id: string, on: boolean) => {
     const next = on ? (joseki.includes(id) ? joseki : [...joseki, id]) : joseki.filter((x) => x !== id);
-    setJoseki(next);
-    void saveJoseki(next);
+    void app.set(josekiSlice, next);
   };
 
   const toggleCategory = (id: string, cat: Category, on: boolean) => updateLearning((s) => setCategory(s, cat, id, on));
@@ -600,7 +511,7 @@ export default function App() {
               created={collections}
               settings={settings}
               learning={learning}
-              getLearning={() => learningRef.current}
+              getLearning={() => app.get(learningSlice)}
               onLearning={updateLearning}
               onDone={back}
             />
@@ -664,10 +575,7 @@ export default function App() {
           {screen.name === 'settings' && (
             <SettingsScreen
               settings={settings}
-              onChange={(s) => {
-                setSettings(s);
-                void saveSettings(s);
-              }}
+              onChange={(s) => void app.set(settingsSlice, s)}
               onBack={back}
               onAbout={() => go({ name: 'about' })}
               onBroken={() => go({ name: 'broken' })}

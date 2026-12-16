@@ -7,6 +7,7 @@ import { cachedPreview, pictureSgf } from '../../go/thumbnail';
 import { quizOf } from '../../quiz/quiz';
 import type { SkillBar as SkillBarData } from '../../progress/skill';
 import { BoardView } from './Board';
+import { SampleStamp } from './SampleStamp';
 import { SkillBar } from './SkillBar';
 import { StatsHover, StatsSheet } from './TileStats';
 import { Btn, theme, themed } from './theme';
@@ -87,6 +88,7 @@ export function PuzzleTile({ problem, width, bar, badge, caption, tags, stats, a
           <Thumb sgf={picture} width={width - PAD * 2} />
         )}
         {badge ? <View style={styles.badge}>{badge}</View> : null}
+        {problem.builtin ? <SampleStamp small /> : null}
       </View>
       {bar ? <SkillBar bar={bar} /> : null}
       <Text style={styles.title} numberOfLines={1}>

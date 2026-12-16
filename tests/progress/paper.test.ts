@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { type Attempt, attemptScore, computeSkill, worseRating } from '../../src/progress/skill';
 import { SessionQueue } from '../../src/study/session';
-import { DEFAULT_SETTINGS } from '../../src/storage/settings';
+import { DEFAULT_SETTINGS } from '../../src/settings/types';
 import { rollTri } from '../../src/study/engine';
 
 const paperAttempt = (self: Attempt['self']): Attempt => ({

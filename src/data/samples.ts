@@ -1,25 +1,6 @@
-import type { Quiz } from '../quiz/quiz';
+import type { Problem } from '../sgf/problem';
 
-export interface Problem {
-  id: string;
-  title: string;
-  sgf: string;
-  /** SHA-256 of the SGF in a canonical form (`src/sgf/hash.ts`): equal puzzles share it. Not the id; set when saved. */
-  sgfHash?: string;
-  /** The collection (a named folder of puzzles) this puzzle is in, chosen when it was imported. */
-  collection?: string;
-  /** Folders below the collection, "Part 1/Peep". */
-  folder?: string;
-  builtin?: boolean;
-  /** the player marked it as not correct: it is left out of every mode until it is fixed (Settings > Review broken) */
-  broken?: boolean;
-  /** the puzzle's id on OGS (online-go.com) once it was imported from there or sent there, so a second send changes it */
-  ogsId?: number;
-  /** a key for the title and SGF as last sent to OGS (see `shareKey`): sharing a collection again sends only what changed */
-  ogsHash?: string;
-  /** present on a multiple choice question (see `src/quiz`) */
-  quiz?: Quiz;
-}
+export type { Problem };
 
 /**
  * The built-in starter puzzles. They are deliberately simple "capture the stones" problems whose answers can be

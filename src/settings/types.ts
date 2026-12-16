@@ -1,7 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { StoneStyle, SurfaceId } from '../go/look';
 import type { PaperFrom } from '../progress/skill';
-import type { ThemeId } from '../ui/palettes';
+
+/** The color schemes the player can choose (see `src/ui/palettes.ts`). */
+export type ThemeId = 'dojo' | 'paper' | 'focus' | 'path';
 
 export type Tri = 'on' | 'off' | 'random';
 
@@ -23,6 +24,8 @@ export interface Settings {
   hiddenCollections: string[];
   /** Teacher features (Create Lessons and the rest) are shown only when this is on. */
   teacherMode: boolean;
+  /** Leave the built-in sample puzzles out of every list and mode. */
+  hideSamples?: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -35,16 +38,5 @@ export const DEFAULT_SETTINGS: Settings = {
   stones: 'shell',
   hiddenCollections: [],
   teacherMode: false,
+  hideSamples: false,
 };
-
-const KEY = 'settings.v1';
-
-export async function loadSettings(): Promise<Settings> {
-  try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse((await AsyncStorage.getItem(KEY)) ?? '{}') };
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
-}
-
-export const saveSettings = (s: Settings) => AsyncStorage.setItem(KEY, JSON.stringify(s));

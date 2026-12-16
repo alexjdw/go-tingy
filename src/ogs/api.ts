@@ -71,7 +71,7 @@ async function send(f: FetchFn, path: string, init: RequestInit = {}): Promise<u
     } catch {
       // no readable body
     }
-    throw new OgsError(`OGS answered ${res.status}${why}`, res.status);
+    throw new OgsError(`OGS could not do that (error ${res.status}${why})`, res.status);
   }
   return res.json();
 }
@@ -97,7 +97,7 @@ function toPuzzle(raw: RawPuzzle): OgsPuzzle | null {
 
 export async function fetchPuzzle(f: FetchFn, id: number, token?: string): Promise<OgsPuzzle> {
   const p = toPuzzle((await send(f, `/api/v1/puzzles/${id}`, { headers: bearer(token) })) as RawPuzzle);
-  if (!p) throw new OgsError('OGS sent a puzzle in a form this app does not know');
+  if (!p) throw new OgsError('OGS gave an answer this app could not read. Try again later');
   return p;
 }
 
@@ -109,7 +109,7 @@ export async function fetchCollection(f: FetchFn, id: number, token?: string): P
   const headers = bearer(token);
   const info = (await send(f, `/api/v1/puzzles/collections/${id}`, { headers })) as { name?: unknown };
   const list = await send(f, `/api/v1/puzzles/collections/${id}/puzzles/`, { headers });
-  if (!Array.isArray(list)) throw new OgsError('OGS sent a collection in a form this app does not know');
+  if (!Array.isArray(list)) throw new OgsError('OGS gave an answer this app could not read. Try again later');
   const name = typeof info.name === 'string' && info.name ? info.name : `OGS collection ${id}`;
   const puzzles = list
     .slice(0, MAX_COLLECTION)
@@ -143,7 +143,7 @@ function afterWrite(answer: unknown, sent: OgsPuzzleData, knownId?: number): Ogs
   const full = toPuzzle(raw);
   if (full) return full;
   const id = typeof raw.id === 'number' ? raw.id : knownId;
-  if (id === undefined) throw new OgsError('OGS did not say which puzzle it made');
+  if (id === undefined) throw new OgsError('OGS gave an answer this app could not read. Try again later');
   const name = typeof raw.name === 'string' && raw.name ? raw.name : (sent.name ?? `Puzzle ${id}`);
   return { id, name, data: sent };
 }
@@ -162,7 +162,7 @@ export async function updatePuzzle(f: FetchFn, token: string, id: number, data: 
 /** The player's own collections, to choose where a puzzle goes. OGS filters by the owner's number, not the name. */
 export async function myCollections(f: FetchFn, token: string): Promise<{ id: number; name: string }[]> {
   const me = (await send(f, '/api/v1/me/', { headers: bearer(token) })) as { id?: unknown };
-  if (typeof me.id !== 'number') throw new OgsError('OGS did not say who is signed in');
+  if (typeof me.id !== 'number') throw new OgsError('OGS gave an answer this app could not read. Try again later');
   const page = (await send(f, `/api/v1/puzzles/collections/?owner=${me.id}&page_size=100`, {
     headers: bearer(token),
   })) as { results?: { id?: unknown; name?: unknown }[] };
@@ -174,7 +174,8 @@ export async function myCollections(f: FetchFn, token: string): Promise<{ id: nu
 /** Who the token belongs to (their username), or throws if it is no good. */
 export async function whoAmI(f: FetchFn, token: string): Promise<string> {
   const me = (await send(f, '/api/v1/me/', { headers: bearer(token) })) as { username?: unknown };
-  if (typeof me.username !== 'string') throw new OgsError('OGS did not say who is signed in');
+  if (typeof me.username !== 'string')
+    throw new OgsError('OGS gave an answer this app could not read. Try again later');
   return me.username;
 }
 
@@ -193,7 +194,7 @@ export async function createCollection(
     id?: unknown;
     name?: unknown;
   };
-  if (typeof c.id !== 'number') throw new OgsError('OGS made the collection but did not say which');
+  if (typeof c.id !== 'number') throw new OgsError('OGS gave an answer this app could not read. Try again later');
   return { id: c.id, name: typeof c.name === 'string' ? c.name : name };
 }
 

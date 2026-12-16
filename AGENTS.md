@@ -25,11 +25,13 @@ When a change alters behavior, update the matching concept (set `generated.at` t
 
 - The app does **not** use Expo Router; screens come from the nav stack in `src/App.tsx`. Don't add a routes folder without
   discussing it. ([Navigation](okf/architecture/navigation.md))
-- `src/sgf`, `src/go`, `src/quiz`, `src/study`, `src/progress`, `src/sync` and `src/nav` stay free of React and React Native
+- `src/sgf`, `src/go`, `src/quiz`, `src/study`, `src/progress`, `src/sync`, `src/nav` and `src/settings` stay free of React and React Native
   imports. ([Project layout](okf/architecture/project-layout.md))
 - Never read `theme.*` colors at module load: use `themed(() => ({ ... }))`.
   ([Themes](okf/architecture/themes-and-boards.md))
 - Never put copyrighted or scraped puzzles in the repo or any build; if unsure, leave it out and ask.
+  ([Working rules](okf/process/conventions.md))
+- Explain settings and headings in a tooltip (`InfoTitle`), not in text under them; keep visible text short.
   ([Working rules](okf/process/conventions.md))
 - OGS import and export must stay backwards compatible with everything earlier versions wrote; a breaking change keeps the old
   reader and picks it by the version stamp in the description block. ([OGS](okf/puzzles/ogs.md))

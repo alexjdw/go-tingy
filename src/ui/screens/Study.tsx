@@ -10,7 +10,7 @@ import { allPoints, boardDims, type Point, type SgfNode } from '../../sgf/parser
 import { canSplitAt, splitAt } from '../../sgf/split';
 import { layoutTree } from '../../study/treeLayout';
 import { solutionDiagram } from '../../study/diagram';
-import type { Settings } from '../../storage/settings';
+import type { Settings } from '../../settings/types';
 import { BoardView } from '../components/Board';
 import { fitWidth, initialViewport } from '../../go/viewport';
 import {
@@ -23,6 +23,7 @@ import {
   worseRating,
 } from '../../progress/skill';
 import { RatingPrompt } from '../components/RatingPrompt';
+import { SampleStamp } from '../components/SampleStamp';
 import { SolvedStamp } from '../components/SolvedStamp';
 import { TreeView } from '../components/TreeView';
 import { Btn, theme, themed } from '../components/theme';
@@ -480,6 +481,7 @@ export function Study({
           />
         </Pressable>
         {s.status === 'solved' && mode !== 'explore' ? <SolvedStamp /> : null}
+        {problem.builtin ? <SampleStamp /> : null}
       </View>
 
       <Text style={[styles.status, s.status === 'solved' && phase === 'play' && { color: LEVEL_COLORS.green }]}>

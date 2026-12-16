@@ -5,14 +5,14 @@ description: 'Where code lives and which folders must stay free of React.'
 tags: [layout, conventions]
 generated:
   by: claude-code/claude-sonnet-5-5
-  at: '2026-12-13'
+  at: '2026-12-16'
 ---
 
 # Project layout
 
 ```
 index.ts                  entry point (registerRootComponent)
-src/App.tsx               screen switching, persistence wiring
+src/App.tsx               screen switching and wiring; the player's data comes from useAppStore
 src/sgf/                  parser, validator, normalizer, editing helpers, encoding, archives, importer,
                           fromGame (a game -> a puzzle: moves + crop), folders (collections and their
                           folders: naming an import, browsing, rename) (pure TS)
@@ -43,8 +43,13 @@ src/sgf/lessonCuts.ts     the cuts and cut-offs a teacher chose, with undo; less
                           lessonFlow.ts the sections edited in turn; lessonPlace.ts the collection step      (pure TS)
 src/sgf/fingerprint.ts    "did the content change", for the Discard changes guard                  (pure TS)
 src/ui/stoneCascade.ts, lessonKeys.ts   the soft stone sounds of the jump (planner), single-key commands (web)
-src/storage/              AsyncStorage persistence for library, progress, settings, learning (+15 backups)
-src/data/samples.ts       built-in demo problems and the Problem type
+src/settings/types.ts     Settings, Tri, ThemeId and DEFAULT_SETTINGS (pure TS)
+src/sync/slices/          one file per slice of the player's data (library, progress, settings, joseki, collections, categories,
+                          collectionLinks, deleted, learning) and the list SLICES: storage key, empty, parse, merge, canonical (pure TS)
+src/storage/sliceStore.ts load and save any slice in a key-value store (learning keeps 15 rolling backups)
+src/storage/              what stays on this device and is never synced: device id, browse order, the sync meta
+src/ui/useAppStore.ts     React state for every slice: loaded once, saved on every change, handed to the sync
+src/data/samples.ts       built-in demo problems (the Problem type is in src/sgf/problem.ts)
 src/ui/screens/           Home, Browse, SkillbuilderScreen, SessionScreen, Prune, Study, Editor, FromGame (New from game), ImportScreen, SettingsScreen, CreateLessons (teacher mode)
 src/ui/components/        Board (SVG), PuzzleTile/PuzzleGrid/PlusMenu/CollectionBar,
                           LearningBadge (SVG: red, yellow, green dots, gold star, diamond), SkillBar (no numbers), ChipRow, ScreenHeader, theme + Btn
@@ -57,9 +62,13 @@ store/                    store listing text, privacy policy/answers, graphics, 
 scripts/                  asset generation (icons, screenshots) and the store-readiness checks
 ```
 
-Keep everything under `src/sgf`, `src/go`, `src/quiz`, `src/study`, `src/progress`, `src/sync` and `src/nav` free of React and React Native imports so it
-stays testable in plain Node.
+Keep everything under `src/sgf`, `src/go`, `src/quiz`, `src/study`, `src/progress`, `src/sync`, `src/nav` and `src/settings` free of React and
+React Native imports so it stays testable in plain Node. These folders are libraries: ESLint (`no-restricted-imports` in `eslint.config.js`) also
+stops them importing the app side (`src/storage`, `src/ui`, `src/ogs`, `src/data` and `App.tsx`), so a type they share lives inward: the
+`Settings` types in `src/settings/types.ts` (storage only loads and saves them) and the `Problem` type in `src/sgf/problem.ts`. The app side may
+import freely. See [Target structure](/architecture/target.md).
 
-Keep everything under `src/sgf`, `src/go`, `src/quiz`, `src/study`, `src/progress`, `src/sync` and `src/nav` free of React and React Native imports so it stays testable in plain Node.
+`max-lines` warns on a file past 300 lines (blank lines and comments not counted). A file that was already past it is listed in
+`eslint.config.js` at its size on 2026-12-16 as an error, so it cannot grow: lower the number when it shrinks and delete the entry under 300.
 
 Styles, boards and stones are described in [Themes, boards and stones](/architecture/themes-and-boards.md).

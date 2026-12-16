@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { type Level, reachedPaperLevel } from '../../src/progress/skill';
-import { DEFAULT_SETTINGS } from '../../src/storage/settings';
+import { DEFAULT_SETTINGS } from '../../src/settings/types';
 
 describe('paper mode from skill', () => {
   it('has no limit by default', () => {

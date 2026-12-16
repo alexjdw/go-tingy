@@ -153,8 +153,8 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
       <Text style={styles.h1}>Import SGF</Text>
       <Text style={styles.hint}>
         Pick .sgf, .sgf.gz or .zip files{Platform.OS === 'web' ? ', or a whole folder' : ''}. A file can hold a whole
-        collection of puzzles; each one is split out and validated before import. When you import several puzzles you
-        choose a name for their collection.
+        collection of puzzles. Each puzzle is checked before it is imported, and several at once go into a collection
+        you name.
       </Text>
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         <Btn label="Choose files…" onPress={pickFiles} />

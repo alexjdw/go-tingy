@@ -341,11 +341,13 @@ export function sgfToOgs(sgf: string, options: ExportOptions): OgsExport {
   if (top.length) tree.branches = top;
 
   if (flattened)
-    warnings.push(`${flattened} step${flattened === 1 ? '' : 's'} without a move were left out (OGS has no such step)`);
+    warnings.push(`${flattened} step${flattened === 1 ? '' : 's'} without a move were left out (OGS cannot show them)`);
   if (colorBreaks)
     warnings.push('Some moves do not alternate in color; OGS plays the colors in turn, so they will differ there');
   if (sidecar.r || sidecar.n)
-    warnings.push('Graphics and other marks OGS has no place for are kept in a block at the end of the description');
+    warnings.push(
+      'OGS cannot show some of your marks and graphics. They are saved at the end of the description, which other players there see too',
+    );
 
   const description = [comment(root).trim(), sidecar.r || sidecar.n ? writeBlock(sidecar) : '']
     .filter(Boolean)

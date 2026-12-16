@@ -86,5 +86,83 @@ module.exports = defineConfig([
     rules: { 'import/namespace': 'off' },
   },
 
+  {
+    // The pure folders are libraries: they know nothing about React or the app. Libraries never import the app side
+    // (storage, ui, ogs and the built-in sample data); the app side may import freely. See okf/architecture/target.md.
+    files: ['src/{sgf,go,quiz,study,progress,sync,nav,settings}/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['react', 'react-native', 'react-native/*'], message: 'This folder stays free of React.' },
+            {
+              group: [
+                '**/storage',
+                '**/storage/**',
+                '**/ui',
+                '**/ui/**',
+                '**/ogs',
+                '**/ogs/**',
+                '**/data/**',
+                '**/App',
+              ],
+              message: 'A library must not import the app side. Move the shared type or function inward.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
+    // Size: a file past 300 lines warns. Files that are already past it are listed below at their current size as an
+    // error, so they cannot grow; lower a number when a file shrinks, and delete the entry once it is under 300.
+    files: ['src/**'],
+    rules: { 'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }] },
+  },
+  // Baseline, counted without blank lines and comments, as of 2026-12-16.
+  { files: ['src/App.tsx'], rules: { 'max-lines': ['error', { max: 663, skipBlankLines: true, skipComments: true }] } },
+  {
+    files: ['src/ui/screens/Editor.tsx'],
+    rules: { 'max-lines': ['error', { max: 594, skipBlankLines: true, skipComments: true }] },
+  },
+  {
+    files: ['src/ui/screens/CreateLessons.tsx'],
+    rules: { 'max-lines': ['error', { max: 554, skipBlankLines: true, skipComments: true }] },
+  },
+  {
+    files: ['src/study/engine.ts'],
+    rules: { 'max-lines': ['error', { max: 533, skipBlankLines: true, skipComments: true }] },
+  },
+  {
+    files: ['src/ui/screens/Study.tsx'],
+    rules: { 'max-lines': ['error', { max: 513, skipBlankLines: true, skipComments: true }] },
+  },
+  {
+    files: ['src/ui/screens/Browse.tsx'],
+    rules: { 'max-lines': ['error', { max: 490, skipBlankLines: true, skipComments: true }] },
+  },
+  {
+    files: ['src/ui/components/Board.tsx'],
+    rules: { 'max-lines': ['error', { max: 347, skipBlankLines: true, skipComments: true }] },
+  },
+  {
+    files: ['src/ui/screens/FromGame.tsx'],
+    rules: { 'max-lines': ['error', { max: 338, skipBlankLines: true, skipComments: true }] },
+  },
+  {
+    files: ['src/ui/components/boardTools.tsx'],
+    rules: { 'max-lines': ['error', { max: 308, skipBlankLines: true, skipComments: true }] },
+  },
+  {
+    files: ['src/ui/screens/SkillbuilderScreen.tsx'],
+    rules: { 'max-lines': ['error', { max: 307, skipBlankLines: true, skipComments: true }] },
+  },
+  {
+    files: ['src/ogs/convert.ts'],
+    rules: { 'max-lines': ['error', { max: 304, skipBlankLines: true, skipComments: true }] },
+  },
+
   prettier,
 ]);

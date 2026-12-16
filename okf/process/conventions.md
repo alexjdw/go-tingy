@@ -17,6 +17,9 @@ generated:
 - Run `npm run check` before declaring a task done; run only the browser tests a change touches ([Testing](/process/testing.md)).
 - Anything that goes to or comes from OGS stays backwards compatible: a breaking format change keeps the old reader and is chosen by
   the version stamp in the puzzle's description block ([OGS](/puzzles/ogs.md#compatibility-rule-ogs-import-and-export-must-stay-backwards-compatible)).
+- Keep explanations out of the way: a setting or heading gets a short title and its explanation in a tooltip (`InfoTitle`:
+  hover on the web, or tap the small "i"), not a line of description under it. Leave out text that explains how the app works
+  rather than what the player can do.
 - When behavior changes, update the matching concept in this bundle and add a line to `log.md`.
 
 ## Copyrighted and scraped puzzles

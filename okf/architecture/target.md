@@ -1,0 +1,66 @@
+---
+type: Architecture
+title: 'Target structure (proposal)'
+description: 'Proposed layering: three libraries (core, domain, ui-kit) that never import the app, and an unrestricted app side. Not yet built.'
+tags: [layout, proposal, lint]
+generated:
+  by: claude-code/claude-sonnet-5-5
+  at: '2026-12-16'
+---
+
+# Target structure (proposal)
+
+Status: **proposal; moves 0 and 1 are done (2026-12-16), the rest is not built.** Today's layout is in [Project layout](/architecture/project-layout.md). This
+page records where the code is meant to go and the order to get there, so each step can land on its own.
+
+## The shape
+
+Libraries of pure and UI functions, and one app that composes them.
+
+| Folder      | Role                                                                            | May import                   |
+| ----------- | ------------------------------------------------------------------------------- | ---------------------------- |
+| `app/`      | Composition root: providers, nav shell, web history, wiring                     | anything                     |
+| `features/` | Screens and hooks per feature (skillbuilder, editor, browse, session, settings) | anything, other features too |
+| `data/`     | Slice registry, AsyncStorage and Drive adapters, app store, backups             | domain, core (convention)    |
+| `ui-kit/`   | Library: Board, Btn, theme, ChipRow, palettes, no feature knowledge             | core, domain types           |
+| `domain/`   | Library: study engine, scoring, scheduling, sync merge, settings types          | core                         |
+| `core/`     | Library: sgf, go, quiz model, hash; pure and dependency-free                    | nothing                      |
+
+## The one enforced rule
+
+`core/`, `domain/` and `ui-kit/` never import `data/`, `features/` or `app/`. `core/` and `domain/` also never import React or
+React Native. Both are ESLint `no-restricted-imports` blocks.
+
+The app side is deliberately **unrestricted**: no deep-import rule, no "features may only import X" rule, features may share
+code with each other. The "may import" entry for `data/` is a convention, not a lint rule. Add a rule only when a real
+problem shows up, not in advance.
+
+## Moves, in order (each lands green)
+
+0. **Fix the leaks, add lint (done).** Move the `Settings`, `Tri` and `ThemeId` types to `src/settings/types.ts`; `storage/settings.ts`
+   was deleted (the settings slice loads and saves). Today `study/engine.ts` and `sync/snapshot.ts` import types from `storage/settings`. `Problem` moved
+   to `src/sgf/problem.ts` for the same reason (ten library files imported it from `src/data/samples`). The library fence and
+   `max-lines` are in `eslint.config.js`: warn past 300 lines, and the 11 files already past it are listed at their current size
+   as errors, so they cannot grow.
+1. **Slice registry (done, 2026-12-16).** One `Slice<T>` shape (`key`, `empty`, `parse`, `merge`, optional `backups`) and a `SLICES` list
+   (library, progress, settings, joseki, collections, categories, collectionLinks, deleted, learning). Load, save, backup and
+   sync iterate the list; one contract test covers every slice. `App.tsx` stops wiring each slice by hand.
+2. **Screen registry.** `defineScreen({ name, path, title, render })`; the nav stack, address bar and titles read the registry
+   instead of switching on names.
+3. **`StudyContext`.** A discriminated union (`browse | session | skillbuilder | answer`) replaces Study's 13 optional props,
+   of which only 4 combinations are meant.
+4. **Split big files** along their existing seams (App, study engine, Editor, CreateLessons, Study). A seam is dropped if the
+   split does not read better.
+5. **Feature folders** by `git mv` (history kept), last because it touches the most files and changes no behavior.
+
+## Guardrails
+
+- Storage keys and the sync snapshot format stay byte-compatible (`learning.v1`, `library.v1` and the rest).
+- Each step is green on `npm run check` and the browser tests it touches.
+- No behavior changes while moving code. This file and the matching concepts are updated in the same pull request as each move.
+
+## Measured on 2026-12-16
+
+`App.tsx` 845 lines and 51 hook calls; `study/engine.ts` 682; `Editor.tsx` 662; `CreateLessons.tsx` 624; `Study.tsx` 589;
+`Browse.tsx` 526. Two layering leaks (above). Four screens import the `Settings` type from storage; `Browse`
+(`loadBrowseOrder`) and `useSync` (`loadSyncSettings`) call storage directly.

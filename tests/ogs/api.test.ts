@@ -92,7 +92,7 @@ describe('reading from OGS', () => {
       '/api/v1/puzzles/7': [401, {}],
     });
     await assert.rejects(fetchPuzzle(s.f, 9, 'SECRET'), /no such puzzle/);
-    await assert.rejects(fetchPuzzle(s.f, 8, 'SECRET'), /answered 500: boom/);
+    await assert.rejects(fetchPuzzle(s.f, 8, 'SECRET'), /error 500: boom/);
     await assert.rejects(
       fetchPuzzle(s.f, 7, 'SECRET'),
       (e: OgsError) => e.status === 401 && !e.message.includes('SECRET'),

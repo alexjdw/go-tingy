@@ -478,10 +478,7 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
 
       {step === 'tree' && (
         <View style={styles.panel}>
-          <Text style={styles.hint}>
-            Tap to play {nextColor === 'B' ? 'Black' : 'White'}. Moves alternate; each node can be marked correct,
-            incorrect or neutral.
-          </Text>
+          <Text style={styles.hint}>Tap to play {nextColor === 'B' ? 'Black' : 'White'}.</Text>
           <Text style={styles.crumbs}>{crumbs.length ? crumbs.join('  →  ') : 'Start position'}</Text>
           <TreeView layout={treeLayout} current={cursor} onSelect={setCursor} />
 
@@ -644,6 +641,9 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
           />
         ) : null}
       </View>
+      {step === 'tree' && !engine.available ? (
+        <Text style={styles.hint}>KataGo second opinions are available in the desktop app.</Text>
+      ) : null}
     </ScrollView>
   );
 }

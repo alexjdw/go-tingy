@@ -5,7 +5,7 @@ import { MARK_KINDS, type MarkKind, splitLabel } from '../sgf/markup';
 import { type EyeTarget, type PlacedMark, DIAGRAM_KINDS, checkDiagram, diagramTargets } from './eyes';
 import { preferredChild, solutionKids } from './lines';
 import type { Attempt } from '../progress/skill';
-import type { Tri } from '../storage/settings';
+import type { Tri } from '../settings/types';
 import {
   type Color,
   type Dims,

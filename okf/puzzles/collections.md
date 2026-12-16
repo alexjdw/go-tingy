@@ -44,3 +44,9 @@ the off marks; deleting a collection (and renaming, for the old name) leaves off
 the other device. Deleting a puzzle removes its ids and marks (`deleted.v1` syncs that). Off marks older than 90 days
 (`TOMBSTONE_MS`) are dropped in a merge: a device offline longer may bring an unlink back. An older app drops `marks` when
 it saves, so its unlinks do not sync. Entries with empty `ids` are not collections to show (chips ignore them). Tests: `tests/progress/collection-links.test.ts`, `tests/web/collections.web.ts`.
+
+## Sample puzzles
+
+The built-in practice puzzles (`SAMPLES`, `builtin: true`) carry a **SAMPLE** stamp (`SampleStamp`: bottom left of a tile, top left of the board
+in Study). Settings > Sample puzzles > Hide leaves them out of every list and mode (`Settings.hideSamples`; `everything` in `App.tsx` drops them
+before anything else sees them, and nothing is deleted). Test: `tests/web/samples.web.ts`.

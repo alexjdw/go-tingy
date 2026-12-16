@@ -1,11 +1,12 @@
 import { ScrollView, View } from 'react-native';
 import { Text } from '../components/AppText';
 import { PAPER_FROM, type PaperFrom } from '../../progress/skill';
-import type { Settings, Tri } from '../../storage/settings';
+import type { Settings, Tri } from '../../settings/types';
 import { Board } from '../../go/board';
 import { SURFACES, type SurfaceId } from '../../go/look';
 import { BoardView } from '../components/Board';
 import { THEMES, THEME_IDS } from '../palettes';
+import { InfoTitle } from '../components/InfoTitle';
 import { Btn, theme, themed } from '../components/theme';
 import type { SyncApi } from '../useSync';
 
@@ -15,7 +16,7 @@ const ROWS: { key: TriKey; title: string; desc: string }[] = [
   {
     key: 'markChoices',
     title: 'Mark the correct choices',
-    desc: 'Unguided only. Replays the problem up to a point with several good moves and asks you to mark all of them before you play one. On: always. Random: sometimes. Off: never.',
+    desc: 'Unguided only: before you play, mark every good move. On: always. Random: sometimes. Off: never.',
   },
   {
     key: 'flipColors',
@@ -25,7 +26,7 @@ const ROWS: { key: TriKey; title: string; desc: string }[] = [
   {
     key: 'paper',
     title: 'Paper mode',
-    desc: 'Solving only. Shows the puzzle as a still diagram: solve it in your head, tap Done, then say how it went. Your answer counts toward spaced repetition scores. On: always. Random: sometimes. Off: never.',
+    desc: 'A still diagram: solve it in your head, then say how it went. On: always. Random: sometimes. Off: never.',
   },
 ];
 
@@ -61,8 +62,7 @@ export function SettingsScreen({
       <AppearanceCard settings={settings} onChange={onChange} />
       {ROWS.map((r) => (
         <View key={r.key} style={styles.card}>
-          <Text style={styles.title}>{r.title}</Text>
-          <Text style={styles.desc}>{r.desc}</Text>
+          <InfoTitle title={r.title} tip={r.desc} />
           <View style={styles.seg}>
             {OPTIONS.map((o) => (
               <Btn
@@ -76,12 +76,10 @@ export function SettingsScreen({
         </View>
       ))}
       <View style={styles.card}>
-        <Text style={styles.title}>Paper mode from skill</Text>
-        <Text style={styles.desc}>
-          Paper mode is used only for puzzles you know well in spaced repetition: those whose level has reached this
-          one. Any: no limit. Green, Silver or Gold: only once the puzzle is that strong. Puzzles below it are played on
-          the board as usual. It has no effect while Paper mode is off.
-        </Text>
+        <InfoTitle
+          title="Paper mode from skill"
+          tip="Only puzzles that have reached this level use paper mode; the rest are played on the board. Any: every puzzle."
+        />
         <View style={styles.seg}>
           {PAPER_FROM.map((o: PaperFrom) => (
             <Btn
@@ -95,11 +93,7 @@ export function SettingsScreen({
         </View>
       </View>
       <View style={styles.card}>
-        <Text style={styles.title}>Teacher mode</Text>
-        <Text style={styles.desc}>
-          Turns on the tools for teachers, such as Create Lessons, which cuts a demonstration into sections and labels
-          its branches. Off: the app shows none of them.
-        </Text>
+        <InfoTitle title="Teacher mode" tip="Shows the tools for teachers, such as Create Lessons." />
         <View style={styles.seg}>
           {([true, false] as const).map((on) => (
             <Btn
@@ -112,15 +106,30 @@ export function SettingsScreen({
           ))}
         </View>
       </View>
+      <View style={styles.card}>
+        <InfoTitle
+          title="Sample puzzles"
+          tip="The practice puzzles that come with the app. Hiding them removes them from every list and mode; your own puzzles are not affected."
+        />
+        <View style={styles.seg}>
+          {([false, true] as const).map((hide) => (
+            <Btn
+              key={String(hide)}
+              label={hide ? 'Hide' : 'Show'}
+              accessibilityLabel={`Sample puzzles ${hide ? 'hidden' : 'shown'}`}
+              kind={!!settings.hideSamples === hide ? 'solid' : 'ghost'}
+              onPress={() => onChange({ ...settings, hideSamples: hide })}
+            />
+          ))}
+        </View>
+      </View>
       {sync?.available ? <SyncCard sync={sync} /> : null}
       {ogs ? (
         <View style={styles.card}>
-          <Text style={styles.title}>OGS (online-go.com)</Text>
-          <Text style={styles.desc}>
-            Importing puzzles from OGS needs no account: paste a link in Import SGF. Sign in with your OGS account (the
-            one you already use there) to send your puzzles to your own OGS collections. Graphics OGS has no place for
-            are kept in a block at the end of the description.
-          </Text>
+          <InfoTitle
+            title="OGS (online-go.com)"
+            tip="To import from OGS, paste a link in Import SGF; no account is needed. Sign in to send or share your puzzles there."
+          />
           {ogs.error ? <Text style={styles.desc}>{ogs.error}</Text> : null}
           {ogs.user ? <Text style={styles.desc}>Signed in as {ogs.user}</Text> : null}
           <View style={styles.seg}>
@@ -201,7 +210,6 @@ function AppearanceCard({ settings, onChange }: { settings: Settings; onChange: 
       )}
       {choices('board', 'Board', BOARDS)}
       {choices('stones', 'Stones', STONES)}
-      <Text style={styles.desc}>Paper mode keeps its own flat diagram.</Text>
       <View style={styles.preview} accessibilityLabel="Board preview">
         <BoardView
           board={sampleBoard}
@@ -226,11 +234,10 @@ function SyncCard({ sync }: { sync: SyncApi }) {
   const busy = sync.status === 'syncing';
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Sync with Google Drive</Text>
-      <Text style={styles.desc}>
-        Keeps your puzzles, progress and settings in a private, hidden folder of your own Google Drive, so every device
-        you sign in on has them. The app can see only that folder, nothing else in your Drive.
-      </Text>
+      <InfoTitle
+        title="Sync with Google Drive"
+        tip="Keeps your puzzles, progress and settings in a hidden folder of your own Google Drive, so your other devices have them. The app sees only that folder."
+      />
       {sync.connected ? (
         <Text style={styles.desc}>
           {busy ? 'Syncing…' : `Last synced: ${when(sync.lastSyncedAt)}`}

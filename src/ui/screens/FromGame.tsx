@@ -25,6 +25,7 @@ import { readPickedFile } from '../../sgf/importer';
 import { coordName } from '../../sgf/parser';
 import { fullViewport } from '../../go/viewport';
 import { BoardView } from '../components/Board';
+import { InfoTitle } from '../components/InfoTitle';
 import { Btn, theme, themed } from '../components/theme';
 import { useArrowKeys } from '../keys';
 
@@ -223,10 +224,11 @@ export function FromGame({ onCancel, onSave }: Props) {
             <Btn label="First move here" onPress={() => setFirst(cursor)} />
             <Btn label="Last move here" onPress={() => setLast(cursor)} />
           </View>
-          <Text style={styles.hint}>
-            The puzzle starts with the board as it is just before move {start + 1}, and its solution is {range} (
-            {end - start} move{end - start === 1 ? '' : 's'}).
-          </Text>
+          <InfoTitle
+            title={`Solution: ${range} (${end - start} move${end - start === 1 ? '' : 's'})`}
+            titleStyle={styles.hint}
+            tip={`The puzzle starts with the board as it is just before move ${start + 1}, and its solution is ${range}.`}
+          />
           <View style={styles.row}>
             <Btn label="‹ Back" kind="ghost" onPress={() => setStep('game')} />
             <Btn label="Next ›" onPress={toArea} />
@@ -243,7 +245,6 @@ export function FromGame({ onCancel, onSave }: Props) {
           <Text style={styles.big}>
             Area: {size.cols}×{size.rows}
           </Text>
-          <Text style={styles.hint}>Move each side out (+) or in (−) to cut away what you do not need.</Text>
           {(['top', 'bottom', 'left', 'right'] as CropSide[]).map((side) => (
             <View key={side} style={styles.row}>
               <Text style={[styles.hint, styles.sideName]}>{side[0].toUpperCase() + side.slice(1)}</Text>

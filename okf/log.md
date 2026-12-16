@@ -1,5 +1,21 @@
 # Directory Update Log
 
+## 2026-12-16 (move 1: slice registry)
+
+- **Update** - `architecture/project-layout.md`, `architecture/target.md`, `sync/cloud-sync.md`: the player's data is nine slices in `src/sync/slices`; `snapshot.ts`, `src/storage/sliceStore.ts` and `useAppStore` walk that list; `App.tsx` no longer wires each slice by hand.
+
+## 2026-12-16 (move 0 of the target structure)
+
+- **Update** - `architecture/project-layout.md`, `architecture/target.md`, `AGENTS.md`: Settings types now in `src/settings/types.ts`, `Problem` in `src/sgf/problem.ts`; ESLint stops the pure folders importing React or the app side; `max-lines` warns at 300 with a baseline.
+
+## 2026-12-16 (target structure)
+
+- **Create** - `architecture/target.md`: proposed layering (libraries core, domain, ui-kit that never import the app side; unrestricted app side), the six ordered moves and the guardrails. Proposal only, nothing built.
+
+## 2026-12-16 (tooltips, samples)
+
+- **Update** - `process/conventions.md`, `AGENTS.md` (explanations go in tooltips), `puzzles/collections.md` (Sample stamp and the hide setting).
+
 ## 2026-12-16 (OGS sharing)
 
 - **Update** - `puzzles/ogs.md`: the block tag is now `goflash<version>` (`gf1` is still read as version 1) and the reader is chosen by version.

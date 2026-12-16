@@ -70,14 +70,14 @@ export function OgsShare({ name, puzzles, session, onSent, onClose }: Props) {
             <Text style={styles.text}>
               This makes a public collection called “{name}” on OGS and sends{' '}
               {todo === 1 ? 'its puzzle' : 'its puzzles'}. Anyone with the link can open and import it; the other player
-              pastes the link in Import SGF. Puzzles whose graphics OGS has no place for keep them in a block at the end
-              of their description.
+              pastes the link in Import SGF. Marks and graphics OGS cannot show are saved at the end of each
+              description.
             </Text>
           ) : null}
           {link === null && todo > 0 ? (
             <Text style={styles.sub}>
-              {todo} puzzle{todo === 1 ? '' : 's'} to send, about {minutes} minute{minutes === 1 ? '' : 's'}: the app
-              waits between requests to stay well within what OGS allows. Keep this window open.
+              {todo} puzzle{todo === 1 ? '' : 's'} to send, about {minutes} minute{minutes === 1 ? '' : 's'}. Keep this
+              window open.
             </Text>
           ) : null}
           {link === null && todo === 0 && puzzles.length > 0 ? (

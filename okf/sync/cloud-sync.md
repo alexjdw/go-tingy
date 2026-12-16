@@ -20,3 +20,9 @@ player's puzzles, attempts, joseki list, Skillbuilder scores and settings are on
 The merge (`src/sync/snapshot.ts`) is pure (a device that never synced keeps the cloud's lists and settings, `first`; `applyAfterSync` in `run.ts` keeps what changed while a sync ran): puzzles by id, deletions as markers (`deleted.v1`), attempts combined once
 each, the more practiced Skillbuilder record wins (and `seen` keeps the later time, so the 6-hour cooldown holds on every device), and the newer device wins for settings, joseki and which puzzles are in spaced repetition. A damaged cloud file is never overwritten unless the player asks. Tests: `tests/sync/sync.test.ts`,
 `tests/web/sync.web.ts` (two devices, fake Drive).
+
+**Slices.** The player's data is a list of slices (`src/sync/slices`, one file each, listed in `SLICES`). A slice has its storage key,
+`empty`, `parse` (junk becomes empty), `merge` (given the two copies and the merged deletions) and `canonical` (what counts as a change).
+`snapshot.ts` (parse, merge, `contentKey`) and `src/storage/sliceStore.ts` (save and load) only walk that list, and `useAppStore` holds the
+values for the app. To add a slice: write its file, add it to `SLICES`, give it a sample in `tests/sync/slices.test.ts`; one contract test then
+checks it. Storage keys and `contentKey` (which every device saves after a sync) must not change; the contract test pins both.

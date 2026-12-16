@@ -2,7 +2,7 @@
  * Import pipeline, independent of React so it can be tested: bytes/text -> reviewable entries -> Problems.
  * The import screen's "Choose files" and "Add pasted text" buttons call exactly these functions.
  */
-import type { Problem } from '../data/samples';
+import type { Problem } from './problem';
 import { baseName, expandFile } from './archive';
 import { layoutPaths, placeAll } from './folders';
 import { decodeSgfBytes } from './encoding';

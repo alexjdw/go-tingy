@@ -5,7 +5,7 @@ import { type SyncProvider, SignInRequired, syncOnce } from '../../src/sync/engi
 import { DRIVE_SCOPE, SYNC_FILE_NAME, createDriveProvider } from '../../src/sync/drive';
 import { addLinks, removeLinks } from '../../src/progress/collectionLinks';
 import type { Attempt } from '../../src/progress/skill';
-import { DEFAULT_SETTINGS } from '../../src/storage/settings';
+import { DEFAULT_SETTINGS } from '../../src/settings/types';
 
 const SETTINGS = {
   markChoices: 'off',

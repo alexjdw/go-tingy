@@ -3,7 +3,7 @@
  * window is drawn, so the window is chosen to show as much of the position as possible, and to show the board
  * edge when the stones are near it.
  */
-import type { Problem } from '../data/samples';
+import type { Problem } from '../sgf/problem';
 import { quizOf } from '../quiz/quiz';
 import { type Dims, type OpenEdges, type Point, boardDims, nodeMove, openEdges, parseSgf } from '../sgf/parser';
 import { Board } from './board';

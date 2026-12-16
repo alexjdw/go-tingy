@@ -1,4 +1,5 @@
 import type { SurfaceId } from '../go/look';
+import type { ThemeId } from '../settings/types';
 
 /** The color schemes the player can choose in Settings. Pure data. */
 
@@ -17,7 +18,7 @@ export interface Palette {
   warn: string;
 }
 
-export type ThemeId = 'dojo' | 'paper' | 'focus' | 'path';
+export type { ThemeId };
 
 export interface Theme {
   name: string;

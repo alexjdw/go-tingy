@@ -1,5 +1,5 @@
 /** Changes to a question and its categories while it is being edited. Every change returns a new value. Pure TS. */
-import type { Problem } from '../data/samples';
+import type { Problem } from '../sgf/problem';
 import { type QuizCategory, addCategory, findCategory, setMembership } from './categories';
 import { type Choice, type Quiz, cleanQuiz } from './quiz';
 

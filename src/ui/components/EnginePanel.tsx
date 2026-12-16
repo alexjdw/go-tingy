@@ -26,9 +26,7 @@ const DEEP = 3000;
 /** What KataGo thinks of the position on the board: its favorite moves, numbered the same as on the board. */
 export function EnginePanel({ available, status, state, toMove, dims, onAsk, onRecheck, onOpenFolder }: Props) {
   const [help, setHelp] = useState(false);
-  if (!available) {
-    return <Text style={styles.hint}>KataGo second opinions are available in the desktop app.</Text>;
-  }
+  if (!available) return null;
   if (status && !status.ready) {
     return <KataGoSetup status={status} onCheckAgain={onRecheck} onOpenFolder={onOpenFolder} />;
   }

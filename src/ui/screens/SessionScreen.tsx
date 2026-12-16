@@ -6,7 +6,7 @@ import { type LearningState, inCategory, isDueNow } from '../../progress/learnin
 import type { Attempt, ProgressMap } from '../../progress/skill';
 import { SESSION_SIZE, SessionQueue, pickSessionIds } from '../../study/session';
 import { isQuestion } from '../../quiz/quiz';
-import type { Settings } from '../../storage/settings';
+import type { Settings } from '../../settings/types';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Btn, theme, themed } from '../components/theme';
 import { QuizScreen } from './QuizScreen';

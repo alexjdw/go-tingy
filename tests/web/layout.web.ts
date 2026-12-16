@@ -62,6 +62,16 @@ const FIND_COVERED = `(() => {
       continue;
     }
     if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue; // scrolled away
+    // scrolled out of view inside a scrolling container (a list under a fixed footer) counts as scrolled away too
+    let hidden = false;
+    for (let n = el.parentElement; n && n !== document.body && !hidden; n = n.parentElement) {
+      const o = getComputedStyle(n).overflowY;
+      if (o !== 'auto' && o !== 'scroll') continue;
+      const pr = n.getBoundingClientRect();
+      const cy = r.top + r.height / 2;
+      hidden = cy < pr.top || cy > pr.bottom;
+    }
+    if (hidden) continue;
     const x = Math.min(Math.max(r.left + r.width / 2, 0), innerWidth - 1);
     const y = Math.min(Math.max(r.top + r.height / 2, 0), innerHeight - 1);
     const top = document.elementFromPoint(x, y);
@@ -133,8 +143,8 @@ const STEPS: [string, string | null][] = [
   ['skillbuilder', 'Skillbuilder'],
   ['skillbuilder: 5 minutes', '5m'],
   ['skillbuilder: start', 'Start'],
-  ['skillbuilder: back from run', '‹ End'],
-  ['back to home from skillbuilder', '‹ Back'],
+  ['skillbuilder: summary after the run', '‹ End'],
+  ['back to home from skillbuilder', 'Done'],
   ['settings', 'Settings'],
   ['about', 'About and licenses'],
   ['back to settings from about', '‹ Back'],

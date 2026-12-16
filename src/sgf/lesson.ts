@@ -3,7 +3,7 @@
  * Everything here is plain puzzle data (TE / BM / C and ordinary Problems), so a student's app needs no changes. Pure
  * TS, no React.
  */
-import type { Problem } from '../data/samples';
+import type { Problem } from './problem';
 import { type SgfNode, isCorrectNode, isWrongNode } from './parser';
 import { splitAt } from './split';
 import type { CollectionLink, LinkMark, LinkStamp } from '../progress/collectionLinks';
