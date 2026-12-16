@@ -12,7 +12,8 @@ generated:
 
 ```
 index.ts                  entry point (registerRootComponent)
-src/App.tsx               screen switching and wiring; the player's data comes from useAppStore
+src/App.tsx               the navigation stack, web history and the app context (AppCtx); the data comes from useAppStore
+src/ui/screens/registry.tsx  SCREENS: what every screen draws, from AppCtx (context.ts); lessonScreen.tsx is Create Lessons' steps
 src/sgf/                  parser, validator, normalizer, editing helpers, encoding, archives, importer,
                           fromGame (a game -> a puzzle: moves + crop), folders (collections and their
                           folders: naming an import, browsing, rename) (pure TS)

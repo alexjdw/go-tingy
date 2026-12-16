@@ -122,7 +122,7 @@ module.exports = defineConfig([
     rules: { 'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }] },
   },
   // Baseline, counted without blank lines and comments, as of 2026-12-16.
-  { files: ['src/App.tsx'], rules: { 'max-lines': ['error', { max: 663, skipBlankLines: true, skipComments: true }] } },
+  { files: ['src/App.tsx'], rules: { 'max-lines': ['error', { max: 423, skipBlankLines: true, skipComments: true }] } },
   {
     files: ['src/ui/screens/Editor.tsx'],
     rules: { 'max-lines': ['error', { max: 594, skipBlankLines: true, skipComments: true }] },

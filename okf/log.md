@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-16 (move 2: screen registry)
+
+- **Update** - `architecture/navigation.md`, `architecture/project-layout.md`, `architecture/target.md`: every screen's drawing is an entry in `SCREENS` (`src/ui/screens/registry.tsx`) reading `AppCtx`; `App.tsx` no longer holds the per-screen JSX.
+
 ## 2026-12-16 (move 1: slice registry)
 
 - **Update** - `architecture/project-layout.md`, `architecture/target.md`, `sync/cloud-sync.md`: the player's data is nine slices in `src/sync/slices`; `snapshot.ts`, `src/storage/sliceStore.ts` and `useAppStore` walk that list; `App.tsx` no longer wires each slice by hand.

@@ -14,6 +14,11 @@ This app does **not** use Expo Router. `src/App.tsx` keeps a small navigation st
 shows the last one; Back pops it, and the Android back button does the same (from Home it leaves the app). There is no
 `src/app/` routes folder. Don't add one without discussing it.
 
+**Adding a screen** is four small edits, and the type checker lists the ones you forget: add it to the `Screen` union in `src/nav/routes.ts` and
+to its `pathFor`, `titleFor` and (if it has an address) `parseRoute`/`resolveRoute`; then add its entry to `SCREENS` in
+`src/ui/screens/registry.tsx` (what it draws). A screen gets what it needs from `AppCtx` (`src/ui/screens/context.ts`: `data`, `nav`, `act`) and
+never imports `App`. `App.tsx` only builds that context and draws `renderScreen(screen, ctx)`.
+
 The app opens on **Home**, where the player picks one of three modes: **Spaced repetition** (a review session that starts at once; Add puzzles and Prune puzzles are on its
 end screen), **[Skillbuilder](/study/skillbuilder.md)** (a timed practice set) or **Browse** (every puzzle as tiles with Play and +; New puzzle, New from game and Import SGF live here).
 Below the modes, Home has a muted **Study pro games** link to Kifubara's game directory (`https://kifubara.app/games`,

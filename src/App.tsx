@@ -1,21 +1,22 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Platform, SafeAreaView, StatusBar as RNStatusBar, View } from 'react-native';
+
+import { BackHandler, Platform, SafeAreaView, StatusBar as RNStatusBar } from 'react-native';
 import { useFonts } from 'expo-font';
+
 import { StatusBar } from 'expo-status-bar';
+
 import { SAMPLES, type Problem } from './data/samples';
-import {
-  type Category,
-  type LearningState,
-  inCategory,
-  isDueNow,
-  setCategory,
-  setCategoryMany,
-} from './progress/learning';
-import { type Attempt, type ProgressMap, computeSkill, recordAttempt } from './progress/skill';
+
+import { type Category, type LearningState, inCategory, setCategory, setCategoryMany } from './progress/learning';
+import { type Attempt, type ProgressMap, recordAttempt } from './progress/skill';
 import { takeBackStep } from './nav/backSteps';
+
 import { depthOf, toDepth } from './nav/history';
+
 import { canGoBack, current, pop, push, replace, reset, type Stack } from './nav/stack';
+
 import { type Screen, parseRoute, resolveRoute, stripBase, titleFor, urlFor } from './nav/routes';
+
 import {
   type CollectionLink,
   type LinkStamp,
@@ -26,7 +27,9 @@ import {
   removePuzzleLinks,
   renameLinks,
 } from './progress/collectionLinks';
+
 import { DEFAULT_SETTINGS, type Settings } from './settings/types';
+
 import {
   categoriesSlice,
   collectionLinksSlice,
@@ -38,26 +41,34 @@ import {
   progressSlice,
   settingsSlice,
 } from './sync/slices';
+
 import { useAppStore } from './ui/useAppStore';
-import { Btn, applyTheme, theme, themed } from './ui/components/theme';
+
+import type { AppCtx } from './ui/screens/context';
+
+import { renderScreen } from './ui/screens/registry';
+
+import { applyTheme, theme, themed } from './ui/components/theme';
+
 import { LookContext } from './ui/components/look';
+
 import { SharedDefs } from './ui/components/BoardDefs';
+
 import { type ThemeId, themeFor } from './ui/palettes';
+
 import { surfaceFor } from './go/look';
+
 import { type QuizCategory, mergeCategories, removePuzzles } from './quiz/categories';
+
 import { fitsFormat, isQuestion } from './quiz/quiz';
-import { QuestionEditor } from './ui/screens/QuestionEditor';
-import { QuizScreen } from './ui/screens/QuizScreen';
+
 import { useSync } from './ui/useSync';
-import { Browse } from './ui/screens/Browse';
-import { Editor } from './ui/screens/Editor';
+
 import { FONT_FILES } from './ui/fonts';
-import { FromGame } from './ui/screens/FromGame';
-import { Home } from './ui/screens/Home';
+
 import {
   type Placement,
   addName,
-  collectionsOf,
   movePuzzles,
   pruneHidden,
   renameCollection as renameCollectionIn,
@@ -65,31 +76,15 @@ import {
   renameName,
   setHidden,
 } from './sgf/folders';
-import { ImportScreen } from './ui/screens/ImportScreen';
-import { CreateLessons } from './ui/screens/CreateLessons';
-import {
-  type LessonFlow,
-  back as flowBack,
-  canGoBack as flowCanGoBack,
-  currentItem,
-  isDone,
-  position,
-  replaceSection,
-  saveAndNext,
-  skip as flowSkip,
-} from './sgf/lessonFlow';
-import { Text } from './ui/components/AppText';
-import { SkillbuilderScreen } from './ui/screens/SkillbuilderScreen';
-import { Prune } from './ui/screens/Prune';
-import { SessionScreen } from './ui/screens/SessionScreen';
-import { AboutScreen } from './ui/screens/AboutScreen';
-import { BrokenScreen } from './ui/screens/BrokenScreen';
-import { SettingsScreen } from './ui/screens/SettingsScreen';
-import { Study } from './ui/screens/Study';
+import { type LessonFlow } from './sgf/lessonFlow';
 import { getBridge } from './analysis/bridge';
+
 import { OgsSend } from './ui/components/OgsSend';
+
 import { OgsShare } from './ui/components/OgsShare';
+
 import { type Shared, shareKey } from './ogs/share';
+
 import { finishOgsLogin, ogsAvailable, ogsSession, signOutOgs, startOgsLogin } from './ui/ogsAuth';
 
 /** The time, for deletion markers (kept out of the component so that the render lint sees no impure call). */
@@ -432,287 +427,75 @@ export default function App() {
 
   const spacedMembers = problems.filter((p) => inCategory(learning, 'spaced', p.id));
 
+  const ctx: AppCtx = {
+    data: {
+      problems,
+      broken,
+      spaced: spacedMembers,
+      progress,
+      learning,
+      settings,
+      joseki,
+      collections,
+      categories,
+      collectionLinks,
+      desktop,
+      lesson,
+    },
+    nav: { go, back, swap },
+    act: {
+      record,
+      updateLearning,
+      getLearning: () => app.get(learningSlice),
+      setSettings: (next) => void app.set(settingsSlice, next),
+      setJosekiMode,
+      toggleCategory,
+      toggleCategoryMany,
+      setBroken,
+      removeMany: (ids) => removeMany(ids),
+      saveProblem,
+      saveAndEdit,
+      addMany,
+      saveLesson,
+      openLessons,
+      setLesson,
+      createCollection: (name) => void changeCollections(addName(collections, name)),
+      moveToCollection: (id, to) => void moveToCollection(id, to),
+      deleteCollection: (name, deleteOrphans) => void deleteCollection(name, deleteOrphans),
+      renameCollection: (from, to) => void renameCollection(from, to),
+      hideCollection: (name, hide) => saveHidden(setHidden(settings.hiddenCollections, name, hide)),
+      addLinks: (name, ids) => void changeLinks(addLinks(collectionLinks, name, ids, linkStamp())),
+      removeLinks: (name, ids) => void changeLinks(removeLinks(collectionLinks, name, ids, linkStamp())),
+      linkStamp,
+      ...(ogsAvailable && {
+        sendToOgs: (p: Problem) => {
+          if (ogsSession()) setSending(p);
+          else void startOgsLogin();
+        },
+        shareToOgs: (name: string, ids: string[]) => {
+          if (ogsSession()) setSharing({ name, ids });
+          else void startOgsLogin();
+        },
+        ogs: {
+          user: ogsUser,
+          error: ogsError,
+          signIn: () => void startOgsLogin(),
+          signOut: () => {
+            void signOutOgs();
+            setOgsUser(null);
+          },
+        },
+      }),
+    },
+    sync,
+  };
+
   return (
     <LookContext.Provider value={look}>
       <SafeAreaView style={styles.root}>
         <StatusBar style={colors.light ? 'dark' : 'light'} />
         <SharedDefs />
-        <Fragment key={shownTheme}>
-          {screen.name === 'home' && (
-            <Home
-              dueCount={problems.filter((p) => isDueNow(learning, p.id, progress[p.id])).length}
-              spacedCount={spacedMembers.length}
-              puzzleCount={problems.length}
-              onSkillbuilder={() => go({ name: 'skillbuilder' })}
-              onSpaced={() => go({ name: 'session' })}
-              onBrowse={() => go({ name: 'browse' })}
-              onSettings={() => go({ name: 'settings' })}
-              sync={sync}
-            />
-          )}
-
-          {screen.name === 'browse' && (
-            <Browse
-              addTo={screen.addTo}
-              onToggleMany={(ids, category, on) => toggleCategoryMany(ids, category, on)}
-              problems={problems}
-              progress={progress}
-              learning={learning}
-              joseki={joseki}
-              onJosekiChange={setJosekiMode}
-              onBack={back}
-              onPlay={(problem) =>
-                go(isQuestion(problem) ? { name: 'quiz', problem } : { name: 'study', problem, mode: 'unguided' })
-              }
-              onToggleCategory={toggleCategory}
-              created={collections}
-              place={screen.place}
-              onPlaceChange={(place) => swap({ ...screen, place })}
-              onNew={(into) => go({ name: 'editor', into })}
-              onNewQuestion={(into) => go({ name: 'questionEditor', into })}
-              onImport={(into) => go({ name: 'import', into })}
-              onFromGame={(into) => go({ name: 'fromGame', into })}
-              onCreateCollection={(name) => void changeCollections(addName(collections, name))}
-              onMove={(id, to) => void moveToCollection(id, to)}
-              onDeleteCollection={(name, deleteOrphans) => void deleteCollection(name, deleteOrphans)}
-              links={collectionLinks}
-              onLink={(name, ids) => void changeLinks(addLinks(collectionLinks, name, ids, linkStamp()))}
-              onUnlink={(name, ids) => void changeLinks(removeLinks(collectionLinks, name, ids, linkStamp()))}
-              onEdit={(problem) => go({ name: isQuestion(problem) ? 'questionEditor' : 'editor', problem })}
-              onCreateLessons={settings.teacherMode ? openLessons : undefined}
-              onDelete={(p) => void removeMany([p.id])}
-              onBroken={(p) => void setBroken(p.id, true)}
-              onOgs={
-                ogsAvailable
-                  ? (p) => {
-                      if (ogsSession()) setSending(p);
-                      else void startOgsLogin();
-                    }
-                  : undefined
-              }
-              onShareOgs={
-                ogsAvailable
-                  ? (name, ids) => {
-                      if (ogsSession()) setSharing({ name, ids });
-                      else void startOgsLogin();
-                    }
-                  : undefined
-              }
-              onRenameCollection={(from, to) => void renameCollection(from, to)}
-              hidden={settings.hiddenCollections}
-              onHideCollection={(c, hide) => saveHidden(setHidden(settings.hiddenCollections, c, hide))}
-            />
-          )}
-
-          {screen.name === 'skillbuilder' && (
-            <SkillbuilderScreen
-              problems={problems}
-              links={collectionLinks}
-              created={collections}
-              settings={settings}
-              learning={learning}
-              getLearning={() => app.get(learningSlice)}
-              onLearning={updateLearning}
-              onDone={back}
-            />
-          )}
-
-          {screen.name === 'session' && (
-            <SessionScreen
-              problems={problems}
-              learning={learning}
-              progress={progress}
-              settings={settings}
-              record={record}
-              joseki={joseki}
-              onJosekiChange={setJosekiMode}
-              onBroken={(id) => void setBroken(id, true)}
-              // from the end screen, Add/Prune replace the session so that Back returns home, not to a new session
-              onAddPuzzles={() => swap({ name: 'browse', addTo: 'spaced' })}
-              onPrune={() => swap({ name: 'prune' })}
-              onDone={back}
-            />
-          )}
-
-          {screen.name === 'prune' && (
-            <Prune
-              problems={spacedMembers}
-              links={collectionLinks}
-              progress={progress}
-              onRemove={(p) => toggleCategory(p.id, 'spaced', false)}
-              onRemoveMany={(ids) => updateLearning((s) => setCategoryMany(s, 'spaced', ids, false))}
-              onBack={back}
-            />
-          )}
-
-          {screen.name === 'study' && (
-            <Study
-              key={`${screen.problem.id}-${screen.mode}`}
-              problem={screen.problem}
-              mode={screen.mode}
-              settings={settings}
-              skill={computeSkill(progress[screen.problem.id]).level}
-              onModeChange={(mode) => swap({ ...screen, mode })}
-              onSplit={desktop ? (problem) => go({ name: 'editor', problem }) : undefined}
-              flipLock={screen.flipped}
-              onFlipLock={(flipped) => {
-                if (screen.flipped !== flipped) swap({ ...screen, flipped });
-              }}
-              joseki={joseki.includes(screen.problem.id)}
-              onJosekiChange={(on) => setJosekiMode(screen.problem.id, on)}
-              onBroken={
-                screen.problem.builtin
-                  ? undefined
-                  : () => {
-                      void setBroken(screen.problem.id, true);
-                      back();
-                    }
-              }
-              onExit={back}
-            />
-          )}
-
-          {screen.name === 'settings' && (
-            <SettingsScreen
-              settings={settings}
-              onChange={(s) => void app.set(settingsSlice, s)}
-              onBack={back}
-              onAbout={() => go({ name: 'about' })}
-              onBroken={() => go({ name: 'broken' })}
-              brokenCount={broken.length}
-              ogs={
-                ogsAvailable
-                  ? {
-                      user: ogsUser,
-                      error: ogsError,
-                      onSignIn: () => void startOgsLogin(),
-                      onSignOut: () => {
-                        void signOutOgs();
-                        setOgsUser(null);
-                      },
-                    }
-                  : undefined
-              }
-              sync={sync}
-            />
-          )}
-
-          {screen.name === 'about' && <AboutScreen onBack={back} />}
-
-          {screen.name === 'broken' && (
-            <BrokenScreen
-              problems={broken}
-              onEdit={(problem) => go({ name: isQuestion(problem) ? 'questionEditor' : 'editor', problem })}
-              onFixed={(p) => void setBroken(p.id, false)}
-              onDelete={(p) => void removeMany([p.id])}
-              onBack={back}
-            />
-          )}
-
-          {screen.name === 'editor' && (
-            <Editor
-              initial={screen.problem}
-              problems={problems}
-              categories={categories}
-              onCancel={back}
-              onSave={saveProblem}
-            />
-          )}
-
-          {screen.name === 'questionEditor' && (
-            <QuestionEditor
-              initial={screen.problem}
-              problems={problems}
-              categories={categories}
-              onCancel={back}
-              onSave={saveProblem}
-            />
-          )}
-
-          {screen.name === 'createLessons' &&
-            (() => {
-              const flow = lesson.flow;
-              const stage = lesson.stage === 'edit' && flow && isDone(flow) ? 'place' : lesson.stage;
-              const item = flow ? currentItem(flow) : null;
-              if (stage === 'edit' && flow && item) {
-                const { number, total } = position(flow);
-                const initial: Problem = { id: `lesson-${item.id}`, title: item.title, sgf: item.sgf };
-                const set = (f: LessonFlow) => setLesson({ stage: 'edit', flow: f });
-                return (
-                  <View style={styles.lessonWrap}>
-                    <View style={styles.strip}>
-                      <Text style={styles.stripText}>
-                        Section {number} of {total}
-                      </Text>
-                      <Btn
-                        label="Back"
-                        kind="ghost"
-                        disabled={!flowCanGoBack(flow)}
-                        onPress={() => set(flowBack(flow))}
-                      />
-                      <Btn label="Skip" kind="ghost" onPress={() => set(flowSkip(flow))} />
-                      <Btn
-                        label="Chop this section further"
-                        kind="ghost"
-                        onPress={() => setLesson({ stage: 'chop', flow })}
-                      />
-                    </View>
-                    <Editor
-                      key={`${item.id}-${flow.index}`}
-                      initial={initial}
-                      problems={[...problems, initial]}
-                      onCancel={() => setLesson({ stage: 'place', flow })}
-                      onSave={(p) => set(saveAndNext(flow, p.sgf, p.title))}
-                    />
-                  </View>
-                );
-              }
-              if (stage === 'chop' && flow && item) {
-                return (
-                  <CreateLessons
-                    key={`chop-${item.id}`}
-                    problem={{ id: `lesson-${item.id}`, title: item.title, sgf: item.sgf }}
-                    collections={collections}
-                    soundOn
-                    onChop={(pieces) => setLesson({ stage: 'edit', flow: replaceSection(flow, flow.index, pieces) })}
-                    onSave={() => {}}
-                    onBack={() => setLesson({ stage: 'edit', flow })}
-                  />
-                );
-              }
-              return (
-                <CreateLessons
-                  key={stage}
-                  problem={screen.problem}
-                  collections={collectionsOf(problems, [
-                    ...collections,
-                    ...collectionLinks.filter((l) => l.ids.length).map((l) => l.name),
-                  ]).map(([c]) => c)}
-                  soundOn
-                  linkStamp={linkStamp}
-                  resume={stage === 'place' && flow ? flow : undefined}
-                  onEditSections={(f) => setLesson({ stage: 'edit', flow: f })}
-                  onSave={(made, links) => void saveLesson(made, links)}
-                  onDone={back}
-                  onBack={back}
-                />
-              );
-            })()}
-
-          {screen.name === 'quiz' && <QuizScreen problem={screen.problem} onExit={back} />}
-
-          {screen.name === 'fromGame' && <FromGame onCancel={back} onSave={saveAndEdit} />}
-
-          {screen.name === 'import' && (
-            <ImportScreen
-              existing={problems.filter((p) => !isQuestion(p)).map((p) => p.sgf)}
-              collectionNames={collectionsOf(problems, collections).map(([c]) => c)}
-              into={screen.into?.collection}
-              onCancel={back}
-              onImport={addMany}
-            />
-          )}
-        </Fragment>
+        <Fragment key={shownTheme}>{renderScreen(screen, ctx)}</Fragment>
         {sharing && ogsSession() ? (
           <OgsShare
             name={sharing.name}
@@ -737,14 +520,4 @@ export default function App() {
 
 const styles = themed(() => ({
   root: { flex: 1, backgroundColor: theme.bg, paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight : 0 },
-  lessonWrap: { flex: 1 },
-  strip: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 8,
-    padding: 8,
-    backgroundColor: theme.card,
-  },
-  stripText: { color: theme.text, fontSize: 14, fontWeight: '700' },
 }));

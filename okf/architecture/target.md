@@ -10,7 +10,7 @@ generated:
 
 # Target structure (proposal)
 
-Status: **proposal; moves 0 and 1 are done (2026-12-16), the rest is not built.** Today's layout is in [Project layout](/architecture/project-layout.md). This
+Status: **proposal; moves 0 to 2 are done (2026-12-16), the rest is not built.** Today's layout is in [Project layout](/architecture/project-layout.md). This
 page records where the code is meant to go and the order to get there, so each step can land on its own.
 
 ## The shape
@@ -45,8 +45,10 @@ problem shows up, not in advance.
 1. **Slice registry (done, 2026-12-16).** One `Slice<T>` shape (`key`, `empty`, `parse`, `merge`, optional `backups`) and a `SLICES` list
    (library, progress, settings, joseki, collections, categories, collectionLinks, deleted, learning). Load, save, backup and
    sync iterate the list; one contract test covers every slice. `App.tsx` stops wiring each slice by hand.
-2. **Screen registry.** `defineScreen({ name, path, title, render })`; the nav stack, address bar and titles read the registry
-   instead of switching on names.
+2. **Screen registry (done, 2026-12-16, in a simpler form).** What each screen draws is an entry in `SCREENS`
+   (`src/ui/screens/registry.tsx`), reading an `AppCtx` that `App` builds (`data`, `nav`, `act`); the type checker fails until a
+   new screen has an entry. A single `defineScreen({ path, title, render })` file per screen was dropped: path, title and address
+   parsing must stay pure (testable in plain Node), so they stay as exhaustive switches in `src/nav/routes.ts`.
 3. **`StudyContext`.** A discriminated union (`browse | session | skillbuilder | answer`) replaces Study's 13 optional props,
    of which only 4 combinations are meant.
 4. **Split big files** along their existing seams (App, study engine, Editor, CreateLessons, Study). A seam is dropped if the
