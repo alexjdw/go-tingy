@@ -12,7 +12,10 @@ generated:
 
 ```
 index.ts                  entry point (registerRootComponent)
-src/App.tsx               the navigation stack, web history and the app context (AppCtx); the data comes from useAppStore
+src/App.tsx               the app: fonts, theme, and the context every screen gets (AppCtx); small
+src/ui/useAppStore.ts     (above) the player's data     src/ui/useAppActions.ts  everything a screen may change, each saved
+src/ui/useNavigation.ts   the nav stack, the Android back button, browser history and addresses
+src/ui/useOgsUi.tsx       sending to OGS and sharing a collection: sign-in state and the dialogs
 src/ui/screens/registry.tsx  SCREENS: what every screen draws, from AppCtx (context.ts); lessonScreen.tsx is Create Lessons' steps
 src/sgf/                  parser, validator, normalizer, editing helpers, encoding, archives, importer,
                           fromGame (a game -> a puzzle: moves + crop), folders (collections and their

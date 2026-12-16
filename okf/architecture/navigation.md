@@ -10,14 +10,14 @@ generated:
 
 # Navigation
 
-This app does **not** use Expo Router. `src/App.tsx` keeps a small navigation stack (`src/nav/stack.ts`) of `Screen` values and
+This app does **not** use Expo Router. `src/ui/useNavigation.ts` (used by `App.tsx`) keeps a small navigation stack (`src/nav/stack.ts`) of `Screen` values and
 shows the last one; Back pops it, and the Android back button does the same (from Home it leaves the app). There is no
 `src/app/` routes folder. Don't add one without discussing it.
 
 **Adding a screen** is four small edits, and the type checker lists the ones you forget: add it to the `Screen` union in `src/nav/routes.ts` and
 to its `pathFor`, `titleFor` and (if it has an address) `parseRoute`/`resolveRoute`; then add its entry to `SCREENS` in
 `src/ui/screens/registry.tsx` (what it draws). A screen gets what it needs from `AppCtx` (`src/ui/screens/context.ts`: `data`, `nav`, `act`) and
-never imports `App`. `App.tsx` only builds that context and draws `renderScreen(screen, ctx)`.
+never imports `App`. `App.tsx` only builds that context (`useAppActions` holds what a screen may change) and draws `renderScreen(screen, ctx)`.
 
 The app opens on **Home**, where the player picks one of three modes: **Spaced repetition** (a review session that starts at once; Add puzzles and Prune puzzles are on its
 end screen), **[Skillbuilder](/study/skillbuilder.md)** (a timed practice set) or **Browse** (every puzzle as tiles with Play and +; New puzzle, New from game and Import SGF live here).
@@ -31,7 +31,7 @@ A view opened inside a screen (not on the nav stack) registers with `addBackStep
 
 ## Browser history
 
-On the web each screen is a history entry (`{depth}` state, kept in step in `App.tsx`): in-app Back calls `history.back()`, and the
+On the web each screen is a history entry (`{depth}` state, kept in step in `useNavigation.ts`): in-app Back calls `history.back()`, and the
 browser's Back/Forward move along the stack (`toDepth`, screens left behind are kept for Forward until something new
 is opened). Android uses the hardware back handler. `tests/web/history.web.ts` covers it.
 

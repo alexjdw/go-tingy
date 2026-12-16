@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-16 (move 4: App.tsx split)
+
+- **Update** - `architecture/project-layout.md`, `architecture/navigation.md`, `architecture/target.md`: `App.tsx` (845 lines at the start of the refactor) is 122 lines; navigation and web history moved to `src/ui/useNavigation.ts`, what screens may change to `useAppActions.ts`, OGS sending to `useOgsUi.tsx`.
+
 ## 2026-12-16 (move 3: StudyContext)
 
 - **Update** - `study/study-engine.md`, `architecture/target.md`: `Study` takes one `StudyContext` (browse, session, skillbuilder, answer) instead of 13 optional props.
