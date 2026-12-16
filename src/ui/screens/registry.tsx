@@ -128,24 +128,25 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
       problem={screen.problem}
       mode={screen.mode}
       settings={data.settings}
-      skill={computeSkill(data.progress[screen.problem.id]).level}
-      onModeChange={(mode) => nav.swap({ ...screen, mode })}
-      onSplit={data.desktop ? (problem) => nav.go({ name: 'editor', problem }) : undefined}
-      flipLock={screen.flipped}
-      onFlipLock={(flipped) => {
-        if (screen.flipped !== flipped) nav.swap({ ...screen, flipped });
-      }}
-      joseki={data.joseki.includes(screen.problem.id)}
-      onJosekiChange={(on) => act.setJosekiMode(screen.problem.id, on)}
-      onBroken={
-        screen.problem.builtin
+      onExit={nav.back}
+      context={{
+        kind: 'browse',
+        skill: computeSkill(data.progress[screen.problem.id]).level,
+        onModeChange: (mode) => nav.swap({ ...screen, mode }),
+        onSplit: data.desktop ? (problem) => nav.go({ name: 'editor', problem }) : undefined,
+        flipLock: screen.flipped,
+        onFlipLock: (flipped) => {
+          if (screen.flipped !== flipped) nav.swap({ ...screen, flipped });
+        },
+        joseki: data.joseki.includes(screen.problem.id),
+        onJosekiChange: (on) => act.setJosekiMode(screen.problem.id, on),
+        onBroken: screen.problem.builtin
           ? undefined
           : () => {
               void act.setBroken(screen.problem.id, true);
               nav.back();
-            }
-      }
-      onExit={nav.back}
+            },
+      }}
     />
   ),
 

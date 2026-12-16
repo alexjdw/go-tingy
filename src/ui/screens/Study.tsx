@@ -15,7 +15,6 @@ import { BoardView } from '../components/Board';
 import { fitWidth, initialViewport } from '../../go/viewport';
 import {
   type Attempt,
-  type Level,
   type SelfRating,
   LEVEL_COLORS,
   SELF_LABEL,
@@ -26,6 +25,7 @@ import { RatingPrompt } from '../components/RatingPrompt';
 import { SampleStamp } from '../components/SampleStamp';
 import { SolvedStamp } from '../components/SolvedStamp';
 import { TreeView } from '../components/TreeView';
+import type { StudyContext } from '../../study/context';
 import { Btn, theme, themed } from '../components/theme';
 import { useArrowKeys } from '../keys';
 import { playStone } from '../sound';
@@ -35,44 +35,9 @@ interface Props {
   problem: Problem;
   mode: Mode;
   settings: Settings;
-  /** the puzzle's spaced repetition level, for "Paper mode from skill" */
-  skill?: Level;
+  /** how the puzzle is studied: decides what is offered (see `src/study/context.ts`) */
+  context: StudyContext;
   onExit: () => void;
-  /** Spaced-repetition sessions only: records the attempt. Normal play records nothing. */
-  onResult?: (a: Attempt) => Promise<void> | void;
-  /**
-   * Part of a spaced-repetition session: shows where you are, offers Skip, and Next once the puzzle is solved.
-   * Restart is hidden (it would wipe the mistakes that the session records).
-   */
-  session?: { position: number; total: number; isLast: boolean };
-  onNext?: () => void;
-  onSkip?: () => void;
-  /**
-   * Desktop app only: in free exploration, lets the player split off the position at the current move, and what
-   * follows it, as a puzzle of its own, opened in the editor (it is saved only if the player saves it).
-   */
-  onSplit?: (p: Problem) => void;
-  /** Browse: lets the player switch between hints, solving and free exploration. */
-  onModeChange?: (mode: Mode) => void;
-  /**
-   * The color flip chosen when this puzzle was first opened (the app remembers it while the puzzle stays open, so
-   * switching between hints, solving and exploring does not change the colors), and a way to report a new choice.
-   */
-  flipLock?: boolean;
-  onFlipLock?: (flipped: boolean) => void;
-  /**
-   * Joseki mode for this puzzle: solve it from the first side, then again from the second. The player's choice is
-   * remembered by the app. Not offered in guided learning runs or free exploration.
-   */
-  joseki?: boolean;
-  onJosekiChange?: (on: boolean) => void;
-  /** the puzzle doesn't look correct: take it out of every mode (shown as a button when given) */
-  onBroken?: () => void;
-  /**
-   * Skillbuilder: the puzzle is one of a timed practice. Solving it reports the speed (the screen goes on to the next
-   * puzzle); there is no paper mode, joseki or restart, which would dodge the score.
-   */
-  skillbuilder?: { onSolved: (r: { ms: number; mistakes: number; moves: number }) => void };
 }
 
 /** Height of everything above and below the board that must stay on screen: header, mode buttons, "to play" line. */
@@ -84,25 +49,21 @@ const MODE_LABEL: Record<Mode, string> = {
   explore: 'Free exploration',
 };
 
-export function Study({
-  problem,
-  mode,
-  skill,
-  skillbuilder,
-  settings,
-  onExit,
-  onResult,
-  session,
-  onNext,
-  onSkip,
-  onSplit,
-  onModeChange,
-  flipLock,
-  onFlipLock,
-  joseki = false,
-  onJosekiChange,
-  onBroken,
-}: Props) {
+export function Study({ problem, mode, settings, context, onExit }: Props) {
+  const browse = context.kind === 'browse' ? context : undefined;
+  const session = context.kind === 'session' ? context : undefined;
+  const skillbuilder = context.kind === 'skillbuilder' ? context : undefined;
+  const skill = browse?.skill;
+  const onResult = session?.onResult;
+  const onNext = session?.onNext;
+  const onSkip = session?.onSkip;
+  const onSplit = browse?.onSplit;
+  const onModeChange = browse?.onModeChange;
+  const flipLock = browse?.flipLock;
+  const onFlipLock = browse?.onFlipLock;
+  const joseki = (browse ?? session)?.joseki ?? false;
+  const onJosekiChange = (browse ?? session)?.onJosekiChange;
+  const onBroken = (browse ?? session)?.onBroken;
   const { width, height: screenH } = useWindowDimensions();
   // Joseki mode: a second pass from the other side, with the same colors as the first.
   const twoSided = useMemo(

@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-16 (move 3: StudyContext)
+
+- **Update** - `study/study-engine.md`, `architecture/target.md`: `Study` takes one `StudyContext` (browse, session, skillbuilder, answer) instead of 13 optional props.
+
 ## 2026-12-16 (move 2: screen registry)
 
 - **Update** - `architecture/navigation.md`, `architecture/project-layout.md`, `architecture/target.md`: every screen's drawing is an entry in `SCREENS` (`src/ui/screens/registry.tsx`) reading `AppCtx`; `App.tsx` no longer holds the per-screen JSX.

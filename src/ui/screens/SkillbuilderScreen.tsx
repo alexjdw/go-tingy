@@ -185,7 +185,7 @@ export function SkillbuilderScreen({
           problem={current}
           mode="unguided"
           settings={settings}
-          skillbuilder={{ onSolved: (r) => solved(current, r) }}
+          context={{ kind: 'skillbuilder', onSolved: (r) => solved(current, r) }}
           onExit={() => setPhase('summary')}
         />
       </View>
@@ -205,6 +205,7 @@ export function SkillbuilderScreen({
           problem={current}
           mode="guided"
           settings={settings}
+          context={{ kind: 'answer' }}
           onExit={() => setPhase('summary')}
         />
       </View>

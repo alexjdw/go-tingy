@@ -37,3 +37,8 @@ Whether a puzzle is shown with its colors flipped is decided once, when it opens
 kept: the engine remembers it across a reset, and the study screen (`Screen.flipped` in `App.tsx`) carries it across
 Hints / Solve / Explore (Study is remounted when the mode changes). Explore shows the same colors as solving. A puzzle
 opened again gets a new draw. `tests/web/flip.web.ts` covers it.
+
+**How a puzzle is studied** is one `StudyContext` (`src/study/context.ts`), passed to `Study` as `context`: `browse` (switch mode, joseki, split on
+desktop, mark as broken), `session` (spaced repetition: position, Skip/Next, records the attempt), `skillbuilder` (reports the speed) or `answer` (time
+ran out: the book line, nothing recorded). Each kind carries only what it uses, so a combination nobody meant does not compile
+(`tests/study/context.test.ts`). To add a way of studying, add a kind there; `Study` reads it at the top of the component.

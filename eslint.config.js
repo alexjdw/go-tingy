@@ -137,7 +137,7 @@ module.exports = defineConfig([
   },
   {
     files: ['src/ui/screens/Study.tsx'],
-    rules: { 'max-lines': ['error', { max: 513, skipBlankLines: true, skipComments: true }] },
+    rules: { 'max-lines': ['error', { max: 497, skipBlankLines: true, skipComments: true }] },
   },
   {
     files: ['src/ui/screens/Browse.tsx'],
@@ -157,7 +157,7 @@ module.exports = defineConfig([
   },
   {
     files: ['src/ui/screens/SkillbuilderScreen.tsx'],
-    rules: { 'max-lines': ['error', { max: 307, skipBlankLines: true, skipComments: true }] },
+    rules: { 'max-lines': ['error', { max: 308, skipBlankLines: true, skipComments: true }] },
   },
   {
     files: ['src/ogs/convert.ts'],

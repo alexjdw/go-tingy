@@ -10,7 +10,7 @@ generated:
 
 # Target structure (proposal)
 
-Status: **proposal; moves 0 to 2 are done (2026-12-16), the rest is not built.** Today's layout is in [Project layout](/architecture/project-layout.md). This
+Status: **proposal; moves 0 to 3 are done (2026-12-16), the rest is not built.** Today's layout is in [Project layout](/architecture/project-layout.md). This
 page records where the code is meant to go and the order to get there, so each step can land on its own.
 
 ## The shape
@@ -49,7 +49,7 @@ problem shows up, not in advance.
    (`src/ui/screens/registry.tsx`), reading an `AppCtx` that `App` builds (`data`, `nav`, `act`); the type checker fails until a
    new screen has an entry. A single `defineScreen({ path, title, render })` file per screen was dropped: path, title and address
    parsing must stay pure (testable in plain Node), so they stay as exhaustive switches in `src/nav/routes.ts`.
-3. **`StudyContext`.** A discriminated union (`browse | session | skillbuilder | answer`) replaces Study's 13 optional props,
+3. **`StudyContext` (done, 2026-12-16).** A discriminated union (`browse | session | skillbuilder | answer`) replaces Study's 13 optional props,
    of which only 4 combinations are meant.
 4. **Split big files** along their existing seams (App, study engine, Editor, CreateLessons, Study). A seam is dropped if the
    split does not read better.

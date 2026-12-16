@@ -85,21 +85,27 @@ export function SessionScreen({
     return (
       <Study
         key={key}
-        {...controls}
+        problem={problem}
         mode="unguided"
         settings={settings}
-        joseki={joseki.includes(problem.id)}
-        onJosekiChange={(on) => onJosekiChange(problem.id, on)}
-        onBroken={
-          problem.builtin
+        onExit={controls.onExit}
+        context={{
+          kind: 'session',
+          ...controls.session,
+          onResult: controls.onResult,
+          onNext: controls.onNext,
+          onSkip: controls.onSkip,
+          joseki: joseki.includes(problem.id),
+          onJosekiChange: (on) => onJosekiChange(problem.id, on),
+          onBroken: problem.builtin
             ? undefined
             : () => {
                 queue.skip();
                 queue.next();
                 force();
                 onBroken(problem.id);
-              }
-        }
+              },
+        }}
       />
     );
   }
