@@ -15,6 +15,8 @@ generated:
 - Never commit or push unless asked. Commit messages end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 - Keep the pure folders free of React (see [layout](/architecture/project-layout.md)).
 - Run `npm run check` before declaring a task done; run only the browser tests a change touches ([Testing](/process/testing.md)).
+- Anything that goes to or comes from OGS stays backwards compatible: a breaking format change keeps the old reader and is chosen by
+  the version stamp in the puzzle's description block ([OGS](/puzzles/ogs.md#compatibility-rule-ogs-import-and-export-must-stay-backwards-compatible)).
 - When behavior changes, update the matching concept in this bundle and add a line to `log.md`.
 
 ## Copyrighted and scraped puzzles

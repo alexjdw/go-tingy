@@ -71,11 +71,13 @@ export interface AppOptions {
   library?: object[];
   /** Runs before the app opens, for anything else the page needs set up first. */
   prepare?: (page: Page) => Promise<void>;
+  /** Build the app here instead of using the shared build (for a test that needs other build settings, such as env vars). */
+  ownBuild?: boolean;
 }
 
 /** Start the app in one page with a fresh profile, and open it. */
 export async function startApp(name: string, options: AppOptions = {}): Promise<App> {
-  const site = await startSite(name);
+  const site = await startSite(name, { ownBuild: options.ownBuild });
   try {
     const page = await site.browser.newPage();
     const errors: string[] = [];

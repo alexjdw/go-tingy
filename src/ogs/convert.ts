@@ -6,7 +6,7 @@
  * comment and `marks`. That covers the stones, the solution tree, comments and the marks OGS has (cross, letter, triangle,
  * square, circle); it has nothing for arrows, territory or influence, eye diagrams, a cropped view or a place in a folder.
  *
- * What OGS cannot hold is kept in a block at the end of `puzzle_description`, `⟦gf1 {json}⟧`, that only this app reads: the
+ * What OGS cannot hold is kept in a block at the end of `puzzle_description`, `⟦goflash1 {json}⟧`, that only this app reads: the
  * properties of each node that have no OGS form, by the node's place in the tree (`0.1` is the second branch of the first
  * branch). The block is cut off on the way back in; if it is missing or damaged (someone edited the puzzle on OGS) the
  * puzzle is simply a plain OGS puzzle. Other OGS players see the block, so it is short and says what it is.
@@ -95,8 +95,16 @@ const A = 97;
 const letter = (n: number) => String.fromCharCode(A + n);
 
 // ---------- the block ----------
-const OPEN = '⟦gf1 ';
+/**
+ * The block's tag carries its format version: `⟦goflash1 {json}⟧`. The reader for each version is kept in `READERS`; a breaking
+ * change adds a version (and the writer moves to it) instead of changing an old reader, so every puzzle ever sent still
+ * imports (okf/puzzles/ogs.md, "Compatibility rule"). `gf` is the tag the first puzzles were written with, before the rename.
+ */
+const TAG = 'goflash';
+const OLD_TAGS = ['gf'];
 const CLOSE = '⟧';
+/** the version the writer produces */
+const CURRENT = 1;
 type Props = Record<string, string[]>;
 interface Block {
   /** the root's properties */
@@ -105,24 +113,36 @@ interface Block {
   n?: Record<string, Props>;
 }
 
-/** The description with the block cut off, and the block (null when there is none, or it is damaged). */
-export function splitBlock(description: string): { text: string; block: Block | null } {
-  const at = description.lastIndexOf(OPEN);
-  if (at < 0) return { text: description, block: null };
+/** version 1: the root's properties in `r`, the others by place in the tree in `n` */
+const readV1 = (raw: unknown): Block | null => (raw && typeof raw === 'object' ? (raw as Block) : null);
+const READERS: Record<number, (raw: unknown) => Block | null> = { 1: readV1 };
+
+const TAGS = new RegExp(`⟦(?:${[TAG, ...OLD_TAGS].join('|')})(\\d+) `, 'g');
+
+/**
+ * The description with the block cut off, and the block (null when there is none, or it is damaged). `newer` is the version
+ * of a block this app is too old to read: it is cut off too, and the caller should say so.
+ */
+export function splitBlock(description: string): { text: string; block: Block | null; newer?: number } {
+  let last: RegExpExecArray | null = null;
+  for (const m of description.matchAll(TAGS)) last = m;
+  if (!last) return { text: description, block: null };
+  const at = last.index;
   const end = description.indexOf(CLOSE, at);
   const text = description.slice(0, at).replace(/\s+$/, '');
   if (end < 0) return { text, block: null };
+  const version = Number(last[1]);
+  const read = READERS[version];
+  if (!read) return { text, block: null, newer: version };
   try {
-    const raw = JSON.parse(description.slice(at + OPEN.length, end));
-    if (!raw || typeof raw !== 'object') return { text, block: null };
-    return { text, block: raw as Block };
+    return { text, block: read(JSON.parse(description.slice(at + last[0].length, end))) };
   } catch {
     return { text, block: null };
   }
 }
 
 /** The block written after the description. `⟧` inside the data is escaped so it can never end the block early. */
-const writeBlock = (b: Block) => OPEN + JSON.stringify(b).replace(/⟧/g, '\\u27e7') + CLOSE;
+const writeBlock = (b: Block) => `⟦${TAG}${CURRENT} ` + JSON.stringify(b).replace(/⟧/g, '\\u27e7') + CLOSE;
 
 const isProps = (v: unknown): v is Props =>
   !!v &&
@@ -179,7 +199,11 @@ export function ogsToSgf(data: OgsPuzzleData, title?: string, source?: string): 
   const rows = Math.floor(data.height);
   if (!(cols >= 2 && rows >= 2)) throw new Error('This puzzle has no usable board size');
   const dims = { cols, rows };
-  const { text: description, block } = splitBlock(data.puzzle_description ?? '');
+  const { text: description, block, newer } = splitBlock(data.puzzle_description ?? '');
+  if (newer)
+    warnings.push(
+      'This puzzle was made by a newer version of this app, so some of its marks and graphics were left out',
+    );
   const first = data.initial_player === 'white' ? 'W' : 'B';
   const root = newNode({ GM: ['1'], FF: ['4'], SZ: [formatSize(dims)], PL: [first] }, null);
   const name = (title ?? data.name ?? '').trim();

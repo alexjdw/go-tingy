@@ -22,6 +22,14 @@ const PROBLEM_1: OgsPuzzleData = {
   },
 };
 
+const PUZZLE_FOR_VERSION: OgsPuzzleData = {
+  name: 'V',
+  width: 9,
+  height: 9,
+  initial_state: { black: 'cc', white: 'dd' },
+  move_tree: { x: -1, y: -1 },
+} as OgsPuzzleData;
+
 describe('OGS puzzle -> SGF', () => {
   const { sgf, title, warnings } = ogsToSgf(PROBLEM_1);
   const root = parseSgf(sgf);
@@ -119,7 +127,7 @@ describe('SGF -> OGS', () => {
 
   it('keeps graphics and our own marks in a block that only this app reads', () => {
     const { data, warnings } = sgfToOgs(SGF, { title: 'Live' });
-    assert.match(data.puzzle_description!, /^Black to live\n\n⟦gf1 \{/);
+    assert.match(data.puzzle_description!, /^Black to live\n\n⟦goflash1 \{/);
     assert.ok(warnings.some((w) => /block/.test(w)));
     const { text, block } = splitBlock(data.puzzle_description!);
     assert.equal(text, 'Black to live');
@@ -149,9 +157,20 @@ describe('SGF -> OGS', () => {
   });
 
   it('a damaged or missing block gives a plain puzzle, and a changed tree drops only what no longer fits', () => {
-    assert.equal(splitBlock('hello ⟦gf1 {nope').block, null);
-    assert.equal(splitBlock('hello ⟦gf1 not json⟧').block, null);
+    assert.equal(splitBlock('hello ⟦goflash1 {nope').block, null);
+    assert.equal(splitBlock('hello ⟦goflash1 not json⟧').block, null);
     assert.equal(splitBlock('hello').text, 'hello');
+  });
+
+  it('picks the reader by the version in the tag: the old tag is version 1, a newer version is cut off with a warning', () => {
+    const body = '{"r":{"GC":["x"]}}';
+    assert.deepEqual(splitBlock(`t ⟦gf1 ${body}⟧`).block, { r: { GC: ['x'] } });
+    assert.deepEqual(splitBlock(`t ⟦goflash1 ${body}⟧`).block, { r: { GC: ['x'] } });
+    const newer = splitBlock(`t ⟦goflash99 ${body}⟧`);
+    assert.deepEqual([newer.text, newer.block, newer.newer], ['t', null, 99]);
+    const conv = ogsToSgf({ ...PUZZLE_FOR_VERSION, puzzle_description: `Kill. ⟦goflash99 ${body}⟧` }, 'T');
+    assert.match(conv.warnings.join(' '), /newer version/);
+    assert.ok(!conv.sgf.includes('goflash') && !conv.sgf.includes('GC['));
     const { data } = sgfToOgs(SGF, { title: 'Live' });
     data.move_tree.branches = [];
     const r = ogsToSgf(data);

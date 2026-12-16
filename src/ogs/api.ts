@@ -197,6 +197,11 @@ export async function createCollection(
   return { id: c.id, name: typeof c.name === 'string' ? c.name : name };
 }
 
+/** Make one of the player's own collections public (anyone with the link can open it) or private again. */
+export async function setCollectionPrivate(f: FetchFn, token: string, id: number, isPrivate: boolean): Promise<void> {
+  await send(f, `/api/v1/puzzles/collections/${id}/`, { ...json(token, { private: isPrivate }), method: 'PATCH' });
+}
+
 /** The player's collection of this name (capitals do not matter), if they have one: a puzzle goes there instead of a copy being made. */
 export const findCollection = (list: { id: number; name: string }[] | null | undefined, name: string) =>
   list?.find((c) => c.name.trim().toLowerCase() === name.trim().toLowerCase());

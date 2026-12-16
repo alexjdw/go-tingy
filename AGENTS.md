@@ -31,6 +31,8 @@ When a change alters behavior, update the matching concept (set `generated.at` t
   ([Themes](okf/architecture/themes-and-boards.md))
 - Never put copyrighted or scraped puzzles in the repo or any build; if unsure, leave it out and ask.
   ([Working rules](okf/process/conventions.md))
+- OGS import and export must stay backwards compatible with everything earlier versions wrote; a breaking change keeps the old
+  reader and picks it by the version stamp in the description block. ([OGS](okf/puzzles/ogs.md))
 - The app must feel instantly responsive: do expensive work only for what is on screen.
   ([Responsiveness](okf/process/performance.md))
 - Behavior changes need a test. Run only the browser tests a change touches, and the full `npm run test:web` once before

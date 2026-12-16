@@ -11,13 +11,15 @@ interface Props {
   /** how many of them are in spaced repetition already */
   have: Record<Category, number>;
   onToggle: (category: Category, on: boolean) => void;
+  /** share the whole collection on OGS (left out for a folder, and where OGS is not offered) */
+  onShare?: () => void;
   onClose: () => void;
 }
 
 const NAMES: Record<Category, string> = { spaced: 'spaced repetition' };
 
 /** Long press (or double tap) on a collection or folder: add all its puzzles to spaced repetition, or remove them. */
-export function BulkMenu({ title, total, have, onToggle, onClose }: Props) {
+export function BulkMenu({ title, total, have, onToggle, onShare, onClose }: Props) {
   const room: Record<Category, number> = { spaced: total };
   return (
     <Modal transparent visible={title !== null} animationType="fade" onRequestClose={onClose}>
@@ -44,6 +46,14 @@ export function BulkMenu({ title, total, have, onToggle, onClose }: Props) {
               />
             </View>
           ))}
+          {onShare ? (
+            <Btn
+              label="Share on OGS"
+              kind="ghost"
+              accessibilityLabel="Share this collection on OGS"
+              onPress={onShare}
+            />
+          ) : null}
           <Btn label="Close" kind="ghost" onPress={onClose} />
         </Pressable>
       </Pressable>

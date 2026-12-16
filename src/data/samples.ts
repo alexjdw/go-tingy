@@ -15,6 +15,8 @@ export interface Problem {
   broken?: boolean;
   /** the puzzle's id on OGS (online-go.com) once it was imported from there or sent there, so a second send changes it */
   ogsId?: number;
+  /** a key for the title and SGF as last sent to OGS (see `shareKey`): sharing a collection again sends only what changed */
+  ogsHash?: string;
   /** present on a multiple choice question (see `src/quiz`) */
   quiz?: Quiz;
 }

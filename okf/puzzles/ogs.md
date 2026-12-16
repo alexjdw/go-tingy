@@ -22,7 +22,7 @@ SGF stays the format the app stores. OGS is a place to take puzzles from and, fo
   and marks (cross, letter, triangle, square, circle). Mapping: `correct_answer` = `TE`, `wrong_answer` = `BM`, `text` = `C`,
   marks = `MA`/`LB`/`TR`/`SQ`/`CR`. OGS plays the colors in turn, so a tree that does not alternate is warned about.
 - **What it does not hold** (arrows, territory and influence `GFX`, eye marks, crops, folders, questions) is written by
-  `sgfToOgs` as a block `⟦gf1 {json}⟧` at the end of `puzzle_description`, by each node's place in the tree (`0.1` = second branch
+  `sgfToOgs` as a block `⟦goflash1 {json}⟧` at the end of `puzzle_description`, by each node's place in the tree (`0.1` = second branch
   of the first). Reading removes it and puts the properties back; a missing or damaged block, or a tree changed on OGS, gives a
   plain OGS puzzle (with a warning for what no longer fits). Other OGS players see the block.
 - **Send to OGS** (web, + menu of a puzzle, needs `EXPO_PUBLIC_OGS_CLIENT_ID` at build time): OAuth2 authorization code with
@@ -37,11 +37,40 @@ SGF stays the format the app stores. OGS is a place to take puzzles from and, fo
   changed and deleted. Findings: creating a collection needs `price` (sent as `'0.00'`); listing a player's collections filters
   by their numeric id (`?owner=<id>`, from `/me/`), not their name; the answer to a puzzle write may be only the id, so the app
   accepts that; a collection can be deleted only once empty (403 otherwise); OGS keeps a 3,000-character description, and the
-  `⟦gf1 …⟧` block, marks, lines, arrows and dimming all came back intact. `has_solution` stays false until a node carries
+  `⟦gf1 …⟧` block (the tag then in use), marks, lines, arrows and dimming all came back intact. `has_solution` stays false until a node carries
   `correct_answer` (SGF `TE`). Not yet tried: editing the puzzle in OGS's own editor, which may drop the block.
 
 Tests: `tests/ogs/*.test.ts` (conversion both ways, the API with a fake server, PKCE against the RFC's example),
 `tests/web/ogs.web.ts` (import through a stand-in OGS).
+
+## Compatibility rule: OGS import and export must stay backwards compatible
+
+Puzzles and collections shared through OGS outlive the app version that wrote them: they sit on OGS, other players import them
+later, and the player's own older copies are updated by newer ones. So **every new feature must keep reading what earlier
+versions wrote, and must keep writing something earlier versions can still read** (an older app may ignore what it does not
+know, but it must not fail or garble the puzzle).
+
+- **The version stamp is the block's tag.** The block in `puzzle_description` opens with `⟦goflash1 `; the `1` is the format
+  version. A puzzle with no block is a plain OGS puzzle (the original, unstamped format). New formats take the next number
+  (`⟦goflash2 `, ...). Never reuse or change the meaning of a number once a version has shipped. `gf` is the tag the first
+  puzzles were written with, before it was renamed `goflash`: it is still read, as the same version 1 (`OLD_TAGS`).
+- **Prefer an additive change.** A new optional field in the block's JSON, or a new SGF property that is carried through the
+  `r` / `n` property lists, needs no new version: old readers ignore it and new readers treat its absence as the old behavior.
+- **A breaking change gets a new version, and the old code stays.** If a change cannot be read by the old code, or the old data
+  would be read wrongly by the new, do not edit the old reader in place. Keep the old reader (and its tests, with the old
+  sample puzzles as fixtures) alongside the new one, and choose the reader by the stamp: the importer reads the number after
+  `⟦gf`, uses the matching reader, and treats an unknown (newer) number like a missing block, with a warning that the puzzle was
+  made by a newer app. The exporter writes the newest version only.
+- **Test it with real old data.** Each shipped version keeps a fixture (an OGS puzzle JSON with its block as that version wrote
+  it) and a test that imports it and gets the same SGF as before. Changing a fixture's expected result means a breaking change
+  and needs a new version instead.
+- **Where the selection lives:** `READERS` in `src/ogs/convert.ts` maps each version to its reader, and `splitBlock` picks one by
+  the number in the tag. A breaking change adds `readV2` to `READERS`, raises `CURRENT` (what the writer produces) and leaves
+  `readV1` alone. A version this app has no reader for (a puzzle from a newer app) is cut off the description, the puzzle imports as
+  a plain OGS puzzle and the warning says it was made by a newer version. Tests: `tests/ogs/compat.test.ts` (frozen puzzles per
+  version and tag), `tests/ogs/convert.test.ts` (selection).
+- **Also covered:** the sharing key (`Problem.ogsHash`) and the OGS fields the app sends (`price`, `collection`, ...). Changing
+  how the key is made makes every shared puzzle look changed once, so it re-sends them all: acceptable, but say so in the log.
 
 ## Testing sign-in locally (https)
 
@@ -59,3 +88,23 @@ The browser tests do not sign in; they use a stand-in OGS.
 The client id for local runs is kept in `okf/puzzles/ogs-client.local.md`, which is git-ignored and must not be duplicated into
 tracked files. `npm run web` reads it when `EXPO_PUBLIC_OGS_CLIENT_ID` is not set. The Pages build gets the id from the
 `OGS_CLIENT_ID` repository variable.
+
+## Sharing a collection between two players
+
+Open a collection's menu (double tap or long press on its name in Browse) and choose **Share on OGS**. This is one way, by link:
+
+1. The app finds the player's OGS collection of the same name, or makes one, and makes it **public** (a private OGS collection
+   cannot be read by anyone else). Anyone with the link can open it.
+2. It sends the player's own puzzles (not questions, broken puzzles or the built-in ones). Each keeps its OGS id and a key
+   (`ogsHash`, the title and SGF as sent), so sharing again sends only new or changed puzzles, and a run that stopped half way
+   carries on where it was. A puzzle that is not the player's to change on OGS (it came from another player) is sent as their
+   own copy.
+3. The dialog shows the link (`/puzzle-collection/<id>`). The other player pastes it in Import SGF > OGS link, and gets the
+   collection as it is. To get later changes they import again (identical puzzles are skipped as duplicates).
+
+Sending is slow on purpose: one write every 5 seconds, 60 requests an hour at most (see Rate limits), so about 55 puzzles an
+hour. The dialog says how long a share takes, shows its progress and has a Stop button; what was sent stays sent, and
+"Share the rest" (or sharing again later) sends the remainder. Code: `src/ogs/share.ts` (pure), `OgsShare.tsx`; tests
+`tests/ogs/share.test.ts`, `tests/web/ogs-share.web.ts`.
+
+Two-way sync is not built: OGS lets only a collection's owner change it, so the other player could not write back.

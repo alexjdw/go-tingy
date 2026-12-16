@@ -96,6 +96,8 @@ import { SettingsScreen } from './ui/screens/SettingsScreen';
 import { Study } from './ui/screens/Study';
 import { getBridge } from './analysis/bridge';
 import { OgsSend } from './ui/components/OgsSend';
+import { OgsShare } from './ui/components/OgsShare';
+import { type Shared, shareKey } from './ogs/share';
 import { finishOgsLogin, ogsAvailable, ogsSession, signOutOgs, startOgsLogin } from './ui/ogsAuth';
 
 const learningStore = createLearningStore(asyncKv);
@@ -206,6 +208,8 @@ export default function App() {
   const [ogsUser, setOgsUser] = useState<string | null>(() => ogsSession()?.username ?? null);
   const [ogsError, setOgsError] = useState('');
   const [sending, setSending] = useState<Problem | null>(null);
+  /** a collection being shared on OGS: its name and the ids of its puzzles */
+  const [sharing, setSharing] = useState<{ name: string; ids: string[] } | null>(null);
   const [addressed, setAddressed] = useState(Platform.OS !== 'web');
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -300,7 +304,18 @@ export default function App() {
 
   /** A puzzle was sent to OGS: keep its id there, so the next send changes it. */
   const setOgsId = async (id: string, ogsId: number) => {
-    const next = custom.map((c) => (c.id === id ? { ...c, ogsId } : c));
+    const next = custom.map((c) => (c.id === id ? { ...c, ogsId, ogsHash: shareKey(c) } : c));
+    setCustom(next);
+    await saveLibrary(next);
+  };
+
+  /** Puzzles of a shared collection are on OGS now: keep their ids and what was sent, so sharing again sends only changes. */
+  const setOgsBatch = async (sent: Shared[]) => {
+    const byId = new Map(sent.map((s) => [s.id, s]));
+    const next = custom.map((c) => {
+      const s = byId.get(c.id);
+      return s ? { ...c, ogsId: s.ogsId, ogsHash: s.hash } : c;
+    });
     setCustom(next);
     await saveLibrary(next);
   };
@@ -564,6 +579,14 @@ export default function App() {
                     }
                   : undefined
               }
+              onShareOgs={
+                ogsAvailable
+                  ? (name, ids) => {
+                      if (ogsSession()) setSharing({ name, ids });
+                      else void startOgsLogin();
+                    }
+                  : undefined
+              }
               onRenameCollection={(from, to) => void renameCollection(from, to)}
               hidden={settings.hiddenCollections}
               onHideCollection={(c, hide) => saveHidden(setHidden(settings.hiddenCollections, c, hide))}
@@ -782,6 +805,15 @@ export default function App() {
             />
           )}
         </Fragment>
+        {sharing && ogsSession() ? (
+          <OgsShare
+            name={sharing.name}
+            puzzles={custom.filter((p) => sharing.ids.includes(p.id) && !isQuestion(p) && !p.broken && !p.builtin)}
+            session={ogsSession()!}
+            onSent={(sent) => void setOgsBatch(sent)}
+            onClose={() => setSharing(null)}
+          />
+        ) : null}
         {sending && ogsSession() ? (
           <OgsSend
             problem={sending}

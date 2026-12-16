@@ -69,6 +69,8 @@ interface Props {
   /** names of the collections left out unless "Hidden collections" is chosen */
   hidden: string[];
   onHideCollection: (collection: string, hide: boolean) => void;
+  /** share a whole collection on OGS; left out where OGS is not offered */
+  onShareOgs?: (collection: string, ids: string[]) => void;
 }
 
 /**
@@ -107,6 +109,7 @@ export function Browse({
   onRenameCollection,
   hidden,
   onHideCollection,
+  onShareOgs,
 }: Props) {
   const offered = problems;
   const {
@@ -196,7 +199,7 @@ export function Browse({
   const linkedHere =
     !!menu && !!active && menu.collection !== active && links.some((l) => l.name === active && l.ids.includes(menu.id));
   /** a collection or folder whose puzzles are added or removed together (long press or double tap on its chip) */
-  const [bulk, setBulk] = useState<{ title: string; ids: string[] } | null>(null);
+  const [bulk, setBulk] = useState<{ title: string; ids: string[]; collection?: string } | null>(null);
   const added = addTo ? problems.filter((p) => inCategory(learning, addTo, p.id)).length : 0;
   // with a collection (or a folder of it) selected, one button adds or removes everything shown
   const missing = addTo ? shown.filter((p) => !inCategory(learning, addTo, p.id)) : [];
@@ -269,6 +272,7 @@ export function Browse({
         onMenu={({ collection, folder: path }) =>
           setBulk({
             title: path ? `${collection} / ${path.split('/').join(' / ')}` : collection,
+            collection: path ? undefined : collection,
             ids: (path
               ? problems.filter((p) => p.collection === collection && inFolder(p, path))
               : membersOf(problems, links, collection)
@@ -405,6 +409,14 @@ export function Browse({
           spaced: bulk ? bulk.ids.filter((id) => inCategory(learning, 'spaced', id)).length : 0,
         }}
         onToggle={(category, on) => bulk && onToggleMany(bulk.ids, category, on)}
+        onShare={
+          onShareOgs && bulk?.collection
+            ? () => {
+                onShareOgs(bulk.collection!, bulk.ids);
+                setBulk(null);
+              }
+            : undefined
+        }
         onClose={() => setBulk(null)}
       />
       <LinkMenu
