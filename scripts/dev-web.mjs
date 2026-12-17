@@ -11,6 +11,8 @@ const HTTPS_PORT = 8443;
 const cert = '.certs/localhost.pem';
 const key = '.certs/localhost-key.pem';
 const shell = process.platform === 'win32';
+// faster start (see scripts/expo.mjs); the web has no use for the network at start-up
+const env = { EXPO_NO_TELEMETRY: '1', EXPO_NO_DEPENDENCY_VALIDATION: '1', EXPO_OFFLINE: '1', ...process.env };
 
 // The OGS client id for local testing lives in a git-ignored knowledge-base file (it is public, but kept out of git).
 if (!process.env.EXPO_PUBLIC_OGS_CLIENT_ID && existsSync('okf/puzzles/ogs-client.local.md')) {
@@ -20,10 +22,10 @@ if (!process.env.EXPO_PUBLIC_OGS_CLIENT_ID && existsSync('okf/puzzles/ogs-client
 
 if (!existsSync(cert) || !existsSync(key)) {
   console.log('No certificates in .certs/ (see okf/puzzles/ogs.md); starting plain http instead.');
-  spawn('npx', ['expo', 'start', '--web', '--port', String(HTTP_PORT)], { stdio: 'inherit', shell });
+  spawn('npx', ['expo', 'start', '--web', '--port', String(HTTP_PORT)], { stdio: 'inherit', shell, env });
 } else {
   // No --web: that flag opens the http address; the https one is opened below.
-  const metro = spawn('npx', ['expo', 'start', '--port', String(HTTP_PORT)], { stdio: 'inherit', shell });
+  const metro = spawn('npx', ['expo', 'start', '--port', String(HTTP_PORT)], { stdio: 'inherit', shell, env });
   const children = [metro];
   // `kill` alone leaves the grandchildren (Metro) running on Windows, so end the whole tree.
   const stop = () =>

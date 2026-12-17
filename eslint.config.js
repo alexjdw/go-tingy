@@ -124,7 +124,7 @@ module.exports = defineConfig([
   // Baseline, counted without blank lines and comments, as of 2026-12-16.
   {
     files: ['src/ui/screens/Editor.tsx'],
-    rules: { 'max-lines': ['error', { max: 421, skipBlankLines: true, skipComments: true }] },
+    rules: { 'max-lines': ['error', { max: 419, skipBlankLines: true, skipComments: true }] },
   },
   {
     files: ['src/ui/screens/CreateLessons.tsx'],
@@ -149,10 +149,6 @@ module.exports = defineConfig([
   {
     files: ['src/ui/screens/FromGame.tsx'],
     rules: { 'max-lines': ['error', { max: 338, skipBlankLines: true, skipComments: true }] },
-  },
-  {
-    files: ['src/ui/components/boardTools.tsx'],
-    rules: { 'max-lines': ['error', { max: 308, skipBlankLines: true, skipComments: true }] },
   },
   {
     files: ['src/ui/screens/SkillbuilderScreen.tsx'],

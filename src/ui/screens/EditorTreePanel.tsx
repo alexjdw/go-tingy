@@ -6,16 +6,15 @@ import { Text, TextInput } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import type { QuizCategory } from '../../core/quiz/categories';
 import { type Color, type Dims, type SgfNode, coordName, nodeMove } from '../../core/sgf/parser';
-import { MarkToolButtons, ToolOptions, type useBoardTools } from '../components/boardTools';
+import { type Mark, markOf } from './editorMarks';
+import { MarkToolButtons, ToolOptions } from '../components/boardTools';
+import type { useBoardTools } from '../components/useBoardTools';
 import { CategoryField } from '../components/CategoryField';
 import { type Check, CheckPanel } from '../components/CheckPanel';
 import { EnginePanel } from '../components/EnginePanel';
 import { TreeView } from '../components/TreeView';
 import { Btn, theme, themed } from '../components/theme';
 import { type useEngine } from '../engine';
-
-export type Mark = 'correct' | 'incorrect' | 'neutral';
-export const markOf = (n: SgfNode): Mark => (n.props.TE ? 'correct' : n.props.BM ? 'incorrect' : 'neutral');
 
 /** What the tree step of the editor needs from the editor, which owns the puzzle and its state. */
 export interface TreePanelProps {

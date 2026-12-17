@@ -10,7 +10,8 @@ import { useZoom, zoomedTap } from '../zoom';
 import { Text } from './AppText';
 import { BoardView } from './Board';
 import { BoardSizePanel } from './BoardSizePanel';
-import { MarkToolButtons, ToolOptions, nodeMarkup, useBoardTools } from './boardTools';
+import { MarkToolButtons, ToolOptions } from './boardTools';
+import { nodeMarkup, useBoardTools } from './useBoardTools';
 import { DragLayer } from './DragLayer';
 import { Btn, theme, themed } from './theme';
 

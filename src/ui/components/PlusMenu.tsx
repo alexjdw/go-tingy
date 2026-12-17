@@ -6,7 +6,7 @@ import { IconButton } from './IconButton';
 import { Btn, theme, themed } from './theme';
 
 /** What the greyed-out Edit button says on hover. */
-export const BUILT_IN_HINT = 'This puzzle is built in and cannot be edited.';
+const BUILT_IN_HINT = 'This puzzle is built in and cannot be edited.';
 
 interface Props {
   /** the puzzle's name; the menu is closed when null */

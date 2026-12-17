@@ -5,7 +5,7 @@ import type { SyncApi } from '../useSync';
 const CLOUD = 'M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18Z';
 
 /** What the indicator says, from the sync state. Null when sync is not available in this build. */
-export function syncIndicatorState(
+function syncIndicatorState(
   sync: SyncApi | undefined,
 ): { color: string; label: string; mark: 'check' | 'slash' | 'dot' } | null {
   if (!sync?.available) return null;

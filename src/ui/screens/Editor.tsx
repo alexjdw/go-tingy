@@ -18,7 +18,6 @@ import {
   NO_OPEN_EDGES,
   allPoints,
   boardDims,
-  coordName,
   firstMoveColor,
   nodeMove,
   openEdges,
@@ -37,11 +36,13 @@ import { reviewPuzzle } from '../../analysis/review';
 import { suggestMoves } from '../../analysis/suggest';
 import { BoardView } from '../components/Board';
 import { BoardSizePanel } from '../components/BoardSizePanel';
-import { nodeMarkup, useBoardTools } from '../components/boardTools';
-import { DiscardPrompt, useDiscardGuard } from '../components/DiscardPrompt';
+import { nodeMarkup, useBoardTools } from '../components/useBoardTools';
+import { DiscardPrompt } from '../components/DiscardPrompt';
+import { useDiscardGuard } from '../useDiscardGuard';
 import { DragLayer } from '../components/DragLayer';
 import type { Check } from '../components/CheckPanel';
-import { EditorTreePanel, type Mark, markOf } from './EditorTreePanel';
+import { type Mark, crumbOf } from './editorMarks';
+import { EditorTreePanel } from './EditorTreePanel';
 import { Btn, theme, themed } from '../components/theme';
 import { useEngine } from '../engine';
 import { useArrowKeys } from '../keys';
@@ -358,10 +359,7 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
   };
 
   const stepIdx = STEPS.indexOf(step);
-  const crumbs = path.map((n) => {
-    const m = nodeMove(n, dims)!;
-    return `${m.color === 'B' ? '●' : '○'}${m.point ? coordName(m.point, dims) : 'pass'}${markOf(n) === 'correct' ? '✓' : markOf(n) === 'incorrect' ? '✗' : ''}`;
-  });
+  const crumbs = path.map((n) => crumbOf(n, dims));
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>

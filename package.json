@@ -40,11 +40,11 @@
     "typescript-eslint": "^8.73.0"
   },
   "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "start": "node scripts/expo.mjs start",
+    "android": "node scripts/expo.mjs start --android",
+    "ios": "node scripts/expo.mjs start --ios",
     "web": "node scripts/dev-web.mjs",
-    "web:http": "expo start --web",
+    "web:http": "node scripts/expo.mjs start --web",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "check": "node scripts/check.mjs",

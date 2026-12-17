@@ -6,7 +6,7 @@ import { Btn } from './theme';
 const ROW = 44;
 const GAP = 8;
 /** How many lines of buttons show before "View more". */
-export const COLLAPSED_LINES = 3;
+const COLLAPSED_LINES = 3;
 const COLLAPSED_HEIGHT = COLLAPSED_LINES * ROW + (COLLAPSED_LINES - 1) * GAP;
 
 /**

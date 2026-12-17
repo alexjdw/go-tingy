@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-17 (dev server and Fast Refresh)
+
+- **Update** - `process/performance.md`: measured bundling times, start flags, and the rule to keep component files component-only; `boardTools` split into `useBoardTools.ts` and the buttons, `useDiscardGuard` and `editorMarks` moved out of component files.
+
 ## 2026-12-17 (only the player's own puzzles go to OGS)
 
 - **Update** - `puzzles/ogs.md`: Share on OGS and Send to OGS send only puzzles marked `Problem.mine` (made here, or claimed by the player); downloaded ones are never sent, edited or not. This replaces the earlier rule that skipped unchanged downloads.

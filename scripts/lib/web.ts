@@ -16,7 +16,9 @@ const TYPES: Record<string, string> = {
 
 /** Export the web build of the app into `outDir` (takes about half a minute). */
 export function buildWeb(outDir: string) {
-  execSync(`npx expo export --platform web --output-dir "${outDir}"`, { cwd: process.cwd(), stdio: 'pipe' });
+  // no network and no package version check: a little faster (see scripts/expo.mjs)
+  const env = { ...process.env, EXPO_NO_TELEMETRY: '1', EXPO_OFFLINE: '1', EXPO_NO_DEPENDENCY_VALIDATION: '1' };
+  execSync(`npx expo export --platform web --output-dir "${outDir}"`, { cwd: process.cwd(), stdio: 'pipe', env });
 }
 
 /** Serve an exported web build on a free port. Unknown paths get index.html (single-page app). */
