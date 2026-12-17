@@ -6,6 +6,7 @@ description: 'What the Go Flashcards app does and the rules for changing it, for
 
 # Architecture
 
+- [Popups and overlays](architecture/overlays.md) - Every popup is a Modal; zIndex is banned, and why.
 - [Navigation and screens](architecture/navigation.md) - Own nav stack, three Home modes, browser history.
 - [Project layout and purity rules](architecture/project-layout.md) - Where code lives; pure TS folders.
 - [Target structure (proposal)](architecture/target.md) - Planned libraries and app split; one lint fence.

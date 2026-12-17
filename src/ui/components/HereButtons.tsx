@@ -14,7 +14,7 @@ type Props = {
 /** The actions for the collection or folder being looked at. */
 export function HereButtons({ onMove, onOgs, onSync }: Props) {
   return (
-    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', zIndex: 10 }}>
+    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
       <DropdownButton
         label="Import Puzzles"
         options={[

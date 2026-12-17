@@ -116,6 +116,21 @@ module.exports = defineConfig([
   },
 
   {
+    // Popups (lists, menus, dialogs) go in a Modal, which sits above the whole app. A z-index only ranks a view inside its own
+    // stacking context (a header row, a list header), so a list opened there ends up behind its neighbours. See okf/architecture/overlays.md.
+    files: ['src/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "Property[key.name='zIndex']",
+          message: 'Do not rank views with zIndex: draw a popup in a Modal (see DropdownButton).',
+        },
+      ],
+    },
+  },
+
+  {
     // Size: a file past 300 lines warns. Files that are already past it are listed below at their current size as an
     // error, so they cannot grow; lower a number when a file shrinks, and delete the entry once it is under 300.
     files: ['src/**'],

@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-17 (dropdown lists drawn above everything)
+
+- **New** - `architecture/overlays.md`: popups are drawn in a Modal; the `zIndex` rows were removed and a lint rule forbids `zIndex`. `DropdownButton` places its list from the button's position.
+
 ## 2026-12-17 (dev server and Fast Refresh)
 
 - **Update** - `process/performance.md`: measured bundling times, start flags, and the rule to keep component files component-only; `boardTools` split into `useBoardTools.ts` and the buttons, `useDiscardGuard` and `editorMarks` moved out of component files.

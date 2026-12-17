@@ -18,7 +18,7 @@ interface Props {
 /** The buttons at the top of Browse: "New ▾" (everything that can be made), importing files, the order, export. */
 export function BrowseActions(p: Props) {
   return (
-    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', zIndex: 10 }}>
+    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
       <DropdownButton
         label="New"
         kind="solid"
