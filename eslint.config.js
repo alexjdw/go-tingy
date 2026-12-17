@@ -124,11 +124,11 @@ module.exports = defineConfig([
   // Baseline, counted without blank lines and comments, as of 2026-12-16.
   {
     files: ['src/ui/screens/Editor.tsx'],
-    rules: { 'max-lines': ['error', { max: 594, skipBlankLines: true, skipComments: true }] },
+    rules: { 'max-lines': ['error', { max: 421, skipBlankLines: true, skipComments: true }] },
   },
   {
     files: ['src/ui/screens/CreateLessons.tsx'],
-    rules: { 'max-lines': ['error', { max: 554, skipBlankLines: true, skipComments: true }] },
+    rules: { 'max-lines': ['error', { max: 496, skipBlankLines: true, skipComments: true }] },
   },
   {
     files: ['src/study/engine.ts'],

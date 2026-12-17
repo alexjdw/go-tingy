@@ -51,8 +51,9 @@ problem shows up, not in advance.
    parsing must stay pure (testable in plain Node), so they stay as exhaustive switches in `src/nav/routes.ts`.
 3. **`StudyContext` (done, 2026-12-16).** A discriminated union (`browse | session | skillbuilder | answer`) replaces Study's 13 optional props,
    of which only 4 combinations are meant.
-4. **Split big files (started 2026-12-16: `App.tsx` is 122 lines, in `useNavigation`, `useAppActions` and `useOgsUi`)** along their existing seams (App, study engine, Editor, CreateLessons, Study). A seam is dropped if the
-   split does not read better.
+4. **Split big files (done where a seam read better, 2026-12-16).** `App.tsx` 845 to 122 (`useNavigation`, `useAppActions`, `useOgsUi`); `Editor.tsx` 594 to 421
+   (`analysis/exchange.ts` is KataGo's reply to a move, `EditorTreePanel` is the tree step); `CreateLessons.tsx` 554 to 496 (`LessonPlacePanels`). `study/engine.ts`, `Study`, `Browse` and the
+   rest stay as they are: their state is tangled with the JSX, so a split would only move props around. They remain pinned in `eslint.config.js`, so they cannot grow.
 5. **Feature folders** by `git mv` (history kept), last because it touches the most files and changes no behavior.
 
 ## Guardrails

@@ -4,7 +4,7 @@
  * the compiler-oriented immutability rule can't apply here. */
 import { useCallback, useMemo, useReducer, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
-import { Text, TextInput } from '../components/AppText';
+import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import type { QuizCategory } from '../../quiz/categories';
 import { changedCategories } from '../../quiz/draft';
@@ -32,18 +32,16 @@ import { readGraphics } from '../../sgf/graphics';
 import { diagramTargets } from '../../study/eyes';
 import { resizeSetup, writeBoardProps } from '../../sgf/editing';
 import { fingerprint } from '../../sgf/fingerprint';
-import { describeExchange } from '../../analysis/describe';
-import { favoriteOf, reviewPuzzle } from '../../analysis/review';
-import { isRefuted, judgeMove, suggestMoves } from '../../analysis/suggest';
+import { playExchange } from '../../analysis/exchange';
+import { reviewPuzzle } from '../../analysis/review';
+import { suggestMoves } from '../../analysis/suggest';
 import { BoardView } from '../components/Board';
 import { BoardSizePanel } from '../components/BoardSizePanel';
-import { MarkToolButtons, ToolOptions, nodeMarkup, useBoardTools } from '../components/boardTools';
-import { CategoryField } from '../components/CategoryField';
+import { nodeMarkup, useBoardTools } from '../components/boardTools';
 import { DiscardPrompt, useDiscardGuard } from '../components/DiscardPrompt';
 import { DragLayer } from '../components/DragLayer';
-import { type Check, CheckPanel } from '../components/CheckPanel';
-import { EnginePanel } from '../components/EnginePanel';
-import { TreeView } from '../components/TreeView';
+import type { Check } from '../components/CheckPanel';
+import { EditorTreePanel, type Mark, markOf } from './EditorTreePanel';
 import { Btn, theme, themed } from '../components/theme';
 import { useEngine } from '../engine';
 import { useArrowKeys } from '../keys';
@@ -52,7 +50,6 @@ import { layoutTree, treeSignature } from '../../study/treeLayout';
 import { useZoom, zoomedTap } from '../zoom';
 
 type Step = 'size' | 'black' | 'white' | 'tree';
-type Mark = 'correct' | 'incorrect' | 'neutral';
 
 const STEPS: Step[] = ['size', 'black', 'white', 'tree'];
 const TITLES: Record<Step, string> = {
@@ -63,11 +60,8 @@ const TITLES: Record<Step, string> = {
 };
 const other = (c: Color): Color => (c === 'B' ? 'W' : 'B');
 /** How much KataGo thinks about an answer to a new move (about a second), and about each position when checking. */
-const AI_VISITS = 300;
 const CHECK_VISITS = 200;
 const CHECK_QUERIES = 60;
-
-const markOf = (n: SgfNode): Mark => (n.props.TE ? 'correct' : n.props.BM ? 'incorrect' : 'neutral');
 
 interface Props {
   initial?: Problem;
@@ -195,60 +189,18 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
     setAiNote('');
     setAutoMark(null);
     try {
-      const played: { color: Color; point: Point | null }[] = [];
-      for (let n: SgfNode | null = mine; n && n !== root; n = n.parent) {
-        const m = nodeMove(n, dims);
-        if (m) played.unshift(m);
-      }
-      const setup = { dims, open, black, white, player: first };
-      const points = allPoints(root);
-      const analyzer = engine.analyzer;
-      // The reply, and (for the puzzle's first player) the favorite move to measure this move against, at the same time.
-      const [replies, alternatives] = await Promise.all([
-        suggestMoves(analyzer, setup, played, other(color), points, { maxVisits: AI_VISITS, count: 1 }),
-        color === first
-          ? suggestMoves(analyzer, setup, played.slice(0, -1), color, points, { maxVisits: AI_VISITS, count: 8 }).catch(
-              () => [],
-            )
-          : Promise.resolve([]),
-      ]);
-      const reply = replies[0];
-      if (!mine.parent?.children.includes(mine)) return; // deleted while KataGo was thinking
-      if (!reply?.point) {
-        setAiNote('KataGo would pass here: there is nothing more to refute.');
-        return;
-      }
-      const sg = pointToSgf(reply.point);
-      const them = other(color);
-      let node = mine.children.find((c) => c.props[them]?.[0] === sg);
-      if (!node) {
-        node = { props: { [them]: [sg] }, children: [], parent: mine };
-        mine.children.push(node);
-      }
-      const answer = node;
-      setCursor((c) => (c === mine ? answer : c));
-
-      // A first-player move that gives away a lot is refuted: mark it wrong (the author can undo that).
-      const favorite = favoriteOf(alternatives);
-      const judgement = favorite ? judgeMove(favorite, reply.winrate, reply.scoreLead) : null;
-      const marked = !!judgement && isRefuted(judgement) && !mine.props.TE && !mine.props.BM;
-      if (marked) {
-        mine.props.BM = ['1'];
-        setAutoMark(mine);
-      }
-      const move = nodeMove(mine, dims)?.point;
-      setAiNote(
-        describeExchange({
-          mover: color === 'B' ? 'Black' : 'White',
-          move: move ? coordName(move, dims) : 'pass',
-          answer: coordName(reply.point, dims),
-          chance: Math.round((1 - reply.winrate) * 100),
-          judgement,
-          favorite: favorite?.point ? coordName(favorite.point, dims) : null,
-          marked,
-          dims,
-        }),
+      const result = await playExchange(
+        engine.analyzer,
+        { dims, open, black, white, player: first },
+        root,
+        mine,
+        color,
       );
+      if (!result) return; // deleted while KataGo was thinking
+      const { answer, marked, note } = result;
+      if (answer) setCursor((c) => (c === mine ? answer : c));
+      if (marked) setAutoMark(mine);
+      setAiNote(note);
       force();
     } catch (e) {
       setAiNote(e instanceof Error ? e.message : String(e));
@@ -477,148 +429,12 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
       )}
 
       {step === 'tree' && (
-        <View style={styles.panel}>
-          <Text style={styles.hint}>Tap to play {nextColor === 'B' ? 'Black' : 'White'}.</Text>
-          <Text style={styles.crumbs}>{crumbs.length ? crumbs.join('  →  ') : 'Start position'}</Text>
-          <TreeView layout={treeLayout} current={cursor} onSelect={setCursor} />
-
-          <View style={styles.row}>
-            <Btn label="Move" kind={tool === 'move' ? 'solid' : 'ghost'} onPress={() => tools.setTool('move')} />
-            <MarkToolButtons tools={tools} />
-            <Btn
-              label={`Next: ${nextColor === 'B' ? 'White' : 'Black'}`}
-              kind="ghost"
-              onPress={() => setSwap((v) => !v)}
-            />
-          </View>
-          <ToolOptions tools={tools} />
-          {root.children.length === 0 && cursor === root ? (
-            <View style={styles.row}>
-              <Text style={styles.hint}>First to play:</Text>
-              <Btn label="Black" kind={first === 'B' ? 'solid' : 'ghost'} onPress={() => setFirst('B')} />
-              <Btn label="White" kind={first === 'W' ? 'solid' : 'ghost'} onPress={() => setFirst('W')} />
-            </View>
-          ) : null}
-
-          {cursor !== root ? (
-            <View style={styles.row}>
-              {(['correct', 'incorrect', 'neutral'] as Mark[]).map((m) => (
-                <Btn
-                  key={m}
-                  label={m[0].toUpperCase() + m.slice(1)}
-                  kind={markOf(cursor) === m ? 'solid' : 'ghost'}
-                  onPress={() => setMark(m)}
-                />
-              ))}
-            </View>
-          ) : null}
-
-          {engine.available ? (
-            <View style={styles.row}>
-              <Btn
-                label={`KataGo helps: ${aiOn ? 'on' : 'off'}`}
-                kind={aiOn ? 'solid' : 'ghost'}
-                onPress={() => setAi((v) => !v)}
-                disabled={!engine.status?.ready}
-                accessibilityLabel={aiOn ? 'KataGo helps: on' : 'KataGo helps: off'}
-              />
-              <Text style={[styles.hint, { flex: 1 }]}>
-                {engine.status && !engine.status.ready
-                  ? 'KataGo is not set up yet, so you build the tree by hand and nothing is checked (see below).'
-                  : ai
-                    ? 'On: KataGo answers each new move you play and checks the puzzle before you save.'
-                    : 'Off: you build the tree by hand.'}
-              </Text>
-            </View>
-          ) : null}
-          {aiBusy ? <Text style={styles.hint}>KataGo is thinking…</Text> : null}
-          {aiNote ? <Text style={styles.hint}>{aiNote}</Text> : null}
-          {autoMark?.props.BM ? (
-            <Btn
-              label="Undo the wrong mark"
-              kind="ghost"
-              onPress={() => {
-                delete autoMark.props.BM;
-                setAutoMark(null);
-                setAiNote('Took the wrong mark off again.');
-                force();
-              }}
-            />
-          ) : null}
-          <EnginePanel
-            available={engine.available}
-            status={engine.status}
-            state={engine.state}
-            toMove={nextColor}
-            dims={dims}
-            onAsk={askEngine}
-            onRecheck={engine.recheck}
-            onOpenFolder={engine.openFolder}
-          />
-
-          <TextInput
-            value={cursor.props.C?.[0] ?? ''}
-            onChangeText={setComment}
-            placeholder="Comment for this node (optional)"
-            placeholderTextColor={theme.muted}
-            style={styles.input}
-            multiline
-          />
-
-          {cursor.children.length ? (
-            <View style={styles.row}>
-              <Text style={styles.hint}>Variations:</Text>
-              {cursor.children.map((c, i) => {
-                const m = nodeMove(c, dims)!;
-                const mk = markOf(c);
-                return (
-                  <Btn
-                    key={i}
-                    kind="ghost"
-                    label={`${m.color === 'B' ? '●' : '○'} ${m.point ? coordName(m.point, dims) : 'pass'}${mk === 'correct' ? ' ✓' : mk === 'incorrect' ? ' ✗' : ''}`}
-                    onPress={() => setCursor(c)}
-                  />
-                );
-              })}
-            </View>
-          ) : null}
-
-          <View style={styles.row}>
-            <Btn
-              label="↑ Parent"
-              kind="ghost"
-              disabled={cursor === root}
-              onPress={() => cursor.parent && setCursor(cursor.parent)}
-            />
-            <Btn label="Delete node" kind="ghost" disabled={cursor === root} onPress={deleteNode} />
-          </View>
-
-          <TextInput
-            value={title}
-            onChangeText={setTitle}
-            placeholder="Title"
-            placeholderTextColor={theme.muted}
-            style={styles.input}
-          />
-          <CategoryField
-            puzzleId={id}
-            title={title}
-            problems={problems}
-            categories={categoryDraft}
-            onChange={setCategoryDraft}
-          />
-          {error ? <Text style={{ color: '#e5484d' }}>{error}</Text> : null}
-          {check && (check.kind === 'running' || check.signature === signature) ? (
-            <CheckPanel
-              check={check}
-              dims={dims}
-              onJump={jumpToKey}
-              onSaveAnyway={() => check.kind !== 'running' && finish(check.problem)}
-              onDismiss={() => setCheck(null)}
-            />
-          ) : null}
-          <Btn label="Save puzzle" onPress={() => void save()} disabled={check?.kind === 'running'} />
-        </View>
+        <EditorTreePanel
+          {...{ root, cursor, setCursor, dims, nextColor, first, setFirst, setSwap, crumbs, treeLayout, tools, engine }}
+          {...{ ai, aiOn, setAi, aiBusy, aiNote, setAiNote, autoMark, setAutoMark, askEngine, force }}
+          {...{ title, setTitle, id, problems, categoryDraft, setCategoryDraft, error, check, setCheck, signature }}
+          {...{ jumpToKey, finish, save, setMark, setComment, deleteNode }}
+        />
       )}
 
       <View style={styles.row}>

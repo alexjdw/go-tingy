@@ -33,16 +33,7 @@ import {
   undo,
 } from '../../sgf/lessonCuts';
 import { type LessonFlow, flatten, moveItem, restart, startFlow, updateItem } from '../../sgf/lessonFlow';
-import {
-  EMPTY_CHOICE,
-  type PlaceChoice,
-  collectionsFor,
-  exportName,
-  isChosen,
-  toggleName,
-  toggleNone,
-  toggleRoot,
-} from '../../sgf/lessonPlace';
+import { EMPTY_CHOICE, type PlaceChoice, collectionsFor, exportName } from '../../sgf/lessonPlace';
 import { boardAt, planReplay, replayBoards } from '../../sgf/lessonReplay';
 import { type SgfNode, boardDims, isCorrectNode, isWrongNode, nodeMove, openEdges, parseSgf } from '../../sgf/parser';
 import { preferredChild } from '../../study/lines';
@@ -53,6 +44,7 @@ import { useKeyCommands } from '../lessonKeys';
 import { playStoneCascade } from '../sound';
 import { Text, TextInput } from '../components/AppText';
 import { BoardView } from '../components/Board';
+import { LessonExportPanel, LessonPlacePanel } from './LessonPlacePanels';
 import { ChipRow } from '../components/ChipRow';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { TreeView } from '../components/TreeView';
@@ -533,70 +525,20 @@ export function CreateLessons({
       )}
 
       {phase === 'place' && (
-        <>
-          <Text style={styles.hint}>
-            Pick one or more collections. A puzzle is not copied: the same puzzle shows in each. The first one you pick
-            is its home.
-          </Text>
-          <ChipRow>
-            {[...collections, ...choice.names.filter((n) => !collections.includes(n))].map((name) => (
-              <Btn
-                key={name}
-                label={name}
-                kind={choice.names.includes(name) ? 'solid' : 'ghost'}
-                onPress={() => setChoice((c) => toggleName(c, name))}
-              />
-            ))}
-            <Btn
-              label="All puzzles (no collection)"
-              kind={choice.root ? 'solid' : 'ghost'}
-              onPress={() => setChoice(toggleRoot)}
-            />
-            <Btn
-              label="None: do not save"
-              kind={choice.none ? 'solid' : 'ghost'}
-              onPress={() => setChoice(toggleNone)}
-            />
-          </ChipRow>
-          <View style={styles.row}>
-            <TextInput
-              style={[styles.input, styles.grow]}
-              value={newName}
-              onChangeText={setNewName}
-              placeholder="New collection…"
-              placeholderTextColor={theme.muted}
-              accessibilityLabel="New collection name"
-            />
-            <Btn
-              label="Add"
-              kind="ghost"
-              disabled={!newName.trim()}
-              onPress={() => {
-                setChoice((c) => (c.names.includes(newName.trim()) ? c : toggleName(c, newName)));
-                setNewName('');
-              }}
-            />
-          </View>
-          <Btn
-            label={choice.none ? 'Next: export' : `Save ${included.length} puzzle${included.length === 1 ? '' : 's'}`}
-            onPress={save}
-            disabled={!isChosen(choice) || included.length === 0}
-          />
-        </>
+        <LessonPlacePanel
+          {...{ collections, choice, setChoice, newName, setNewName }}
+          count={included.length}
+          onSave={save}
+        />
       )}
 
       {phase === 'export' && (
-        <>
-          <Text style={styles.hint}>
-            {collectionsFor(choice).length
-              ? `Saved ${saved.length} puzzle${saved.length === 1 ? '' : 's'}.`
-              : 'Nothing was saved to the library.'}{' '}
-            You can also send the lesson as one SGF file.
-          </Text>
-          <Btn label="Export as SGF" onPress={doExport} />
-          {message ? <Text style={styles.hint}>{message}</Text> : null}
-          <Btn label="Done" kind="ghost" onPress={onDone ?? onBack} />
-        </>
+        <LessonExportPanel
+          {...{ choice, message }}
+          saved={saved.length}
+          onExport={doExport}
+          onDone={onDone ?? onBack}
+        />
       )}
     </ScrollView>
   );

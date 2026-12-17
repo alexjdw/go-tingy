@@ -54,7 +54,7 @@ src/storage/sliceStore.ts load and save any slice in a key-value store (learning
 src/storage/              what stays on this device and is never synced: device id, browse order, the sync meta
 src/ui/useAppStore.ts     React state for every slice: loaded once, saved on every change, handed to the sync
 src/data/samples.ts       built-in demo problems (the Problem type is in src/sgf/problem.ts)
-src/ui/screens/           Home, Browse, SkillbuilderScreen, SessionScreen, Prune, Study, Editor, FromGame (New from game), ImportScreen, SettingsScreen, CreateLessons (teacher mode)
+src/ui/screens/           Home, Browse, SkillbuilderScreen, SessionScreen, Prune, Study, Editor (+ EditorTreePanel, the tree step), FromGame (New from game), ImportScreen, SettingsScreen, CreateLessons (teacher mode, + LessonPlacePanels for the last two steps)
 src/ui/components/        Board (SVG), PuzzleTile/PuzzleGrid/PlusMenu/CollectionBar,
                           LearningBadge (SVG: red, yellow, green dots, gold star, diamond), SkillBar (no numbers), ChipRow, ScreenHeader, theme + Btn
 src/ui/batch.ts           tile batch rules: 10 at a time (pure TS, tested)

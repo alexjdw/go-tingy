@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-16 (move 4: Editor and CreateLessons)
+
+- **Update** - `architecture/target.md`, `architecture/project-layout.md`: KataGo's reply to a move moved from `Editor` to `src/analysis/exchange.ts`; the editor's tree step is `EditorTreePanel`; the lesson place and export steps are `LessonPlacePanels`. Baselines lowered (Editor 421, CreateLessons 496).
+
 ## 2026-12-16 (move 4: App.tsx split)
 
 - **Update** - `architecture/project-layout.md`, `architecture/navigation.md`, `architecture/target.md`: `App.tsx` (845 lines at the start of the refactor) is 122 lines; navigation and web history moved to `src/ui/useNavigation.ts`, what screens may change to `useAppActions.ts`, OGS sending to `useOgsUi.tsx`.
