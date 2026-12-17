@@ -9,6 +9,7 @@ import {
   findCollection,
   fetchCollection,
   fetchPuzzle,
+  fetchPuzzleWithCollection,
   parseOgsLink,
   updatePuzzle,
   whoAmI,
@@ -82,6 +83,39 @@ describe('reading from OGS', () => {
         [45, 'Elementary'],
         [46, 'Elementary'],
       ],
+    );
+  });
+
+  it('takes the whole collection a puzzle link belongs to, and just the puzzle when that cannot be read', async () => {
+    const inCollection = { id: 46, puzzle: { ...DATA, name: 'Two' }, collection: { id: 18, name: 'Elementary' } };
+    const s = server({
+      '/api/v1/puzzles/46': [200, inCollection],
+      '/api/v1/puzzles/collections/18': [200, { name: 'Elementary' }],
+      '/api/v1/puzzles/collections/18/puzzles/': [
+        200,
+        [
+          { id: 45, puzzle: DATA },
+          { id: 46, puzzle: DATA },
+        ],
+      ],
+      '/api/v1/puzzles/47': [200, { id: 47, puzzle: DATA, collection: { id: 19, name: 'Private one' } }],
+      '/api/v1/puzzles/48': [200, { id: 48, puzzle: DATA }],
+    });
+    const all = await fetchPuzzleWithCollection(s.f, 46);
+    assert.deepEqual(
+      all.puzzles.map((p) => p.id),
+      [45, 46],
+    );
+    assert.equal(all.collection?.name, 'Elementary');
+    // the collection is private: only the puzzle
+    assert.deepEqual(
+      (await fetchPuzzleWithCollection(s.f, 47)).puzzles.map((p) => p.id),
+      [47],
+    );
+    // no collection at all
+    assert.deepEqual(
+      (await fetchPuzzleWithCollection(s.f, 48)).puzzles.map((p) => p.id),
+      [48],
     );
   });
 

@@ -16,7 +16,7 @@ import {
 import type { BatchItem, Entry } from '../../core/sgf/importer';
 import { suggestName } from '../../core/sgf/folders';
 import { LEVEL_COLORS } from '../../domain/progress/skill';
-import { OGS_URL, type OgsPuzzle, fetchCollection, fetchPuzzle, parseOgsLink } from '../../ogs/api';
+import { OGS_URL, type OgsPuzzle, fetchCollection, fetchPuzzleWithCollection, parseOgsLink } from '../../ogs/api';
 import { ogsToSgf } from '../../ogs/convert';
 import { ogsSession } from '../ogsAuth';
 import { ogsFetch } from '../ogsFetch';
@@ -107,9 +107,10 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
     try {
       const f = ogsFetch;
       const token = ogsSession()?.token;
+      // a puzzle link takes the whole collection the puzzle is in (OGS does not show the collection's own link)
       const puzzles: OgsPuzzle[] =
         link.kind === 'puzzle'
-          ? [await fetchPuzzle(f, link.id, token)]
+          ? (await fetchPuzzleWithCollection(f, link.id, token)).puzzles
           : (await fetchCollection(f, link.id, token)).puzzles;
       const batch: BatchItem[] = [];
       const warnings = new Set<string>();

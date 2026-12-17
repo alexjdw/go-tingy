@@ -101,6 +101,28 @@ export async function fetchPuzzle(f: FetchFn, id: number, token?: string): Promi
   return p;
 }
 
+/**
+ * What a puzzle link stands for. OGS opens a puzzle of a collection on its own page and does not show the collection's
+ * number, but the puzzle's answer names its collection: so the whole collection is taken, the puzzle itself first among
+ * equals (it is kept even when the collection's list leaves it out). A collection that cannot be read (private, or OGS
+ * is down) leaves just the puzzle.
+ */
+export async function fetchPuzzleWithCollection(
+  f: FetchFn,
+  id: number,
+  token?: string,
+): Promise<{ puzzles: OgsPuzzle[]; collection?: { id: number; name: string } }> {
+  const puzzle = await fetchPuzzle(f, id, token);
+  if (!puzzle.collection) return { puzzles: [puzzle] };
+  try {
+    const whole = await fetchCollection(f, puzzle.collection.id, token);
+    const puzzles = whole.puzzles.some((p) => p.id === id) ? whole.puzzles : [puzzle, ...whole.puzzles];
+    return { puzzles, collection: { id: whole.id, name: whole.name } };
+  } catch {
+    return { puzzles: [puzzle] };
+  }
+}
+
 /** Most puzzles taken from one collection at once. */
 export const MAX_COLLECTION = 500;
 

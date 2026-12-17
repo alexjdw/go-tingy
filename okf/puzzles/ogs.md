@@ -17,6 +17,9 @@ SGF stays the format the app stores. OGS is a place to take puzzles from and, fo
   `.../puzzle-collection/18`. `api.ts` reads `GET /api/v1/puzzles/{id}` or `/puzzles/collections/{id}` plus `/puzzles/`
   (CORS is open to any origin), `convert.ts` turns each into SGF (`ogsToSgf`), and the puzzles join the import batch like files
   (checks, duplicates by `sgfHash`, collection named after the OGS one). Each gets `SO[<its OGS address>]` as its source.
+  OGS opens a collection's puzzle on its own page (`/puzzle/106626?view-collection=1`) and never shows the collection's number, so a
+  puzzle link takes the whole collection too: the puzzle's answer names it (`collection.id`), and `fetchPuzzleWithCollection` reads it (a
+  collection that cannot be read, such as a private one, leaves just the puzzle). Untick any puzzle that is not wanted.
   A private puzzle is read with the OGS sign-in if there is one.
 - **What OGS holds:** setup stones, who moves, board size (also not square), a solution tree with right/wrong flags and comments,
   and marks (cross, letter, triangle, square, circle). Mapping: `correct_answer` = `TE`, `wrong_answer` = `BM`, `text` = `C`,
