@@ -1,10 +1,10 @@
 import { memo, useMemo } from 'react';
-import { initialBoard } from '../../go/setup';
-import { fullViewport } from '../../go/viewport';
-import { readGraphics } from '../../sgf/graphics';
-import { MARK_KINDS, splitLabel } from '../../sgf/markup';
-import { boardDims, openEdges, parseSgf, pointList } from '../../sgf/parser';
-import type { Markup } from '../../study/engine';
+import { initialBoard } from '../../core/go/setup';
+import { fullViewport } from '../../core/go/viewport';
+import { readGraphics } from '../../core/sgf/graphics';
+import { MARK_KINDS, splitLabel } from '../../core/sgf/markup';
+import { boardDims, openEdges, parseSgf, pointList } from '../../core/sgf/parser';
+import type { Markup } from '../../domain/study/engine';
 import { BoardView } from './Board';
 
 function read(sgf: string) {

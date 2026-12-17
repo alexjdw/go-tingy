@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch, type Browser, type Page } from 'puppeteer-core';
-import { initialViewport } from '../../src/go/viewport';
-import { allPoints, boardDims, openEdges, parseSgf, type Point } from '../../src/sgf/parser';
+import { initialViewport } from '../../src/core/go/viewport';
+import { allPoints, boardDims, openEdges, parseSgf, type Point } from '../../src/core/sgf/parser';
 import { findChrome } from '../../scripts/lib/chrome';
 import { buildWeb, clickText, serveDir, sleep } from '../../scripts/lib/web';
 

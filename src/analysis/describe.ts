@@ -1,4 +1,4 @@
-import { type Dims, coordName } from '../sgf/parser';
+import { type Dims, coordName } from '../core/sgf/parser';
 import type { Finding, PuzzleVerdict } from './review';
 import type { MoveJudgement } from './suggest';
 

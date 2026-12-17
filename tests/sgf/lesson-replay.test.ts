@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { boardDims, parseSgf } from '../../src/sgf/parser';
+import { boardDims, parseSgf } from '../../src/core/sgf/parser';
 import {
   MAX_DROPS,
   MAX_INTERVAL_MS,
@@ -10,7 +10,7 @@ import {
   planDuration,
   planReplay,
   replayBoards,
-} from '../../src/sgf/lessonReplay';
+} from '../../src/core/sgf/lessonReplay';
 
 const SGF = '(;GM[1]SZ[9]AB[ii];B[aa];W[bb];B[cc];W[dd](;B[ee];W[ff];B[gg])(;B[hh]))';
 const at = (root: ReturnType<typeof parseSgf>, ...kids: number[]) => kids.reduce((n, i) => n.children[i], root);

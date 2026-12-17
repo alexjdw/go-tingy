@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { SAMPLES } from '../../src/data/samples';
-import { StudyEngine } from '../../src/study/engine';
-import { validateSgf } from '../../src/sgf/validate';
-import { learnerDepth } from '../../src/study/lines';
+import { StudyEngine } from '../../src/domain/study/engine';
+import { validateSgf } from '../../src/core/sgf/validate';
+import { learnerDepth } from '../../src/domain/study/lines';
 import { pt, solveByBook } from '../lib/helpers';
 
 const stones = (e: StudyEngine, color: 'B' | 'W') => {

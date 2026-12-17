@@ -10,7 +10,7 @@ generated:
 
 # Skillbuilder
 
-Home's Skillbuilder (`SkillbuilderScreen`, pure logic in `src/study/skillbuilder.ts`) replaced guided learning, timed runs,
+Home's Skillbuilder (`SkillbuilderScreen`, pure logic in `src/domain/study/skillbuilder.ts`) replaced guided learning, timed runs,
 Auto, the backlog and priorities. Those are **removed**; do not reintroduce them without being asked.
 
 **Setup:** all puzzles or one collection (`membersOf`), and a time of 1, 2 or 5 minutes or Custom: any whole 1-60 (`SESSION_MINUTES`,

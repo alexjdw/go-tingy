@@ -1,5 +1,5 @@
-import type { Problem } from '../../sgf/problem';
-import { withHash } from '../../sgf/hash';
+import type { Problem } from '../../../core/sgf/problem';
+import { withHash } from '../../../core/sgf/hash';
 import { isObj, type RequiredSlice } from './slice';
 
 /** The puzzles the player made or imported (the built-in samples are not part of it). */

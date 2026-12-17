@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { SAMPLES } from '../../src/data/samples';
-import { validateSgf } from '../../src/sgf/validate';
+import { validateSgf } from '../../src/core/sgf/validate';
 
 describe('SGF validation', () => {
   it('accepts the built-in samples and reports each kind of error', () => {

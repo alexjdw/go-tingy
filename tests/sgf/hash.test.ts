@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { describe, it } from 'node:test';
-import { canonicalSgf, sgfHash, sha256, withHash } from '../../src/sgf/hash';
+import { canonicalSgf, sgfHash, sha256, withHash } from '../../src/core/sgf/hash';
 
 describe('sha256', () => {
   it('matches the real SHA-256, for short, long, padding-edge and non-ASCII text', () => {

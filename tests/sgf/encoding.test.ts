@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { decodeSgfBytes } from '../../src/sgf/encoding';
+import { decodeSgfBytes } from '../../src/core/sgf/encoding';
 
 describe('SGF text encoding', () => {
   const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0));

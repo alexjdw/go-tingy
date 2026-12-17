@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { easiestFirst, isEasy, zeroScore } from '../../src/progress/practice';
-import type { Attempt } from '../../src/progress/skill';
+import { easiestFirst, isEasy, zeroScore } from '../../src/domain/progress/practice';
+import type { Attempt } from '../../src/domain/progress/skill';
 
 describe('pruning', () => {
   it('finds the puzzles with a score of 0: never attempted, or only failed', () => {

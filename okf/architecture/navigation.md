@@ -10,11 +10,11 @@ generated:
 
 # Navigation
 
-This app does **not** use Expo Router. `src/ui/useNavigation.ts` (used by `App.tsx`) keeps a small navigation stack (`src/nav/stack.ts`) of `Screen` values and
+This app does **not** use Expo Router. `src/ui/useNavigation.ts` (used by `App.tsx`) keeps a small navigation stack (`src/domain/nav/stack.ts`) of `Screen` values and
 shows the last one; Back pops it, and the Android back button does the same (from Home it leaves the app). There is no
 `src/app/` routes folder. Don't add one without discussing it.
 
-**Adding a screen** is four small edits, and the type checker lists the ones you forget: add it to the `Screen` union in `src/nav/routes.ts` and
+**Adding a screen** is four small edits, and the type checker lists the ones you forget: add it to the `Screen` union in `src/domain/nav/routes.ts` and
 to its `pathFor`, `titleFor` and (if it has an address) `parseRoute`/`resolveRoute`; then add its entry to `SCREENS` in
 `src/ui/screens/registry.tsx` (what it draws). A screen gets what it needs from `AppCtx` (`src/ui/screens/context.ts`: `data`, `nav`, `act`) and
 never imports `App`. `App.tsx` only builds that context (`useAppActions` holds what a screen may change) and draws `renderScreen(screen, ctx)`.
@@ -27,7 +27,7 @@ another site; opened in the browser; `tests/web/pro-games.web.ts`).
 set to the study mode: the title reads "Add puzzles", each tile has an Add button instead of Play (the + menu is still there),
 and with a collection chosen one button adds the whole collection or folder. So a new player can also create or import there.
 
-A view opened inside a screen (not on the nav stack) registers with `addBackStep` (`src/nav/backSteps.ts`) so that Back closes it first.
+A view opened inside a screen (not on the nav stack) registers with `addBackStep` (`src/domain/nav/backSteps.ts`) so that Back closes it first.
 
 ## Browser history
 
@@ -37,7 +37,7 @@ is opened). Android uses the hardware back handler. `tests/web/history.web.ts` c
 
 ## Addresses (web)
 
-Every screen has its own address, so it can be linked, bookmarked and reloaded (`src/nav/routes.ts`, pure TS; `tests/nav/routes.test.ts`,
+Every screen has its own address, so it can be linked, bookmarked and reloaded (`src/domain/nav/routes.ts`, pure TS; `tests/nav/routes.test.ts`,
 `tests/web/links.web.ts`). Paths are lowercase and hyphenated, with no trailing slash: `/browse`, `/add-puzzles/spaced`, `/spaced-repetition`,
 `/skillbuilder`, `/prune`, `/settings`, `/settings/broken`, `/about`, `/import`, `/new-from-game`, `/puzzles/new`, `/questions/new`, `/puzzles/{id}`
 (`?mode=unguided|explore`; guided when left out), `/puzzles/{id}/edit`, `/puzzles/{id}/lessons`, `/questions/{id}` and

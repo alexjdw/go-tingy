@@ -7,11 +7,11 @@ import {
   type TimedLevel,
   puzzleTimedLevel,
   recordTimedResult,
-} from '../../progress/learning';
-import { type CollectionLink, membersOf } from '../../progress/collectionLinks';
-import { collectionsOf } from '../../sgf/folders';
-import { isQuestion } from '../../quiz/quiz';
-import type { Settings } from '../../settings/types';
+} from '../../domain/progress/learning';
+import { type CollectionLink, membersOf } from '../../domain/progress/collectionLinks';
+import { collectionsOf } from '../../core/sgf/folders';
+import { isQuestion } from '../../core/quiz/quiz';
+import type { Settings } from '../../domain/settings/types';
 import {
   SESSION_MINUTES,
   markSeen,
@@ -20,7 +20,7 @@ import {
   sessionMs,
   setStatus,
   solveResult,
-} from '../../study/skillbuilder';
+} from '../../domain/study/skillbuilder';
 import { Text } from '../components/AppText';
 import { LearningBadge } from '../components/LearningBadge';
 import { ChipRow } from '../components/ChipRow';

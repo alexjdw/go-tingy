@@ -1,9 +1,9 @@
 import { ScrollView, View } from 'react-native';
 import { Text } from '../components/AppText';
-import { PAPER_FROM, type PaperFrom } from '../../progress/skill';
-import type { Settings, Tri } from '../../settings/types';
-import { Board } from '../../go/board';
-import { SURFACES, type SurfaceId } from '../../go/look';
+import { PAPER_FROM, type PaperFrom } from '../../domain/progress/skill';
+import type { Settings, Tri } from '../../domain/settings/types';
+import { Board } from '../../core/go/board';
+import { SURFACES, type SurfaceId } from '../../core/go/look';
 import { BoardView } from '../components/Board';
 import { THEMES, THEME_IDS } from '../palettes';
 import { InfoTitle } from '../components/InfoTitle';

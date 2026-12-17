@@ -1,4 +1,4 @@
-import { type Color, type Point, type SgfNode, allPoints, coordName, nodeMove, pointToSgf } from '../sgf/parser';
+import { type Color, type Point, type SgfNode, allPoints, coordName, nodeMove, pointToSgf } from '../core/sgf/parser';
 import { describeExchange } from './describe';
 import type { Analyzer } from './engine';
 import type { Setup } from './position';

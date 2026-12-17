@@ -1,6 +1,6 @@
 import { Platform, Share } from 'react-native';
 import type { Problem } from '../data/samples';
-import { exportFileName, exportManyText, exportText } from '../sgf/exportFile';
+import { exportFileName, exportManyText, exportText } from '../core/sgf/exportFile';
 
 /**
  * Save a puzzle as an .sgf file: on the web (and in the desktop app) the browser downloads it; on a phone the system

@@ -2,17 +2,17 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
-import { DIAGRAM_MARKS } from '../../study/eyes';
-import type { MarkKind } from '../../sgf/markup';
-import { REPLY_DELAY_MS, StudyEngine, chooseFlip, hasSecondSide, rollTri, type Mode } from '../../study/engine';
-import { graphicsPoints } from '../../sgf/graphics';
-import { allPoints, boardDims, type Point, type SgfNode } from '../../sgf/parser';
-import { canSplitAt, splitAt } from '../../sgf/split';
-import { layoutTree } from '../../study/treeLayout';
-import { solutionDiagram } from '../../study/diagram';
-import type { Settings } from '../../settings/types';
+import { DIAGRAM_MARKS } from '../../domain/study/eyes';
+import type { MarkKind } from '../../core/sgf/markup';
+import { REPLY_DELAY_MS, StudyEngine, chooseFlip, hasSecondSide, rollTri, type Mode } from '../../domain/study/engine';
+import { graphicsPoints } from '../../core/sgf/graphics';
+import { allPoints, boardDims, type Point, type SgfNode } from '../../core/sgf/parser';
+import { canSplitAt, splitAt } from '../../core/sgf/split';
+import { layoutTree } from '../../domain/study/treeLayout';
+import { solutionDiagram } from '../../domain/study/diagram';
+import type { Settings } from '../../domain/settings/types';
 import { BoardView } from '../components/Board';
-import { fitWidth, initialViewport } from '../../go/viewport';
+import { fitWidth, initialViewport } from '../../core/go/viewport';
 import {
   type Attempt,
   type SelfRating,
@@ -20,12 +20,12 @@ import {
   SELF_LABEL,
   reachedPaperLevel,
   worseRating,
-} from '../../progress/skill';
+} from '../../domain/progress/skill';
 import { RatingPrompt } from '../components/RatingPrompt';
 import { SampleStamp } from '../components/SampleStamp';
 import { SolvedStamp } from '../components/SolvedStamp';
 import { TreeView } from '../components/TreeView';
-import type { StudyContext } from '../../study/context';
+import type { StudyContext } from '../../domain/study/context';
 import { Btn, theme, themed } from '../components/theme';
 import { useArrowKeys } from '../keys';
 import { playStone } from '../sound';

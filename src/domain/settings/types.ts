@@ -1,4 +1,4 @@
-import type { StoneStyle, SurfaceId } from '../go/look';
+import type { StoneStyle, SurfaceId } from '../../core/go/look';
 import type { PaperFrom } from '../progress/skill';
 
 /** The color schemes the player can choose (see `src/ui/palettes.ts`). */

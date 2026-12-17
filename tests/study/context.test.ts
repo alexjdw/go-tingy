@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import type { StudyContext } from '../../src/study/context';
+import type { StudyContext } from '../../src/domain/study/context';
 
 /**
  * The point of StudyContext is what cannot be written. The `@ts-expect-error` lines fail `npm run typecheck` if one of

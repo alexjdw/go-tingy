@@ -20,13 +20,13 @@ With a collection chosen, **Move puzzles here** shows the player's own puzzles t
 be moved), and New puzzle, New from game and Import put their puzzles there; Browse comes back to it afterwards
 (`place` on the browse screen). Hidden names are `Settings.hiddenCollections` (synced): Browse (and Add puzzles) leaves
 them out, "All puzzles", Export mine and Move puzzles here included, until the "Hidden collections" chip is chosen.
-Study modes are not affected. The logic is in `src/sgf/folders.ts`, tested in `tests/sgf/folders.test.ts` and
+Study modes are not affected. The logic is in `src/core/sgf/folders.ts`, tested in `tests/sgf/folders.test.ts` and
 `tests/web/collections.web.ts`.
 
 ## Links by reference (soft links)
 
 `Problem.collection` stays a puzzle's _home_; `collectionLinks.v1`
-(`{ name, ids, updatedAt }[]`, `src/progress/collectionLinks.ts`, synced as `Snapshot.collectionLinks`) holds the extra
+(`{ name, ids, updatedAt }[]`, `src/domain/progress/collectionLinks.ts`, synced as `Snapshot.collectionLinks`) holds the extra
 collections it is in, by id, so one puzzle shows in several collections without copies (no folder: a link shows at the
 top level). `membersOf(name)` is the one answer to "what is in this collection" (home plus links) and Browse, the chips,
 counts and Prune use it. A rename rewrites the link key (`renameLinks`); deleting a puzzle takes its links out

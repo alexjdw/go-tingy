@@ -15,7 +15,7 @@ import {
   pointList,
   sgfToPoint,
 } from './parser';
-import { diagramTargets } from '../study/eyes';
+import { diagramTargets } from '../../domain/study/eyes';
 
 export interface Validation {
   errors: string[]; // blocking

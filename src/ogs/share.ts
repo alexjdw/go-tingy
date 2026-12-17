@@ -5,7 +5,7 @@
  * `limiter.ts`: 60 requests an hour, so about 55 puzzles an hour; the rest are sent when the player comes back).
  * Pure TS: the fetch is passed in.
  */
-import { sha256 } from '../sgf/hash';
+import { sha256 } from '../core/sgf/hash';
 import {
   type FetchFn,
   OGS_URL,

@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-16 (move 5: core and domain folders)
+
+- **Update** - every concept that names a path: `src/sgf`, `src/go`, `src/quiz` are now under `src/core/`, and `src/study`, `src/progress`, `src/sync`, `src/nav`, `src/settings` under `src/domain/`. `architecture/target.md` and `AGENTS.md` describe the fence as `src/{core,domain}/**`.
+
 ## 2026-12-16 (move 4: Editor and CreateLessons)
 
 - **Update** - `architecture/target.md`, `architecture/project-layout.md`: KataGo's reply to a move moved from `Editor` to `src/analysis/exchange.ts`; the editor's tree step is `EditorTreePanel`; the lesson place and export steps are `LessonPlacePanels`. Baselines lowered (Editor 421, CreateLessons 496).
@@ -18,11 +22,11 @@
 
 ## 2026-12-16 (move 1: slice registry)
 
-- **Update** - `architecture/project-layout.md`, `architecture/target.md`, `sync/cloud-sync.md`: the player's data is nine slices in `src/sync/slices`; `snapshot.ts`, `src/storage/sliceStore.ts` and `useAppStore` walk that list; `App.tsx` no longer wires each slice by hand.
+- **Update** - `architecture/project-layout.md`, `architecture/target.md`, `sync/cloud-sync.md`: the player's data is nine slices in `src/domain/sync/slices`; `snapshot.ts`, `src/storage/sliceStore.ts` and `useAppStore` walk that list; `App.tsx` no longer wires each slice by hand.
 
 ## 2026-12-16 (move 0 of the target structure)
 
-- **Update** - `architecture/project-layout.md`, `architecture/target.md`, `AGENTS.md`: Settings types now in `src/settings/types.ts`, `Problem` in `src/sgf/problem.ts`; ESLint stops the pure folders importing React or the app side; `max-lines` warns at 300 with a baseline.
+- **Update** - `architecture/project-layout.md`, `architecture/target.md`, `AGENTS.md`: Settings types now in `src/domain/settings/types.ts`, `Problem` in `src/core/sgf/problem.ts`; ESLint stops the pure folders importing React or the app side; `max-lines` warns at 300 with a baseline.
 
 ## 2026-12-16 (target structure)
 

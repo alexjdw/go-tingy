@@ -1,6 +1,6 @@
 import { Modal, Pressable, View } from 'react-native';
 import { Text } from './AppText';
-import type { StatSection } from '../../progress/stats';
+import type { StatSection } from '../../domain/progress/stats';
 import { Btn, theme, themed } from './theme';
 
 /** The stats as lines of text, grouped by mode. `small` is the hover card over a tile. */

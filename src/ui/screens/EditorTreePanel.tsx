@@ -1,11 +1,11 @@
 /* eslint-disable react-hooks/immutability -- edits the SgfNode tree in place, like the editor that owns it */
 import type { Dispatch, SetStateAction } from 'react';
-import type { TreeLayout } from '../../study/treeLayout';
+import type { TreeLayout } from '../../domain/study/treeLayout';
 import { View } from 'react-native';
 import { Text, TextInput } from '../components/AppText';
 import type { Problem } from '../../data/samples';
-import type { QuizCategory } from '../../quiz/categories';
-import { type Color, type Dims, type SgfNode, coordName, nodeMove } from '../../sgf/parser';
+import type { QuizCategory } from '../../core/quiz/categories';
+import { type Color, type Dims, type SgfNode, coordName, nodeMove } from '../../core/sgf/parser';
 import { MarkToolButtons, ToolOptions, type useBoardTools } from '../components/boardTools';
 import { CategoryField } from '../components/CategoryField';
 import { type Check, CheckPanel } from '../components/CheckPanel';

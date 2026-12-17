@@ -1,4 +1,4 @@
-import type { Problem } from '../sgf/problem';
+import type { Problem } from '../core/sgf/problem';
 
 export type { Problem };
 

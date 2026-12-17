@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { type Screen } from '../../nav/routes';
-import { computeSkill } from '../../progress/skill';
-import { isDueNow } from '../../progress/learning';
-import { collectionsOf } from '../../sgf/folders';
-import { isQuestion } from '../../quiz/quiz';
+import { type Screen } from '../../domain/nav/routes';
+import { computeSkill } from '../../domain/progress/skill';
+import { isDueNow } from '../../domain/progress/learning';
+import { collectionsOf } from '../../core/sgf/folders';
+import { isQuestion } from '../../core/quiz/quiz';
 import { AboutScreen } from './AboutScreen';
 import { Browse } from './Browse';
 import { BrokenScreen } from './BrokenScreen';

@@ -11,7 +11,7 @@ import {
   pushBackup,
   recordTimedResult,
   setCategory,
-} from '../../src/progress/learning';
+} from '../../src/domain/progress/learning';
 import { createLearningStore, type KeyValue, BACKUPS_KEY, STATE_KEY } from '../../src/storage/learning';
 
 describe('persistence: validation and backups', () => {

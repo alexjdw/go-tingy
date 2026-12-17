@@ -11,8 +11,8 @@ import {
   movesInRange,
   moveSide,
   type Game,
-} from '../../src/sgf/fromGame';
-import { boardDims, openEdges, parseSgf, pointList } from '../../src/sgf/parser';
+} from '../../src/core/sgf/fromGame';
+import { boardDims, openEdges, parseSgf, pointList } from '../../src/core/sgf/parser';
 
 const load = (text: string): Game => {
   const r = loadGame(text);

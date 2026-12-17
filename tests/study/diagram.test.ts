@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { boardDims, parseSgf } from '../../src/sgf/parser';
-import { solutionDiagram } from '../../src/study/diagram';
+import { boardDims, parseSgf } from '../../src/core/sgf/parser';
+import { solutionDiagram } from '../../src/domain/study/diagram';
 
 const show = (sgf: string) => {
   const root = parseSgf(sgf);

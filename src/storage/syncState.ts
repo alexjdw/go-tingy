@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { type SyncMeta, emptyMeta } from '../sync/run';
+import { type SyncMeta, emptyMeta } from '../domain/sync/run';
 
 const META = 'sync.v1';
 

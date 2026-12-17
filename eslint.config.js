@@ -89,7 +89,7 @@ module.exports = defineConfig([
   {
     // The pure folders are libraries: they know nothing about React or the app. Libraries never import the app side
     // (storage, ui, ogs and the built-in sample data); the app side may import freely. See okf/architecture/target.md.
-    files: ['src/{sgf,go,quiz,study,progress,sync,nav,settings}/**'],
+    files: ['src/{core,domain}/**'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -128,10 +128,10 @@ module.exports = defineConfig([
   },
   {
     files: ['src/ui/screens/CreateLessons.tsx'],
-    rules: { 'max-lines': ['error', { max: 496, skipBlankLines: true, skipComments: true }] },
+    rules: { 'max-lines': ['error', { max: 504, skipBlankLines: true, skipComments: true }] },
   },
   {
-    files: ['src/study/engine.ts'],
+    files: ['src/domain/study/engine.ts'],
     rules: { 'max-lines': ['error', { max: 533, skipBlankLines: true, skipComments: true }] },
   },
   {

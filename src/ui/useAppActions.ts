@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { SAMPLES } from '../data/samples';
-import type { Problem } from '../sgf/problem';
+import type { Problem } from '../core/sgf/problem';
 import {
   type Placement,
   addName,
   movePuzzles,
   pruneHidden,
   renameCollection as renameCollectionIn,
-} from '../sgf/folders';
-import { renameHidden, renameName, setHidden } from '../sgf/folders';
+} from '../core/sgf/folders';
+import { renameHidden, renameName, setHidden } from '../core/sgf/folders';
 import {
   type CollectionLink,
   type LinkStamp,
@@ -18,13 +18,13 @@ import {
   renameLinks,
   addLinks,
   removeLinks,
-} from '../progress/collectionLinks';
-import { type Category, type LearningState, setCategory, setCategoryMany } from '../progress/learning';
-import { type Attempt, type ProgressMap, recordAttempt } from '../progress/skill';
-import { type QuizCategory, mergeCategories, removePuzzles } from '../quiz/categories';
+} from '../domain/progress/collectionLinks';
+import { type Category, type LearningState, setCategory, setCategoryMany } from '../domain/progress/learning';
+import { type Attempt, type ProgressMap, recordAttempt } from '../domain/progress/skill';
+import { type QuizCategory, mergeCategories, removePuzzles } from '../core/quiz/categories';
 import { shareKey } from '../ogs/share';
-import type { Settings } from '../settings/types';
-import type { Screen } from '../nav/routes';
+import type { Settings } from '../domain/settings/types';
+import type { Screen } from '../domain/nav/routes';
 import {
   categoriesSlice,
   collectionLinksSlice,
@@ -35,7 +35,7 @@ import {
   librarySlice,
   progressSlice,
   settingsSlice,
-} from '../sync/slices';
+} from '../domain/sync/slices';
 import type { AppActions, LessonState } from './screens/context';
 import type { AppStore } from './useAppStore';
 

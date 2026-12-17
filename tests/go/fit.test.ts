@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { MARGIN, fitWidth, gridGeometry } from '../../src/go/viewport';
-import { NO_OPEN_EDGES } from '../../src/sgf/parser';
+import { MARGIN, fitWidth, gridGeometry } from '../../src/core/go/viewport';
+import { NO_OPEN_EDGES } from '../../src/core/sgf/parser';
 
 const view = (cols: number, rows: number) => ({ x0: 0, y0: 0, x1: cols - 1, y1: rows - 1 });
 

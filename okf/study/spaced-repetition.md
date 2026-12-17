@@ -10,9 +10,9 @@ generated:
 
 # Spaced repetition
 
-Choosing it on Home starts a review session at once (`SessionScreen`, `SessionQueue` in `src/study/session.ts`): due puzzles
-one after another, a missed puzzle retried once. Sessions record attempts (`src/progress/skill.ts`) that decide due dates
-(`isDueNow` in `src/progress/learning.ts`). Playing a puzzle from Browse records nothing. No progress bar is shown here.
+Choosing it on Home starts a review session at once (`SessionScreen`, `SessionQueue` in `src/domain/study/session.ts`): due puzzles
+one after another, a missed puzzle retried once. Sessions record attempts (`src/domain/progress/skill.ts`) that decide due dates
+(`isDueNow` in `src/domain/progress/learning.ts`). Playing a puzzle from Browse records nothing. No progress bar is shown here.
 The end screen offers Add puzzles (see [Navigation](/architecture/navigation.md)) and Prune puzzles. Skillbuilder results
 never touch it ([Skillbuilder](/study/skillbuilder.md)).
 

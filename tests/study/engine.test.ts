@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { StudyEngine } from '../../src/study/engine';
+import { StudyEngine } from '../../src/domain/study/engine';
 import { SAMPLES } from '../../src/data/samples';
 import { JOSEKI_DEMO } from '../fixtures/joseki-demo';
 

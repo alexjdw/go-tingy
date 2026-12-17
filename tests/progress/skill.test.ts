@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { computeSkill, type Attempt } from '../../src/progress/skill';
+import { computeSkill, type Attempt } from '../../src/domain/progress/skill';
 
 describe('skill level from attempts', () => {
   it('new, red, yellow and gold', () => {

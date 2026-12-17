@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { Problem } from '../sgf/problem';
+import type { Problem } from '../core/sgf/problem';
 import { type Shared } from '../ogs/share';
 import { OgsSend } from './components/OgsSend';
 import { OgsShare } from './components/OgsShare';
 import { finishOgsLogin, ogsAvailable, ogsSession, signOutOgs, startOgsLogin } from './ogsAuth';
-import { isQuestion } from '../quiz/quiz';
+import { isQuestion } from '../core/quiz/quiz';
 import type { AppActions } from './screens/context';
 import { addressRoute } from './useNavigation';
 

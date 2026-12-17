@@ -12,10 +12,10 @@ import {
   shapePoints,
   toggleArrow,
   toggleEyeArea,
-} from '../../src/sgf/graphics';
-import { flipColors, parseSgf, toSgf } from '../../src/sgf/parser';
-import { prepareSgf } from '../../src/sgf/normalize';
-import { StudyEngine } from '../../src/study/engine';
+} from '../../src/core/sgf/graphics';
+import { flipColors, parseSgf, toSgf } from '../../src/core/sgf/parser';
+import { prepareSgf } from '../../src/core/sgf/normalize';
+import { StudyEngine } from '../../src/domain/study/engine';
 
 const dims = { cols: 9, rows: 9 };
 const at = (x: number, y: number) => ({ x, y });

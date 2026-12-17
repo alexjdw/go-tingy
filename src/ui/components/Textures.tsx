@@ -8,7 +8,7 @@ import {
   fleckPath,
   grainPaths,
   shellPath,
-} from '../../go/look';
+} from '../../core/go/look';
 
 /**
  * The drawing of wooden boards and of shell and slate stones. All boards use the same gradients, found by these ids

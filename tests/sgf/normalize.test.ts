@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { StudyEngine } from '../../src/study/engine';
+import { StudyEngine } from '../../src/domain/study/engine';
 import { SAMPLES } from '../../src/data/samples';
-import { prepareSgf } from '../../src/sgf/normalize';
-import { splitCollection } from '../../src/sgf/parser';
-import { validateSgf } from '../../src/sgf/validate';
+import { prepareSgf } from '../../src/core/sgf/normalize';
+import { splitCollection } from '../../src/core/sgf/parser';
+import { validateSgf } from '../../src/core/sgf/validate';
 
 describe('normalizing imported SGF', () => {
   it('FF[3] style: setup in the second node, PL[2], triangle on a move = wrong', () => {

@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Problem } from '../../src/data/samples';
-import { type Screen, parseRoute, pathFor, resolveRoute, stripBase, titleFor, urlFor } from '../../src/nav/routes';
+import {
+  type Screen,
+  parseRoute,
+  pathFor,
+  resolveRoute,
+  stripBase,
+  titleFor,
+  urlFor,
+} from '../../src/domain/nav/routes';
 
 const puzzle: Problem = { id: 'c-1/odd id', title: 'Ladder', sgf: '(;SZ[9])' };
 const question = {

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
-import { type Attempt, LEVEL_COLORS } from '../../progress/skill';
-import { type Choice, type ChoiceResult, QUIZ_PAR_MS, choiceResult, isRightAnswer, quizOf } from '../../quiz/quiz';
+import { type Attempt, LEVEL_COLORS } from '../../domain/progress/skill';
+import { type Choice, type ChoiceResult, QUIZ_PAR_MS, choiceResult, isRightAnswer, quizOf } from '../../core/quiz/quiz';
 import { PositionBoard } from '../components/PositionBoard';
 import { Btn, theme, themed } from '../components/theme';
 

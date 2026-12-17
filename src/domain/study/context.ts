@@ -1,5 +1,5 @@
 import type { Attempt, Level } from '../progress/skill';
-import type { Problem } from '../sgf/problem';
+import type { Problem } from '../../core/sgf/problem';
 import type { Mode } from './engine';
 
 /**

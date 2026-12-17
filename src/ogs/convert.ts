@@ -24,7 +24,7 @@ import {
   pointToSgf,
   sgfToPoint,
   toSgf,
-} from '../sgf/parser';
+} from '../core/sgf/parser';
 
 export interface OgsMark {
   x: number;

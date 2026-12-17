@@ -11,7 +11,7 @@ import {
   shellPath,
   stoneLook,
   surfaceFor,
-} from '../../src/go/look';
+} from '../../src/core/go/look';
 import { THEMES, THEME_IDS, themeFor } from '../../src/ui/palettes';
 
 const everyPoint = Array.from({ length: 19 * 19 }, (_, i) => [i % 19, Math.floor(i / 19)] as const);

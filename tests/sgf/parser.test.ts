@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { SAMPLES } from '../../src/data/samples';
-import { parseSgf, splitCollection, toSgf } from '../../src/sgf/parser';
+import { parseSgf, splitCollection, toSgf } from '../../src/core/sgf/parser';
 
 describe('SGF parser', () => {
   it('serialization round trip', () => {

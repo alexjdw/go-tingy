@@ -11,7 +11,7 @@ generated:
 # Splitting a puzzle (desktop only)
 
 In free exploration the desktop app (the page has `window.katago`, see `getBridge`) offers **Split off here**: the position
-at the current move, with everything played after it, becomes a new puzzle (`src/sgf/split.ts`: the stones on the board
+at the current move, with everything played after it, becomes a new puzzle (`src/core/sgf/split.ts`: the stones on the board
 become the starting stones, the next mover plays first, a flipped view is written back in the original colors) that
 opens in the Editor with the title "<title> (split)" and a fresh id; nothing is saved until the player saves it. In the
 Editor, **KataGo helps: on/off** (default on when the engine is set up): a new move gets KataGo's best reply as a one-exchange

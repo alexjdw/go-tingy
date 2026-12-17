@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { Text } from './AppText';
-import { SELF_LABEL, SELF_RATINGS, type SelfRating } from '../../progress/skill';
+import { SELF_LABEL, SELF_RATINGS, type SelfRating } from '../../domain/progress/skill';
 import { Btn, theme, themed } from './theme';
 
 /** Paper mode: after Done, the player says how the puzzle went. */

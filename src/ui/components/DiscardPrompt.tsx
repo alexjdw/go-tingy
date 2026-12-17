@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal, View } from 'react-native';
-import { addBackStep } from '../../nav/backSteps';
+import { addBackStep } from '../../domain/nav/backSteps';
 import { Text } from './AppText';
 import { Btn, theme, themed } from './theme';
 

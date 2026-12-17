@@ -4,7 +4,7 @@ import { bridgeAnalyzer, getBridge } from '../../src/analysis/bridge';
 import type { Analyzer, Query } from '../../src/analysis/engine';
 import { embedSetup } from '../../src/analysis/position';
 import { isRefuted, judgeMove, suggestMoves } from '../../src/analysis/suggest';
-import { NO_OPEN_EDGES } from '../../src/sgf/parser';
+import { NO_OPEN_EDGES } from '../../src/core/sgf/parser';
 
 const setup = {
   dims: { cols: 9, rows: 9 },

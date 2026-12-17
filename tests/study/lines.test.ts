@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { enumerateLines, isUnder, learnerDepth, linesOf, nodeKey } from '../../src/study/lines';
-import { boardDims, firstMoveColor, parseSgf } from '../../src/sgf/parser';
+import { enumerateLines, isUnder, learnerDepth, linesOf, nodeKey } from '../../src/domain/study/lines';
+import { boardDims, firstMoveColor, parseSgf } from '../../src/core/sgf/parser';
 import { BRANCHY, fixtureProblem } from '../lib/helpers';
 
 describe('puzzle lines', () => {

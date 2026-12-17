@@ -12,6 +12,6 @@ generated:
 
 The Editor and the question editor ask **Discard changes?** before leaving with unsaved changes (their Cancel button,
 Android back, browser Back); a split-off puzzle counts as unsaved. `useDiscardGuard`
-(`src/ui/components/DiscardPrompt.tsx`) holds a back step while `fingerprint` (`src/sgf/fingerprint.ts`) of the content
+(`src/ui/components/DiscardPrompt.tsx`) holds a back step while `fingerprint` (`src/core/sgf/fingerprint.ts`) of the content
 differs from the start; call its `release` before saving. Tests: `tests/sgf/fingerprint.test.ts`,
 `tests/web/discard.web.ts`.

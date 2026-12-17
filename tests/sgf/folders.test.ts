@@ -17,8 +17,8 @@ import {
   pruneHidden,
   renameHidden,
   setHidden,
-} from '../../src/sgf/folders';
-import { addToBatch, readPickedFile, readPickedFolder, toProblems } from '../../src/sgf/importer';
+} from '../../src/core/sgf/folders';
+import { addToBatch, readPickedFile, readPickedFolder, toProblems } from '../../src/core/sgf/importer';
 import { zipSync, strToU8 } from 'fflate';
 
 const p = (id: string, collection?: string, folder?: string): Problem => ({

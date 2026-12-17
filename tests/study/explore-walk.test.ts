@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { StudyEngine } from '../../src/study/engine';
-import { preferredChild } from '../../src/study/lines';
-import { layoutTree } from '../../src/study/treeLayout';
-import { boardDims, parseSgf } from '../../src/sgf/parser';
+import { StudyEngine } from '../../src/domain/study/engine';
+import { preferredChild } from '../../src/domain/study/lines';
+import { layoutTree } from '../../src/domain/study/treeLayout';
+import { boardDims, parseSgf } from '../../src/core/sgf/parser';
 
 // the first branch at the start is wrong, the second leads to a correct move
 const SGF = '(;GM[1]SZ[9]PL[B](;B[aa]BM[1];W[bb])(;B[cc](;W[dd];B[ee]TE[1])(;W[ff];B[gg])))';

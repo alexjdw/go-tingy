@@ -1,6 +1,13 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { View } from 'react-native';
-import { type PlaceChoice, collectionsFor, isChosen, toggleName, toggleNone, toggleRoot } from '../../sgf/lessonPlace';
+import {
+  type PlaceChoice,
+  collectionsFor,
+  isChosen,
+  toggleName,
+  toggleNone,
+  toggleRoot,
+} from '../../core/sgf/lessonPlace';
 import { Text, TextInput } from '../components/AppText';
 import { ChipRow } from '../components/ChipRow';
 import { Btn, theme, themed } from '../components/theme';

@@ -10,7 +10,7 @@ import {
   openEdges,
   type OpenEdges,
   pointList,
-} from '../sgf/parser';
+} from '../core/sgf/parser';
 
 /** Largest board KataGo's standard builds accept. */
 export const ENGINE_MAX = 19;

@@ -1,9 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSliceStorage } from '../../src/storage/sliceStore';
-import { SLICES, learningSlice, librarySlice, settingsSlice } from '../../src/sync/slices';
+import { SLICES, learningSlice, librarySlice, settingsSlice } from '../../src/domain/sync/slices';
 import type { KeyValue } from '../../src/storage/learning';
-import { DEFAULT_SETTINGS } from '../../src/settings/types';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings/types';
 
 const memory = (start: Record<string, string> = {}): KeyValue & { data: Record<string, string> } => {
   const data = { ...start };

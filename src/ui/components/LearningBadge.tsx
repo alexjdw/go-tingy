@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Polygon } from 'react-native-svg';
-import type { SkillMark } from '../../progress/learning';
+import type { SkillMark } from '../../domain/progress/learning';
 
 const NAMES: Record<SkillMark, string> = {
   red: 'solved',

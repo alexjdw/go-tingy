@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { fingerprint } from '../../src/sgf/fingerprint';
-import { parseSgf } from '../../src/sgf/parser';
+import { fingerprint } from '../../src/core/sgf/fingerprint';
+import { parseSgf } from '../../src/core/sgf/parser';
 
 describe('telling whether something edited has changed', () => {
   it('ignores the order of keys, and empty or missing text', () => {

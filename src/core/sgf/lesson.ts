@@ -6,7 +6,7 @@
 import type { Problem } from './problem';
 import { type SgfNode, isCorrectNode, isWrongNode } from './parser';
 import { splitAt } from './split';
-import type { CollectionLink, LinkMark, LinkStamp } from '../progress/collectionLinks';
+import type { CollectionLink, LinkMark, LinkStamp } from '../../domain/progress/collectionLinks';
 
 /** A fork's child made into its own section; `keepCopy` leaves it in the section that holds the fork as well. */
 export interface BranchCut {

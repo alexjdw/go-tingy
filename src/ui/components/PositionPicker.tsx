@@ -1,8 +1,8 @@
 import { View } from 'react-native';
 import { useMemo, useState } from 'react';
 import type { Problem } from '../../data/samples';
-import { copyPosition } from '../../quiz/position';
-import { isQuestion } from '../../quiz/quiz';
+import { copyPosition } from '../../core/quiz/position';
+import { isQuestion } from '../../core/quiz/quiz';
 import { CollectionBar, useCollectionFilter } from './CollectionBar';
 import { PuzzleGrid } from './PuzzleGrid';
 import { PuzzleTile } from './PuzzleTile';

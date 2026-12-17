@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { addBackStep, takeBackStep } from '../../src/nav/backSteps';
+import { addBackStep, takeBackStep } from '../../src/domain/nav/backSteps';
 
 describe('back steps inside a screen', () => {
   it('are closed last first, and only while they are open', () => {

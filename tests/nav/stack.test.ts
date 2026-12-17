@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import * as nav from '../../src/nav/stack';
+import * as nav from '../../src/domain/nav/stack';
 
 describe('navigation stack', () => {
   it('pushes screens and goes back', () => {

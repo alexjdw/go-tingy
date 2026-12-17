@@ -8,8 +8,8 @@ import {
   sectionsFor,
   suggestLabels,
   unlabeledLeaves,
-} from '../../src/sgf/lesson';
-import { flipColors, isCorrectNode, isWrongNode, parseSgf, toSgf } from '../../src/sgf/parser';
+} from '../../src/core/sgf/lesson';
+import { flipColors, isCorrectNode, isWrongNode, parseSgf, toSgf } from '../../src/core/sgf/parser';
 
 const at = (root: ReturnType<typeof parseSgf>, ...kids: number[]) => kids.reduce((n, i) => n.children[i], root);
 // B aa, W bb, B cc, W dd, then a fork: B ee (then W ff, B gg) or B hh

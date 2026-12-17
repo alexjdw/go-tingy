@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import Svg from 'react-native-svg';
-import type { SurfaceId } from '../../go/look';
+import type { SurfaceId } from '../../core/go/look';
 import { LookContext } from './look';
 import { Gradients } from './Textures';
 

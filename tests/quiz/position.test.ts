@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { copyPosition, emptyPosition, readPosition, writePosition } from '../../src/quiz/position';
+import { copyPosition, emptyPosition, readPosition, writePosition } from '../../src/core/quiz/position';
 
 describe('question positions', () => {
   it('are written without moves and read back the same', () => {

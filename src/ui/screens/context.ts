@@ -1,12 +1,12 @@
-import type { Problem } from '../../sgf/problem';
-import type { QuizCategory } from '../../quiz/categories';
-import type { Category, LearningState } from '../../progress/learning';
-import type { Attempt, ProgressMap } from '../../progress/skill';
-import type { CollectionLink, LinkStamp } from '../../progress/collectionLinks';
-import type { Placement } from '../../sgf/folders';
-import type { LessonFlow } from '../../sgf/lessonFlow';
-import type { Settings } from '../../settings/types';
-import type { Screen } from '../../nav/routes';
+import type { Problem } from '../../core/sgf/problem';
+import type { QuizCategory } from '../../core/quiz/categories';
+import type { Category, LearningState } from '../../domain/progress/learning';
+import type { Attempt, ProgressMap } from '../../domain/progress/skill';
+import type { CollectionLink, LinkStamp } from '../../domain/progress/collectionLinks';
+import type { Placement } from '../../core/sgf/folders';
+import type { LessonFlow } from '../../core/sgf/lessonFlow';
+import type { Settings } from '../../domain/settings/types';
+import type { Screen } from '../../domain/nav/routes';
 import type { SyncApi } from '../useSync';
 
 /** Create Lessons: which step is showing and the sections between steps (see `lessonScreen.tsx`). */

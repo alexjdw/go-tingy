@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { asyncKv } from '../storage/asyncKv';
 import { loadDeviceId } from '../storage/persistence';
 import { createSliceStorage } from '../storage/sliceStore';
-import type { Content } from '../sync/run';
-import type { Snapshot } from '../sync/snapshot';
-import { SLICES, type Slice } from '../sync/slices';
+import type { Content } from '../domain/sync/run';
+import type { Snapshot } from '../domain/sync/snapshot';
+import { SLICES, type Slice } from '../domain/sync/slices';
 
 const storage = createSliceStorage(asyncKv);
 

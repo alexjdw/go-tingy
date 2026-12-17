@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { G, Path } from 'react-native-svg';
-import { arrowPaths, squaresPath, territoryPath, wispPath } from '../../go/graphicsShapes';
-import type { Arrow, EyeArea, Graphics } from '../../sgf/graphics';
+import { arrowPaths, squaresPath, territoryPath, wispPath } from '../../core/go/graphicsShapes';
+import type { Arrow, EyeArea, Graphics } from '../../core/sgf/graphics';
 import { theme } from './theme';
 
 interface Geometry {

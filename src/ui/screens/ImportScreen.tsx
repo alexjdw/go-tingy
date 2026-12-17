@@ -12,10 +12,10 @@ import {
   summarize,
   toProblems,
   toggleEntry,
-} from '../../sgf/importer';
-import type { BatchItem, Entry } from '../../sgf/importer';
-import { suggestName } from '../../sgf/folders';
-import { LEVEL_COLORS } from '../../progress/skill';
+} from '../../core/sgf/importer';
+import type { BatchItem, Entry } from '../../core/sgf/importer';
+import { suggestName } from '../../core/sgf/folders';
+import { LEVEL_COLORS } from '../../domain/progress/skill';
 import { OGS_URL, type OgsPuzzle, fetchCollection, fetchPuzzle, parseOgsLink } from '../../ogs/api';
 import { ogsToSgf } from '../../ogs/convert';
 import { ogsSession } from '../ogsAuth';

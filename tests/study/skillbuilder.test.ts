@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { emptyLearningState, recordTimedResult } from '../../src/progress/learning';
+import { emptyLearningState, recordTimedResult } from '../../src/domain/progress/learning';
 import {
   COOLDOWN_MS,
   TRIED_SHARE,
@@ -9,7 +9,7 @@ import {
   resetSet,
   setStatus,
   solveResult,
-} from '../../src/study/skillbuilder';
+} from '../../src/domain/study/skillbuilder';
 
 const NOW = 1_000_000_000_000;
 const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -95,9 +95,9 @@ describe('picking the next puzzle', () => {
 
 describe('a Skillbuilder journey', () => {
   it('solves a puzzle from its book line, is scored by speed, climbs to diamond and then stops coming up', async () => {
-    const { StudyEngine } = await import('../../src/study/engine');
+    const { StudyEngine } = await import('../../src/domain/study/engine');
     const { XXQJ1, finishReplay, solveByBook } = await import('../lib/helpers');
-    const { puzzleTimedLevel } = await import('../../src/progress/learning');
+    const { puzzleTimedLevel } = await import('../../src/domain/progress/learning');
     const sgf = XXQJ1();
     let s = markSeen(emptyLearningState(), 'p', NOW);
     for (const ms of [60000, 30000, 10000]) {

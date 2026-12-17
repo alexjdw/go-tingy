@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { emptyLearningState, recordTimedResult, setCategory } from '../../src/progress/learning';
-import { markSeen } from '../../src/study/skillbuilder';
-import { dueText, tileStats } from '../../src/progress/stats';
-import type { Attempt } from '../../src/progress/skill';
+import { emptyLearningState, recordTimedResult, setCategory } from '../../src/domain/progress/learning';
+import { markSeen } from '../../src/domain/study/skillbuilder';
+import { dueText, tileStats } from '../../src/domain/progress/stats';
+import type { Attempt } from '../../src/domain/progress/skill';
 
 const DAY = 86_400_000;
 const at = (correct: boolean, when: number): Attempt => ({ correct, ms: 1000, parMs: 1000, at: when });

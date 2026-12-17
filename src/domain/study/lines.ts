@@ -9,7 +9,7 @@ import {
   leadsOnlyToFailure,
   nodeMove,
   parseSgf,
-} from '../sgf/parser';
+} from '../../core/sgf/parser';
 
 /** Upper bound on the lines tracked for one puzzle (a runaway tree shouldn't make a session endless). */
 export const MAX_LINES = 200;

@@ -1,11 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ScrollView, type TextInputInstance, View, useWindowDimensions } from 'react-native';
 import type { Problem } from '../../data/samples';
-import type { CollectionLink, LinkStamp } from '../../progress/collectionLinks';
-import type { Board as GoBoard } from '../../go/board';
-import { cachedPreview } from '../../go/thumbnail';
-import { fullViewport } from '../../go/viewport';
-import { addBackStep } from '../../nav/backSteps';
+import type { CollectionLink, LinkStamp } from '../../domain/progress/collectionLinks';
+import type { Board as GoBoard } from '../../core/go/board';
+import { cachedPreview } from '../../core/go/thumbnail';
+import { fullViewport } from '../../core/go/viewport';
+import { addBackStep } from '../../domain/nav/backSteps';
 import {
   type Label,
   type Section,
@@ -16,7 +16,7 @@ import {
   sectionsFor,
   suggestLabels,
   unlabeledLeaves,
-} from '../../sgf/lesson';
+} from '../../core/sgf/lesson';
 import {
   branchCutOf,
   canCutHere,
@@ -31,13 +31,21 @@ import {
   toggleCut,
   toggleCutOff,
   undo,
-} from '../../sgf/lessonCuts';
-import { type LessonFlow, flatten, moveItem, restart, startFlow, updateItem } from '../../sgf/lessonFlow';
-import { EMPTY_CHOICE, type PlaceChoice, collectionsFor, exportName } from '../../sgf/lessonPlace';
-import { boardAt, planReplay, replayBoards } from '../../sgf/lessonReplay';
-import { type SgfNode, boardDims, isCorrectNode, isWrongNode, nodeMove, openEdges, parseSgf } from '../../sgf/parser';
-import { preferredChild } from '../../study/lines';
-import { layoutTree, treeSignature } from '../../study/treeLayout';
+} from '../../core/sgf/lessonCuts';
+import { type LessonFlow, flatten, moveItem, restart, startFlow, updateItem } from '../../core/sgf/lessonFlow';
+import { EMPTY_CHOICE, type PlaceChoice, collectionsFor, exportName } from '../../core/sgf/lessonPlace';
+import { boardAt, planReplay, replayBoards } from '../../core/sgf/lessonReplay';
+import {
+  type SgfNode,
+  boardDims,
+  isCorrectNode,
+  isWrongNode,
+  nodeMove,
+  openEdges,
+  parseSgf,
+} from '../../core/sgf/parser';
+import { preferredChild } from '../../domain/study/lines';
+import { layoutTree, treeSignature } from '../../domain/study/treeLayout';
 import { exportPuzzles } from '../exportSgf';
 import { useArrowKeys } from '../keys';
 import { useKeyCommands } from '../lessonKeys';

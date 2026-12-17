@@ -14,7 +14,7 @@ import {
   skip,
   startFlow,
   updateItem,
-} from '../../src/sgf/lessonFlow';
+} from '../../src/core/sgf/lessonFlow';
 
 const sec = (t: string) => ({ title: t, sgf: '(;SZ[9];B[aa])' });
 const three = () => startFlow([sec('A'), sec('B'), sec('C')]);

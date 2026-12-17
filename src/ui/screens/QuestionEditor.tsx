@@ -1,11 +1,11 @@
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import type { Problem } from '../../data/samples';
-import { addBackStep } from '../../nav/backSteps';
-import type { QuizCategory } from '../../quiz/categories';
-import { buildQuestion, changedCategories, duplicatePosition, moveChoice, newChoiceId } from '../../quiz/draft';
-import { type Choice, MIN_CHOICES, type Quiz, quizErrors, quizOf } from '../../quiz/quiz';
-import { fingerprint } from '../../sgf/fingerprint';
+import { addBackStep } from '../../domain/nav/backSteps';
+import type { QuizCategory } from '../../core/quiz/categories';
+import { buildQuestion, changedCategories, duplicatePosition, moveChoice, newChoiceId } from '../../core/quiz/draft';
+import { type Choice, MIN_CHOICES, type Quiz, quizErrors, quizOf } from '../../core/quiz/quiz';
+import { fingerprint } from '../../core/sgf/fingerprint';
 import { Text, TextInput } from '../components/AppText';
 import { CategoryField } from '../components/CategoryField';
 import { CorrectSwitch } from '../components/CorrectSwitch';

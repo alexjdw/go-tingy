@@ -8,7 +8,7 @@ generated:
   at: '2026-12-13'
 ---
 
-# Study engine (`src/study/engine.ts`)
+# Study engine (`src/domain/study/engine.ts`)
 
 Modes: guided (shows the book move; also used for the time-up answer in [Skillbuilder](/study/skillbuilder.md)), unguided and
 explore. Letters (LB) on a puzzle only force a choice when one of them is a correct branch (`choicePoints`); otherwise they just
@@ -18,14 +18,14 @@ explain. A correct end node with eye marks holds the line unsolved: see [Diagram
 
 `StudyEngine.play(p)` plays the opponent's reply at once; `play(p, { deferReply: true })` leaves it waiting
 (`replyPending`) and `playReply()` plays it. `Study` defers it and wait `REPLY_DELAY_MS` (200 ms,
-`src/study/engine.ts`) so the reply is seen coming, with its own stone sound; the player cannot move meanwhile, and
+`src/domain/study/engine.ts`) so the reply is seen coming, with its own stone sound; the player cannot move meanwhile, and
 `undo()` / `reset()` drop a reply that was still waiting. Tests:
 `tests/study/reply-delay.test.ts`.
 
 ## Explore mode and the tree
 
 In explore mode `StudyEngine` walks the tree: `back()` (the parent; after leaving the book, the previous position),
-`forward()` (`preferredChild` in `src/study/lines.ts`: a branch leading to a correct move, else one not leading only to
+`forward()` (`preferredChild` in `src/domain/study/lines.ts`: a branch leading to a correct move, else one not leading only to
 failure, else the first) and `jumpTo(node)`. The left/right arrow keys (`useArrowKeys`, web only) and the tree picture
 (`TreeView`, tap a move) use them; the Editor's move tree has the same picture and keys, and New from game's "Choose the moves" step steps one move with them. `TreeView` redraws only when
 its `layout` changes, so callers memoize the layout (`treeSignature` tells an in-place edited tree apart) and pass a
@@ -33,12 +33,12 @@ stable `onSelect`. Tests: `tests/study/explore-walk.test.ts`, `tests/web/tree.we
 
 ## Color flip
 
-Whether a puzzle is shown with its colors flipped is decided once, when it opens (`chooseFlip` in `src/study/engine.ts`), and then
+Whether a puzzle is shown with its colors flipped is decided once, when it opens (`chooseFlip` in `src/domain/study/engine.ts`), and then
 kept: the engine remembers it across a reset, and the study screen (`Screen.flipped` in `App.tsx`) carries it across
 Hints / Solve / Explore (Study is remounted when the mode changes). Explore shows the same colors as solving. A puzzle
 opened again gets a new draw. `tests/web/flip.web.ts` covers it.
 
-**How a puzzle is studied** is one `StudyContext` (`src/study/context.ts`), passed to `Study` as `context`: `browse` (switch mode, joseki, split on
+**How a puzzle is studied** is one `StudyContext` (`src/domain/study/context.ts`), passed to `Study` as `context`: `browse` (switch mode, joseki, split on
 desktop, mark as broken), `session` (spaced repetition: position, Skip/Next, records the attempt), `skillbuilder` (reports the speed) or `answer` (time
 ran out: the book line, nothing recorded). Each kind carries only what it uses, so a combination nobody meant does not compile
 (`tests/study/context.test.ts`). To add a way of studying, add a kind there; `Study` reads it at the top of the component.

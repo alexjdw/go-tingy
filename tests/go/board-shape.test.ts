@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { Board } from '../../src/go/board';
-import { computeViewport, fullViewport, gridGeometry, initialViewport } from '../../src/go/viewport';
-import { BOARD_PRESETS, resizeSetup, writeBoardProps } from '../../src/sgf/editing';
-import { addToBatch } from '../../src/sgf/importer';
+import { Board } from '../../src/core/go/board';
+import { computeViewport, fullViewport, gridGeometry, initialViewport } from '../../src/core/go/viewport';
+import { BOARD_PRESETS, resizeSetup, writeBoardProps } from '../../src/core/sgf/editing';
+import { addToBatch } from '../../src/core/sgf/importer';
 import {
   NO_OPEN_EDGES,
   boardDims,
@@ -16,9 +16,9 @@ import {
   sgfToPoint,
   toSgf,
   type SgfNode,
-} from '../../src/sgf/parser';
-import { validateSgf } from '../../src/sgf/validate';
-import { StudyEngine } from '../../src/study/engine';
+} from '../../src/core/sgf/parser';
+import { validateSgf } from '../../src/core/sgf/validate';
+import { StudyEngine } from '../../src/domain/study/engine';
 import { pt } from '../lib/helpers';
 
 describe('board size: SZ[n] and SZ[cols:rows]', () => {

@@ -1,5 +1,5 @@
-import type { LearningState } from '../progress/learning';
-import type { Slice } from '../sync/slices';
+import type { LearningState } from '../domain/progress/learning';
+import type { Slice } from '../domain/sync/slices';
 import { type KeyValue, createLearningStore } from './learning';
 
 /**

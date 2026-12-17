@@ -1,11 +1,11 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from './AppText';
-import type { StatSection } from '../../progress/stats';
+import type { StatSection } from '../../domain/progress/stats';
 import type { Problem } from '../../data/samples';
-import { cachedPreview, pictureSgf } from '../../go/thumbnail';
-import { quizOf } from '../../quiz/quiz';
-import type { SkillBar as SkillBarData } from '../../progress/skill';
+import { cachedPreview, pictureSgf } from '../../core/go/thumbnail';
+import { quizOf } from '../../core/quiz/quiz';
+import type { SkillBar as SkillBarData } from '../../domain/progress/skill';
 import { BoardView } from './Board';
 import { SampleStamp } from './SampleStamp';
 import { SkillBar } from './SkillBar';

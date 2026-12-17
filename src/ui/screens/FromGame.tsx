@@ -20,10 +20,10 @@ import {
   cropDims,
   loadGame,
   moveSide,
-} from '../../sgf/fromGame';
-import { readPickedFile } from '../../sgf/importer';
-import { coordName } from '../../sgf/parser';
-import { fullViewport } from '../../go/viewport';
+} from '../../core/sgf/fromGame';
+import { readPickedFile } from '../../core/sgf/importer';
+import { coordName } from '../../core/sgf/parser';
+import { fullViewport } from '../../core/go/viewport';
 import { BoardView } from '../components/Board';
 import { InfoTitle } from '../components/InfoTitle';
 import { Btn, theme, themed } from '../components/theme';

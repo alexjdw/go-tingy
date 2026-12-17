@@ -1,11 +1,17 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { type Snapshot, mergeSnapshots, parseSnapshot, sameContent, stringifySnapshot } from '../../src/sync/snapshot';
-import { type SyncProvider, SignInRequired, syncOnce } from '../../src/sync/engine';
-import { DRIVE_SCOPE, SYNC_FILE_NAME, createDriveProvider } from '../../src/sync/drive';
-import { addLinks, removeLinks } from '../../src/progress/collectionLinks';
-import type { Attempt } from '../../src/progress/skill';
-import { DEFAULT_SETTINGS } from '../../src/settings/types';
+import {
+  type Snapshot,
+  mergeSnapshots,
+  parseSnapshot,
+  sameContent,
+  stringifySnapshot,
+} from '../../src/domain/sync/snapshot';
+import { type SyncProvider, SignInRequired, syncOnce } from '../../src/domain/sync/engine';
+import { DRIVE_SCOPE, SYNC_FILE_NAME, createDriveProvider } from '../../src/domain/sync/drive';
+import { addLinks, removeLinks } from '../../src/domain/progress/collectionLinks';
+import type { Attempt } from '../../src/domain/progress/skill';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings/types';
 
 const SETTINGS = {
   markChoices: 'off',
@@ -294,7 +300,7 @@ describe('syncing the device', () => {
   void _u;
 
   it('stamps changes with the time they are noticed, and unchanged data with the old time', async () => {
-    const { emptyMeta, runSync, stampLocal, hasUnsyncedChanges } = await import('../../src/sync/run');
+    const { emptyMeta, runSync, stampLocal, hasUnsyncedChanges } = await import('../../src/domain/sync/run');
     const first = emptyMeta();
     assert.equal(stampLocal(content, first, 500).updatedAt, 500);
     assert.equal(hasUnsyncedChanges(content, first), true);
@@ -310,7 +316,7 @@ describe('syncing the device', () => {
   });
 
   it('a damaged cloud file leaves the saved state alone', async () => {
-    const { emptyMeta, runSync } = await import('../../src/sync/run');
+    const { emptyMeta, runSync } = await import('../../src/domain/sync/run');
     const meta = emptyMeta();
     const r = await runSync(new Memory('{ broken'), content, meta, 5);
     assert.equal(r.result.remoteDamaged, true);
@@ -318,7 +324,7 @@ describe('syncing the device', () => {
   });
 
   it("a second device picks up the first one's puzzles and then has nothing left to upload", async () => {
-    const { emptyMeta, runSync, hasUnsyncedChanges } = await import('../../src/sync/run');
+    const { emptyMeta, runSync, hasUnsyncedChanges } = await import('../../src/domain/sync/run');
     const cloud = new Memory();
     await runSync(cloud, content, emptyMeta(), 100);
     const { updatedAt: _t, ...other } = snap({ library: [puzzle('b')] });
@@ -339,7 +345,7 @@ describe('connecting a device that has never synced', () => {
   });
 
   it("keeps the cloud's study lists, joseki list and settings, and adds the device's puzzles to them", async () => {
-    const { emptyMeta, runSync } = await import('../../src/sync/run');
+    const { emptyMeta, runSync } = await import('../../src/domain/sync/run');
     const cloud = new Memory();
     await cloud.write(
       stringifySnapshot(
@@ -366,7 +372,7 @@ describe('connecting a device that has never synced', () => {
   });
 
   it('a device that has synced before still lets its newer change win, as before', async () => {
-    const { runSync } = await import('../../src/sync/run');
+    const { runSync } = await import('../../src/domain/sync/run');
     const cloud = new Memory();
     await cloud.write(stringifySnapshot(snap({ updatedAt: 100, joseki: ['a'], learning: learning(['a']) })));
     const { updatedAt: _u, ...content } = snap({ joseki: [], learning: learning([]) });
@@ -378,7 +384,7 @@ describe('connecting a device that has never synced', () => {
   });
 
   it('a device that was signed out and signs in again counts as new (its meta is reset)', async () => {
-    const { emptyMeta } = await import('../../src/sync/run');
+    const { emptyMeta } = await import('../../src/domain/sync/run');
     assert.equal(emptyMeta().syncedKey, null);
   });
 });
@@ -397,7 +403,7 @@ describe('changes made while a sync is running', () => {
   });
 
   it('applies the merge as it is when nothing changed meanwhile', async () => {
-    const { applyAfterSync } = await import('../../src/sync/run');
+    const { applyAfterSync } = await import('../../src/domain/sync/run');
     const sent = content({ library: [puzzle('a')] });
     const merged = snap({ updatedAt: 10, library: [puzzle('a'), puzzle('cloud')] });
     assert.equal(applyAfterSync(sent, sent, resultOf(merged, true), 20), merged);
@@ -405,7 +411,7 @@ describe('changes made while a sync is running', () => {
   });
 
   it("keeps puzzles added while the sync ran, together with the cloud's", async () => {
-    const { applyAfterSync } = await import('../../src/sync/run');
+    const { applyAfterSync } = await import('../../src/domain/sync/run');
     const sent = content({ library: [puzzle('a')] });
     const current = content({ library: [puzzle('a'), puzzle('typed-meanwhile')] });
     const merged = snap({ updatedAt: 10, library: [puzzle('a'), puzzle('cloud')] });
@@ -414,7 +420,7 @@ describe('changes made while a sync is running', () => {
   });
 
   it('lets what the player did meanwhile win over the cloud for lists', async () => {
-    const { applyAfterSync } = await import('../../src/sync/run');
+    const { applyAfterSync } = await import('../../src/domain/sync/run');
     const sent = content({ joseki: [] });
     const current = content({ joseki: ['x'] });
     const merged = snap({ updatedAt: 10, joseki: [], library: [puzzle('cloud')] });
@@ -423,7 +429,7 @@ describe('changes made while a sync is running', () => {
   });
 
   it('applies nothing when the device already holds everything and more', async () => {
-    const { applyAfterSync } = await import('../../src/sync/run');
+    const { applyAfterSync } = await import('../../src/domain/sync/run');
     const sent = content({ library: [puzzle('a')] });
     const current = content({ library: [puzzle('a'), puzzle('b')] });
     assert.equal(applyAfterSync(sent, current, resultOf(snap({ updatedAt: 10 }), false), 20), null);

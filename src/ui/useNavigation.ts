@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform } from 'react-native';
-import type { Problem } from '../sgf/problem';
-import { takeBackStep } from '../nav/backSteps';
-import { depthOf, toDepth } from '../nav/history';
-import { canGoBack, current, pop, push, replace, reset, type Stack } from '../nav/stack';
-import { type Screen, parseRoute, resolveRoute, stripBase, titleFor, urlFor } from '../nav/routes';
+import type { Problem } from '../core/sgf/problem';
+import { takeBackStep } from '../domain/nav/backSteps';
+import { depthOf, toDepth } from '../domain/nav/history';
+import { canGoBack, current, pop, push, replace, reset, type Stack } from '../domain/nav/stack';
+import { type Screen, parseRoute, resolveRoute, stripBase, titleFor, urlFor } from '../domain/nav/routes';
 
 /** Where the web app is hosted (`/repo` on GitHub Pages, nothing at a domain's root); see experiments.baseUrl. */
 export const BASE = process.env.EXPO_BASE_URL ?? '';

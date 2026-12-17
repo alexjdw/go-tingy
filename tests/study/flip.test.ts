@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { StudyEngine, chooseFlip } from '../../src/study/engine';
+import { StudyEngine, chooseFlip } from '../../src/domain/study/engine';
 import { SAMPLES } from '../../src/data/samples';
-import { flipColors, parseSgf, swapWords } from '../../src/sgf/parser';
+import { flipColors, parseSgf, swapWords } from '../../src/core/sgf/parser';
 
 describe('color flipping', () => {
   it('swaps colour words in a comment, keeping the capitalization', () => {

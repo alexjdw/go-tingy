@@ -1,4 +1,4 @@
-import { type QuizCategory, mergeCategories, parseCategories } from '../../quiz/categories';
+import { type QuizCategory, mergeCategories, parseCategories } from '../../../core/quiz/categories';
 import type { OptionalSlice } from './slice';
 
 /** Quiz categories; of two copies of one, the one changed later wins, and deleted puzzles drop out. */

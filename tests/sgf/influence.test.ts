@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { squaresPath } from '../../src/go/graphicsShapes';
-import { GFX, boxShape, graphicsPoints, readGraphics, shade } from '../../src/sgf/graphics';
-import { flipColors, parseSgf, toSgf } from '../../src/sgf/parser';
+import { squaresPath } from '../../src/core/go/graphicsShapes';
+import { GFX, boxShape, graphicsPoints, readGraphics, shade } from '../../src/core/sgf/graphics';
+import { flipColors, parseSgf, toSgf } from '../../src/core/sgf/parser';
 
 const dims = { cols: 9, rows: 9 };
 const at = (x: number, y: number) => ({ x, y });

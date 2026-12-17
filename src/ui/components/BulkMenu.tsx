@@ -1,6 +1,6 @@
 import { Modal, Pressable, View } from 'react-native';
 import { Text } from './AppText';
-import type { Category } from '../../progress/learning';
+import type { Category } from '../../domain/progress/learning';
 import { Btn, theme, themed } from './theme';
 
 interface Props {

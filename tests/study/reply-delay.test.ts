@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { REPLY_DELAY_MS, StudyEngine } from '../../src/study/engine';
+import { REPLY_DELAY_MS, StudyEngine } from '../../src/domain/study/engine';
 import { LEARNER, XXQJ1, pt } from '../lib/helpers';
 
 // the book line of XXQJ1: the learner (White) plays LEARNER, Black answers with REPLIES between the moves

@@ -1,6 +1,6 @@
-import { type Board } from '../go/board';
-import { initialBoard } from '../go/setup';
-import { type Dims, type Point, type SgfNode, nodeMove } from '../sgf/parser';
+import { type Board } from '../../core/go/board';
+import { initialBoard } from '../../core/go/setup';
+import { type Dims, type Point, type SgfNode, nodeMove } from '../../core/sgf/parser';
 import { preferredChild } from './lines';
 
 export interface SolutionDiagram {

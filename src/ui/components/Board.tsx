@@ -1,16 +1,16 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Circle, G, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
-import type { Board as GoBoard } from '../../go/board';
-import { SURFACES, circlePath, hashText, stoneLook } from '../../go/look';
-import { type Graphics, NO_GRAPHICS } from '../../sgf/graphics';
+import type { Board as GoBoard } from '../../core/go/board';
+import { SURFACES, circlePath, hashText, stoneLook } from '../../core/go/look';
+import { type Graphics, NO_GRAPHICS } from '../../core/sgf/graphics';
 import { BoardDefs } from './BoardDefs';
 import { Arrows, EyeWisps, TerritoryShade } from './BoardGraphics';
 import { LookContext } from './look';
 import { type PlacedStone, TexturedStones, Wood } from './Textures';
-import type { Markup } from '../../study/engine';
-import { type Viewport, gridGeometry } from '../../go/viewport';
+import type { Markup } from '../../domain/study/engine';
+import { type Viewport, gridGeometry } from '../../core/go/viewport';
 import { FONT_HEAVY } from '../fonts';
-import { type OpenEdges, type Point, NO_OPEN_EDGES } from '../../sgf/parser';
+import { type OpenEdges, type Point, NO_OPEN_EDGES } from '../../core/sgf/parser';
 
 interface Props {
   board: GoBoard;

@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import type { Problem } from '../../sgf/problem';
+import type { Problem } from '../../core/sgf/problem';
 import {
   type LessonFlow,
   back as flowBack,
@@ -10,8 +10,8 @@ import {
   replaceSection,
   saveAndNext,
   skip as flowSkip,
-} from '../../sgf/lessonFlow';
-import { collectionsOf } from '../../sgf/folders';
+} from '../../core/sgf/lessonFlow';
+import { collectionsOf } from '../../core/sgf/folders';
 import { Text } from '../components/AppText';
 import { Btn, theme, themed } from '../components/theme';
 import { CreateLessons } from './CreateLessons';

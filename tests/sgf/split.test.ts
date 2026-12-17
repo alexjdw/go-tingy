@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { canSplitAt, splitAt } from '../../src/sgf/split';
-import { boardDims, flipColors, parseSgf, pointList } from '../../src/sgf/parser';
-import { initialBoard } from '../../src/go/setup';
-import { validateSgf } from '../../src/sgf/validate';
+import { canSplitAt, splitAt } from '../../src/core/sgf/split';
+import { boardDims, flipColors, parseSgf, pointList } from '../../src/core/sgf/parser';
+import { initialBoard } from '../../src/core/go/setup';
+import { validateSgf } from '../../src/core/sgf/validate';
 
 // Black cc, White dd, then two lines: Black ee (correct) or Black ff (wrong)
 const SGF = '(;GM[1]SZ[9]PL[B]AB[aa]AW[bb];B[cc];W[dd](;B[ee]TE[1];W[gg])(;B[ff]BM[1]))';

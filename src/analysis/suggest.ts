@@ -1,6 +1,6 @@
 import type { Analyzer } from './engine';
 import { type Setup, embedSetup, moveName, pointOf, regionFromPoints } from './position';
-import type { Color, Point } from '../sgf/parser';
+import type { Color, Point } from '../core/sgf/parser';
 import { type Verdict, verdictFor } from './review';
 
 /** A move the engine would consider at a position, with what it thinks of it. */

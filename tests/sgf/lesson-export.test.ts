@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { exportManyText } from '../../src/sgf/exportFile';
-import { makeEntries, normalize, readPickedFile } from '../../src/sgf/importer';
-import { flatten, replaceSection, startFlow } from '../../src/sgf/lessonFlow';
+import { exportManyText } from '../../src/core/sgf/exportFile';
+import { makeEntries, normalize, readPickedFile } from '../../src/core/sgf/importer';
+import { flatten, replaceSection, startFlow } from '../../src/core/sgf/lessonFlow';
 
 const puzzle = (n: number) =>
   `(;GM[1]SZ[9]AB[aa]AW[ba];B[${String.fromCharCode(98 + n)}c];W[${String.fromCharCode(98 + n)}d])`;

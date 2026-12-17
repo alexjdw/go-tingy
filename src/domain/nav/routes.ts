@@ -18,10 +18,10 @@
  * `Screen` holds whole puzzles, but an address holds only their ids, so an address is first read into a `Route`,
  * and the screens are built from it once the library has loaded (`resolveRoute`).
  */
-import type { Problem } from '../sgf/problem';
+import type { Problem } from '../../core/sgf/problem';
 import type { Category } from '../progress/learning';
-import { isQuestion } from '../quiz/quiz';
-import type { Placement } from '../sgf/folders';
+import { isQuestion } from '../../core/quiz/quiz';
+import type { Placement } from '../../core/sgf/folders';
 import type { Mode } from '../study/engine';
 
 export type Screen =

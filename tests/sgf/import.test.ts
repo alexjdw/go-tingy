@@ -9,10 +9,10 @@ import {
   summarize,
   toProblems,
   toggleEntry,
-} from '../../src/sgf/importer';
-import type { BatchItem, Entry } from '../../src/sgf/importer';
+} from '../../src/core/sgf/importer';
+import type { BatchItem, Entry } from '../../src/core/sgf/importer';
 import { fixtureBytes, fixtureText } from '../lib/helpers';
-import { splitCollection } from '../../src/sgf/parser';
+import { splitCollection } from '../../src/core/sgf/parser';
 
 const none = new Set<string>();
 const pick = (name: string): BatchItem[] => readPickedFile(name, fixtureBytes(name));

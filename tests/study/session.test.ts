@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { MAX_RETRIES, SESSION_SIZE, SessionQueue, pickSessionIds, shuffle } from '../../src/study/session';
+import { MAX_RETRIES, SESSION_SIZE, SessionQueue, pickSessionIds, shuffle } from '../../src/domain/study/session';
 import { seeded } from '../lib/helpers';
 
 describe('spaced repetition sessions', () => {

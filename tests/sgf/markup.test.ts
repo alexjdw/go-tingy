@@ -9,7 +9,7 @@ import {
   splitLabel,
   toggleLabel,
   toggleMark,
-} from '../../src/sgf/markup';
+} from '../../src/core/sgf/markup';
 
 const DIMS = { cols: 19, rows: 19 };
 const at = (x: number, y: number) => ({ x, y });

@@ -10,7 +10,7 @@ import {
   parseCategories,
   removePuzzles,
   setMembership,
-} from '../../src/quiz/categories';
+} from '../../src/core/quiz/categories';
 
 const cat = (id: string, items: string[], updatedAt = 1): QuizCategory => ({ id, name: id, items, updatedAt });
 

@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { type StudyEngine } from '../../src/study/engine';
-import { readPickedFile } from '../../src/sgf/importer';
-import { splitCollection } from '../../src/sgf/parser';
-import { prepareSgf } from '../../src/sgf/normalize';
-import { validateSgf } from '../../src/sgf/validate';
+import { type StudyEngine } from '../../src/domain/study/engine';
+import { readPickedFile } from '../../src/core/sgf/importer';
+import { splitCollection } from '../../src/core/sgf/parser';
+import { prepareSgf } from '../../src/core/sgf/normalize';
+import { validateSgf } from '../../src/core/sgf/validate';
 
 export const fixtureBytes = (name: string) =>
   new Uint8Array(readFileSync(path.join(__dirname, '..', 'fixtures', name)));

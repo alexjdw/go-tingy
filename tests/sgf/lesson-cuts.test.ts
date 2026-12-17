@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { parseSgf } from '../../src/sgf/parser';
-import { sectionsFor } from '../../src/sgf/lesson';
+import { parseSgf } from '../../src/core/sgf/parser';
+import { sectionsFor } from '../../src/core/sgf/lesson';
 import {
   branchCutOf,
   canCutHere,
@@ -15,7 +15,7 @@ import {
   toggleCut,
   toggleCutOff,
   undo,
-} from '../../src/sgf/lessonCuts';
+} from '../../src/core/sgf/lessonCuts';
 
 const SGF = '(;GM[1]SZ[9]PL[B];B[aa];W[bb];B[cc];W[dd](;B[ee];W[ff];B[gg])(;B[hh]))';
 const at = (root: ReturnType<typeof parseSgf>, ...kids: number[]) => kids.reduce((n, i) => n.children[i], root);

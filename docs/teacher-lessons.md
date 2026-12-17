@@ -79,7 +79,7 @@ A section is a normal `Problem`: `splitAt` output (stones on the board become th
 plays first). So it plays in every existing mode with no changes. The only new thing is how the teacher makes many of
 them quickly, and how branches get their meaning.
 
-How the engine reads a branch (`src/sgf/parser.ts`, `src/study/lines.ts`):
+How the engine reads a branch (`src/core/sgf/parser.ts`, `src/domain/study/lines.ts`):
 
 | Meaning     | Written as                             |
 | ----------- | -------------------------------------- |
@@ -92,7 +92,7 @@ The labeling tool writes exactly these properties, nothing new, so a section als
 
 ## Screen: Create Lessons
 
-Opens from a puzzle's + menu (and the Editor), and only when **Teacher mode** is on in Settings (below). Pure logic in `src/sgf/lesson.ts` (no React), UI in
+Opens from a puzzle's + menu (and the Editor), and only when **Teacher mode** is on in Settings (below). Pure logic in `src/core/sgf/lesson.ts` (no React), UI in
 `src/ui/screens/CreateLessons.tsx`. The move tree is `TreeView` (already redraws only on a new `layout`).
 
 **1. Cut points.** Tap a move in the tree, then **Cut here**. A cut is a marker on that node (kept only in the screen's
@@ -150,7 +150,7 @@ studying a puzzle is the same puzzle in both places, and deleting it takes it ou
 **5. Export (optional).** The last step offers **Export as SGF**: one multi-puzzle `.sgf` file of the new puzzles, in
 order (see "Sharing"). It can be skipped, or done without saving to the library.
 
-## Module: `src/sgf/lesson.ts` (pure)
+## Module: `src/core/sgf/lesson.ts` (pure)
 
 ```ts
 interface Cut { node: SgfNode }                       // chosen by the teacher

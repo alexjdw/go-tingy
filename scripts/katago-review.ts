@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { reviewPuzzle, suggestedMarks } from '../src/analysis/review';
-import { coordName, boardDims, parseSgf, splitCollection } from '../src/sgf/parser';
+import { coordName, boardDims, parseSgf, splitCollection } from '../src/core/sgf/parser';
 import { KataGoProcess } from './katago-process';
 
 function collect(path: string): string[] {

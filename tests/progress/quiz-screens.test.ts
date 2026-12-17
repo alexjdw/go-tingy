@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { pictureSgf } from '../../src/go/thumbnail';
-import { emptyLearningState } from '../../src/progress/learning';
-import { tileStats } from '../../src/progress/stats';
-import type { Choice } from '../../src/quiz/quiz';
+import { pictureSgf } from '../../src/core/go/thumbnail';
+import { emptyLearningState } from '../../src/domain/progress/learning';
+import { tileStats } from '../../src/domain/progress/stats';
+import type { Choice } from '../../src/core/quiz/quiz';
 
 const question = (sgf: string, ...choices: Choice[]) => ({ sgf, quiz: { prompt: 'Why?', choices } });
 

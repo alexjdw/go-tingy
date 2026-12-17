@@ -10,7 +10,7 @@ generated:
 
 # Themes, boards and stones
 
-Settings has **Theme** (`src/ui/palettes.ts`), **Board** (a surface from `src/go/look.ts`, or the theme's own) and
+Settings has **Theme** (`src/ui/palettes.ts`), **Board** (a surface from `src/core/go/look.ts`, or the theme's own) and
 **Stones** (shell and slate, or flat). Never read `theme.*` colors at module load: styles that use them are made with
 `themed(() => ({ ... }))` (`src/ui/components/theme.tsx`), not `StyleSheet.create`. A new theme remounts the screen, and
 waits while the player is somewhere that would lose work (Study, a run, a session, the Editor, New from game, Import).

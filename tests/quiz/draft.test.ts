@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { QuizCategory } from '../../src/quiz/categories';
+import type { QuizCategory } from '../../src/core/quiz/categories';
 import {
   buildQuestion,
   changedCategories,
@@ -9,7 +9,7 @@ import {
   moveChoice,
   titleFrom,
   toggleMembership,
-} from '../../src/quiz/draft';
+} from '../../src/core/quiz/draft';
 
 const cat = (id: string, items: string[]): QuizCategory => ({ id, name: id, items, updatedAt: 1 });
 

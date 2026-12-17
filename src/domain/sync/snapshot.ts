@@ -1,8 +1,8 @@
-import type { Problem } from '../sgf/problem';
+import type { Problem } from '../../core/sgf/problem';
 import type { LearningState } from '../progress/learning';
 import type { ProgressMap } from '../progress/skill';
 import type { CollectionLink } from '../progress/collectionLinks';
-import type { QuizCategory } from '../quiz/categories';
+import type { QuizCategory } from '../../core/quiz/categories';
 import type { Settings } from '../settings/types';
 import { SLICES, deletedSlice } from './slices';
 import { isObj } from './slices/slice';

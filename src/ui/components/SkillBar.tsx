@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { theme, themed } from './theme';
-import type { SkillBar as Bar } from '../../progress/skill';
+import type { SkillBar as Bar } from '../../domain/progress/skill';
 
 /** A progress bar for a puzzle's skill: it fills up and moves through red, yellow and green to gold. No numbers. */
 export function SkillBar({ bar, height = 6, label = 'Skill' }: { bar: Bar; height?: number; label?: string }) {

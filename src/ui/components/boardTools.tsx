@@ -14,7 +14,7 @@ import {
   shapePoints,
   toggleArrow,
   toggleEyeArea,
-} from '../../sgf/graphics';
+} from '../../core/sgf/graphics';
 import {
   EYE_KINDS,
   type MarkKind,
@@ -26,10 +26,10 @@ import {
   splitLabel,
   toggleLabel,
   toggleMark,
-} from '../../sgf/markup';
-import { type Color, type Dims, type Point, type SgfNode, pointList, pointToSgf } from '../../sgf/parser';
-import type { Markup } from '../../study/engine';
-import { DIAGRAM_MARKS, diagramTargets } from '../../study/eyes';
+} from '../../core/sgf/markup';
+import { type Color, type Dims, type Point, type SgfNode, pointList, pointToSgf } from '../../core/sgf/parser';
+import type { Markup } from '../../domain/study/engine';
+import { DIAGRAM_MARKS, diagramTargets } from '../../domain/study/eyes';
 import type { useZoom } from '../zoom';
 import { Text, TextInput } from './AppText';
 import { Btn, theme, themed } from './theme';

@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { DRIVE_SCOPE } from '../sync/drive';
+import { DRIVE_SCOPE } from '../domain/sync/drive';
 
 /**
  * Google sign-in for the web build (the iPhone version is the web app), with Google's own token client: it needs only a

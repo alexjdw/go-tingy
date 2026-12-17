@@ -1,8 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { ScrollView, type ScrollViewInstance, View } from 'react-native';
 import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
-import type { SgfNode } from '../../sgf/parser';
-import type { LayoutNode, TreeLayout } from '../../study/treeLayout';
+import type { SgfNode } from '../../core/sgf/parser';
+import type { LayoutNode, TreeLayout } from '../../domain/study/treeLayout';
 import { FONT_HEAVY } from '../fonts';
 import { theme, themed } from './theme';
 

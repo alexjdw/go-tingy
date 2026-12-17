@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadSyncSettings, saveSyncSettings } from '../storage/syncState';
-import { createDriveProvider } from '../sync/drive';
-import { SignInRequired } from '../sync/engine';
-import { type Content, type SyncMeta, applyAfterSync, emptyMeta, hasUnsyncedChanges, runSync } from '../sync/run';
-import type { Snapshot } from '../sync/snapshot';
+import { createDriveProvider } from '../domain/sync/drive';
+import { SignInRequired } from '../domain/sync/engine';
+import {
+  type Content,
+  type SyncMeta,
+  applyAfterSync,
+  emptyMeta,
+  hasUnsyncedChanges,
+  runSync,
+} from '../domain/sync/run';
+import type { Snapshot } from '../domain/sync/snapshot';
 import { cachedToken, getToken, signIn, signOut, syncAvailable } from './googleAuth';
 
 export type SyncStatus = 'off' | 'idle' | 'syncing' | 'signin' | 'error' | 'damaged';

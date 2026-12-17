@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { BOARD_PRESETS } from '../../sgf/editing';
-import { type Dims, type Edge, type OpenEdges, MAX_DIM, MIN_DIM } from '../../sgf/parser';
+import { BOARD_PRESETS } from '../../core/sgf/editing';
+import { type Dims, type Edge, type OpenEdges, MAX_DIM, MIN_DIM } from '../../core/sgf/parser';
 import { Text, TextInput } from './AppText';
 import { Btn, theme, themed } from './theme';
 

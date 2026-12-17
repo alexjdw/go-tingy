@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { SAMPLES } from '../../src/data/samples';
-import { THUMB_SIZE, cachedPreview, puzzlePreview, thumbnailWindow } from '../../src/go/thumbnail';
-import { StudyEngine } from '../../src/study/engine';
-import { initialBoard } from '../../src/go/setup';
-import { boardDims, parseSgf, type Point } from '../../src/sgf/parser';
+import { THUMB_SIZE, cachedPreview, puzzlePreview, thumbnailWindow } from '../../src/core/go/thumbnail';
+import { StudyEngine } from '../../src/domain/study/engine';
+import { initialBoard } from '../../src/core/go/setup';
+import { boardDims, parseSgf, type Point } from '../../src/core/sgf/parser';
 import { pt, seeded, validProblems } from '../lib/helpers';
 
 const covered = (stones: Point[], v: { x0: number; x1: number; y0: number; y1: number }) =>

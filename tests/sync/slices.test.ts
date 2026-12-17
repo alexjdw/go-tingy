@@ -1,8 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { SLICES, type Slice } from '../../src/sync/slices';
-import { contentKey, mergeSnapshots, parseSnapshot, stringifySnapshot, type Snapshot } from '../../src/sync/snapshot';
-import { DEFAULT_SETTINGS } from '../../src/settings/types';
+import { SLICES, type Slice } from '../../src/domain/sync/slices';
+import {
+  contentKey,
+  mergeSnapshots,
+  parseSnapshot,
+  stringifySnapshot,
+  type Snapshot,
+} from '../../src/domain/sync/snapshot';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings/types';
 
 /**
  * One contract for every slice of the player's data. A new slice is added to SLICES and to SAMPLES below, and then

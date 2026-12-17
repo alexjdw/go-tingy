@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Analysis, Analyzer, MoveInfo, Query } from '../../src/analysis/engine';
 import { embed, gtpName, movesTo, pointOf } from '../../src/analysis/position';
 import { reviewPuzzle, suggestedMarks } from '../../src/analysis/review';
-import { boardDims, parseSgf } from '../../src/sgf/parser';
+import { boardDims, parseSgf } from '../../src/core/sgf/parser';
 
 const info = (move: string, winrate: number, order: number): MoveInfo => ({
   move,

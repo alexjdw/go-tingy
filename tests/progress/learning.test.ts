@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { Attempt } from '../../src/progress/skill';
+import type { Attempt } from '../../src/domain/progress/skill';
 import {
   type TimedResult,
   emptyLearningState,
@@ -13,7 +13,7 @@ import {
   setCategory,
   setCategoryMany,
   skillMark,
-} from '../../src/progress/learning';
+} from '../../src/domain/progress/learning';
 
 const result = (over: Partial<TimedResult> = {}): TimedResult => ({
   score: 7,

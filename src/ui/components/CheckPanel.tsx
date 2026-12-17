@@ -3,7 +3,7 @@ import { Text } from './AppText';
 import { describeFinding, describeVerdict } from '../../analysis/describe';
 import type { Review } from '../../analysis/review';
 import type { Problem } from '../../data/samples';
-import type { Dims } from '../../sgf/parser';
+import type { Dims } from '../../core/sgf/parser';
 import { Btn, theme, themed } from './theme';
 
 /** Where KataGo's check of a puzzle, run before saving, stands. */

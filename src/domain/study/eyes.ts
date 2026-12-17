@@ -4,9 +4,9 @@
  * one mark of the same kind on any point of its area (an "out" has to be on its own point), and never more marks than
  * there are eyes. Pure.
  */
-import { readGraphics } from '../sgf/graphics';
-import { type MarkKind, EYE_KINDS } from '../sgf/markup';
-import { type Dims, type Point, type SgfNode, pointList } from '../sgf/parser';
+import { readGraphics } from '../../core/sgf/graphics';
+import { type MarkKind, EYE_KINDS } from '../../core/sgf/markup';
+import { type Dims, type Point, type SgfNode, pointList } from '../../core/sgf/parser';
 
 /** The marks of a diagram, in the order the player is offered them: [kind, button label, accessible name]. */
 export const DIAGRAM_MARKS: [MarkKind, string, string][] = [

@@ -8,7 +8,7 @@ import {
   isRightAnswer,
   parseQuiz,
   quizErrors,
-} from '../../src/quiz/quiz';
+} from '../../src/core/quiz/quiz';
 
 const quiz: Quiz = {
   prompt: 'Which of these shows a deep invasion?',

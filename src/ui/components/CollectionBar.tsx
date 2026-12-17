@@ -2,8 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Text, TextInput } from './AppText';
 import type { Problem } from '../../data/samples';
-import type { CollectionLink } from '../../progress/collectionLinks';
-import { type Placement, byHidden, childFolders, collectionsOf, inFolder } from '../../sgf/folders';
+import type { CollectionLink } from '../../domain/progress/collectionLinks';
+import { type Placement, byHidden, childFolders, collectionsOf, inFolder } from '../../core/sgf/folders';
 import { ChipRow } from './ChipRow';
 import { Btn, theme } from './theme';
 

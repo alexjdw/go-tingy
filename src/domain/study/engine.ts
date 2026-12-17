@@ -1,7 +1,7 @@
-import { type Board } from '../go/board';
-import { initialBoard } from '../go/setup';
-import { type Graphics, NO_GRAPHICS, readGraphics } from '../sgf/graphics';
-import { MARK_KINDS, type MarkKind, splitLabel } from '../sgf/markup';
+import { type Board } from '../../core/go/board';
+import { initialBoard } from '../../core/go/setup';
+import { type Graphics, NO_GRAPHICS, readGraphics } from '../../core/sgf/graphics';
+import { MARK_KINDS, type MarkKind, splitLabel } from '../../core/sgf/markup';
 import { type EyeTarget, type PlacedMark, DIAGRAM_KINDS, checkDiagram, diagramTargets } from './eyes';
 import { preferredChild, solutionKids } from './lines';
 import type { Attempt } from '../progress/skill';
@@ -23,7 +23,7 @@ import {
   openEdges,
   parseSgf,
   pointList,
-} from '../sgf/parser';
+} from '../../core/sgf/parser';
 
 export type Mode = 'guided' | 'unguided' | 'explore';
 export type Status = 'playing' | 'solved';

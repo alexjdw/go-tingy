@@ -1,4 +1,4 @@
-import { type Color, type Dims, type SgfNode, isCorrectNode, isWrongNode, nodeMove } from '../sgf/parser';
+import { type Color, type Dims, type SgfNode, isCorrectNode, isWrongNode, nodeMove } from '../../core/sgf/parser';
 
 /** A node of the puzzle's tree placed on a grid: `depth` is the column, `row` the line. */
 export interface LayoutNode {

@@ -3,8 +3,8 @@ import { describe, it } from 'node:test';
 import { describeExchange, describeFinding, describeVerdict } from '../../src/analysis/describe';
 import { judgeMove } from '../../src/analysis/suggest';
 import type { FindingKind } from '../../src/analysis/review';
-import { nodeByKey, nodeKey } from '../../src/study/lines';
-import { parseSgf } from '../../src/sgf/parser';
+import { nodeByKey, nodeKey } from '../../src/domain/study/lines';
+import { parseSgf } from '../../src/core/sgf/parser';
 
 const dims = { cols: 9, rows: 9 };
 

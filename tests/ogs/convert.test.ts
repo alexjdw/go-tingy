@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { type OgsPuzzleData, ogsToSgf, sgfToOgs, splitBlock } from '../../src/ogs/convert';
-import { parseSgf } from '../../src/sgf/parser';
+import { parseSgf } from '../../src/core/sgf/parser';
 
 /** a real OGS puzzle ("Problem 1" of Elementary problems), as the API gives it */
 const PROBLEM_1: OgsPuzzleData = {

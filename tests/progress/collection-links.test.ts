@@ -14,7 +14,7 @@ import {
   removeLinks,
   removePuzzleLinks,
   renameLinks,
-} from '../../src/progress/collectionLinks';
+} from '../../src/domain/progress/collectionLinks';
 
 /** a stamp: time `at` on device `dev` */
 const S = (at: number, dev = 'A'): LinkStamp => ({ at, dev });

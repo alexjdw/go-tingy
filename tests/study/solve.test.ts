@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { StudyEngine } from '../../src/study/engine';
-import { computeSkill, recordAttempt, type Attempt, type ProgressMap } from '../../src/progress/skill';
-import { leadsOnlyToFailure, nodeMove } from '../../src/sgf/parser';
+import { StudyEngine } from '../../src/domain/study/engine';
+import { computeSkill, recordAttempt, type Attempt, type ProgressMap } from '../../src/domain/progress/skill';
+import { leadsOnlyToFailure, nodeMove } from '../../src/core/sgf/parser';
 import { fixtureProblem, pt, solveByBook, validProblems } from '../lib/helpers';
 
 const FIXTURES = ['qjzm-a.sgf.gz', 'xxqj.sgf.gz', 'gzp1.sgf.gz'];

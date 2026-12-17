@@ -1,4 +1,4 @@
-import type { Color } from '../sgf/parser';
+import type { Color } from '../core/sgf/parser';
 
 /** One analysis request for a position, in the engine's own terms. */
 export interface Query {

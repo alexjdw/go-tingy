@@ -11,8 +11,8 @@ import {
   leadsOnlyToFailure,
   nodeMove,
   parseSgf,
-} from '../sgf/parser';
-import { nodeKey } from '../study/lines';
+} from '../core/sgf/parser';
+import { nodeKey } from '../domain/study/lines';
 
 /** How the engine sees a move compared with its favorite, by what the move gives away. */
 export type Verdict = 'best' | 'ok' | 'worse' | 'bad';

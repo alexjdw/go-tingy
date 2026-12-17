@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { exportFileName, exportManyText, exportText } from '../../src/sgf/exportFile';
-import { parseSgf } from '../../src/sgf/parser';
+import { exportFileName, exportManyText, exportText } from '../../src/core/sgf/exportFile';
+import { parseSgf } from '../../src/core/sgf/parser';
 
 describe('exporting a puzzle', () => {
   it('makes a safe file name from the title', () => {

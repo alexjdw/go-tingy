@@ -1,11 +1,11 @@
 import { useMemo, useReducer, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
-import { Board } from '../../go/board';
-import { fullViewport } from '../../go/viewport';
-import { type Position, emptyPosition, readPosition, writePosition } from '../../quiz/position';
-import { resizeSetup } from '../../sgf/editing';
-import { readGraphics } from '../../sgf/graphics';
-import type { Color, Dims, OpenEdges, Point, SgfNode } from '../../sgf/parser';
+import { Board } from '../../core/go/board';
+import { fullViewport } from '../../core/go/viewport';
+import { type Position, emptyPosition, readPosition, writePosition } from '../../core/quiz/position';
+import { resizeSetup } from '../../core/sgf/editing';
+import { readGraphics } from '../../core/sgf/graphics';
+import type { Color, Dims, OpenEdges, Point, SgfNode } from '../../core/sgf/parser';
 import { useZoom, zoomedTap } from '../zoom';
 import { Text } from './AppText';
 import { BoardView } from './Board';

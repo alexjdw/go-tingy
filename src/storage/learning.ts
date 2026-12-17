@@ -4,7 +4,7 @@ import {
   chooseStartupState,
   parseBackups,
   pushBackup,
-} from '../progress/learning';
+} from '../domain/progress/learning';
 
 /** The little bit of AsyncStorage the store needs; tests pass an in-memory one. */
 export interface KeyValue {

@@ -75,7 +75,7 @@ Idea to come back to: 30 seconds, then the answer is shown; speed levels instead
 - Position editor: board size, stone and mark tools taken out of `Editor.tsx` into a shared component, plus "Copy from
   a puzzle" and "Duplicate choice position".
 - Copying takes only the part of the board the puzzle shows (the cut sides drawn open), or the whole board.
-- Back (Android or browser) in the position editor or the picker returns to the question (`src/nav/backSteps.ts`).
+- Back (Android or browser) in the position editor or the picker returns to the question (`src/domain/nav/backSteps.ts`).
 
 ## Status
 

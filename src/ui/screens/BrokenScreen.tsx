@@ -1,7 +1,7 @@
 import { ScrollView, View } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
-import { isQuestion } from '../../quiz/quiz';
+import { isQuestion } from '../../core/quiz/quiz';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Btn, theme, themed } from '../components/theme';
 

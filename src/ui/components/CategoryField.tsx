@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Problem } from '../../data/samples';
-import { type QuizCategory, categoriesOf, categoryPuzzles, moveItem } from '../../quiz/categories';
-import { joinCategory, toggleMembership } from '../../quiz/draft';
+import { type QuizCategory, categoriesOf, categoryPuzzles, moveItem } from '../../core/quiz/categories';
+import { joinCategory, toggleMembership } from '../../core/quiz/draft';
 import { Text, TextInput } from './AppText';
 import { ChipRow } from './ChipRow';
 import { Btn, theme, themed } from './theme';

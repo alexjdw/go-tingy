@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { Board } from '../../src/go/board';
+import { Board } from '../../src/core/go/board';
 
 describe('board rules', () => {
   it('suicide is illegal, but a capture beats suicide', () => {

@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { type GestureResponderEvent, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
-import { MARGIN, type Viewport } from '../../go/viewport';
-import type { Point } from '../../sgf/parser';
+import { MARGIN, type Viewport } from '../../core/go/viewport';
+import type { Point } from '../../core/sgf/parser';
 
 interface Props {
   view: Viewport;

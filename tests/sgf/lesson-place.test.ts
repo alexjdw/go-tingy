@@ -8,7 +8,7 @@ import {
   toggleName,
   toggleNone,
   toggleRoot,
-} from '../../src/sgf/lessonPlace';
+} from '../../src/core/sgf/lessonPlace';
 
 describe('lesson collection choice', () => {
   it('nothing picked cannot go on', () => {

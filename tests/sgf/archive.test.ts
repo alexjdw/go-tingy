@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { gzipSync, zipSync, strToU8 } from 'fflate';
-import { expandFile, baseName } from '../../src/sgf/archive';
+import { expandFile, baseName } from '../../src/core/sgf/archive';
 
 describe('archives', () => {
   it('gzip and zip are unpacked by their magic bytes', () => {

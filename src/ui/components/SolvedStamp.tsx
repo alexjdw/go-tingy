@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from './AppText';
-import { LEVEL_COLORS } from '../../progress/skill';
+import { LEVEL_COLORS } from '../../domain/progress/skill';
 
 /**
  * A rubber-stamp checkmark in the top right corner of a board, so "solved" is seen even when the board is too big

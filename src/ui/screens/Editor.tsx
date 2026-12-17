@@ -6,9 +6,9 @@ import { useCallback, useMemo, useReducer, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
-import type { QuizCategory } from '../../quiz/categories';
-import { changedCategories } from '../../quiz/draft';
-import { Board } from '../../go/board';
+import type { QuizCategory } from '../../core/quiz/categories';
+import { changedCategories } from '../../core/quiz/draft';
+import { Board } from '../../core/go/board';
 import {
   type Color,
   type Dims,
@@ -26,12 +26,12 @@ import {
   pointList,
   pointToSgf,
   toSgf,
-} from '../../sgf/parser';
-import { fullViewport } from '../../go/viewport';
-import { readGraphics } from '../../sgf/graphics';
-import { diagramTargets } from '../../study/eyes';
-import { resizeSetup, writeBoardProps } from '../../sgf/editing';
-import { fingerprint } from '../../sgf/fingerprint';
+} from '../../core/sgf/parser';
+import { fullViewport } from '../../core/go/viewport';
+import { readGraphics } from '../../core/sgf/graphics';
+import { diagramTargets } from '../../domain/study/eyes';
+import { resizeSetup, writeBoardProps } from '../../core/sgf/editing';
+import { fingerprint } from '../../core/sgf/fingerprint';
 import { playExchange } from '../../analysis/exchange';
 import { reviewPuzzle } from '../../analysis/review';
 import { suggestMoves } from '../../analysis/suggest';
@@ -45,8 +45,8 @@ import { EditorTreePanel, type Mark, markOf } from './EditorTreePanel';
 import { Btn, theme, themed } from '../components/theme';
 import { useEngine } from '../engine';
 import { useArrowKeys } from '../keys';
-import { nodeByKey, preferredChild } from '../../study/lines';
-import { layoutTree, treeSignature } from '../../study/treeLayout';
+import { nodeByKey, preferredChild } from '../../domain/study/lines';
+import { layoutTree, treeSignature } from '../../domain/study/treeLayout';
 import { useZoom, zoomedTap } from '../zoom';
 
 type Step = 'size' | 'black' | 'white' | 'tree';

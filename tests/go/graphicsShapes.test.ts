@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { arrowPaths, territoryPath, wispPath } from '../../src/go/graphicsShapes';
+import { arrowPaths, territoryPath, wispPath } from '../../src/core/go/graphicsShapes';
 
 const at = (v: number) => 100 + v * 10;
 const corners = (d: string) => d.split('Q').length - 1;

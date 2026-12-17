@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { SAMPLES } from '../../src/data/samples';
-import { type Point } from '../../src/sgf/parser';
+import { type Point } from '../../src/core/sgf/parser';
 import {
   type App,
   startApp,

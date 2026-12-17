@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { depthOf, toDepth, type Nav } from '../../src/nav/history';
+import { depthOf, toDepth, type Nav } from '../../src/domain/nav/history';
 
 const nav = (stack: string[], forward: string[] = []): Nav<string> => ({ stack, forward });
 

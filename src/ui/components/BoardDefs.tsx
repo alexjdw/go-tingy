@@ -1,4 +1,4 @@
-import type { SurfaceId } from '../../go/look';
+import type { SurfaceId } from '../../core/go/look';
 import { Gradients } from './Textures';
 
 /** On a phone a gradient can only be used inside the drawing that declares it, so each board declares its own. */
