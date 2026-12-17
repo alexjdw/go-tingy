@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
-import { type SharePuzzle, type Shared, collectionLink, pendingOf, shareCollection } from '../../ogs/share';
+import { type SharePuzzle, type Shared, collectionLink, ownOf, pendingOf, shareCollection } from '../../ogs/share';
 import { ogsFetch } from '../ogsFetch';
 import type { OgsSession } from '../ogsAuth';
 import { Text } from './AppText';
@@ -9,7 +9,7 @@ import { Btn, theme, themed } from './theme';
 interface Props {
   /** the collection's name here (the OGS collection gets the same one); the dialog is mounted anew for each share */
   name: string;
-  /** its puzzles of the player's own (not questions, not broken ones) */
+  /** its puzzles (not questions, not broken ones); the ones downloaded and not changed are not sent */
   puzzles: SharePuzzle[];
   session: OgsSession;
   /** puzzles that are on OGS now, when the run ends (also an early end): keep their ids */
@@ -34,6 +34,8 @@ export function OgsShare({ name, puzzles, session, onSent, onClose }: Props) {
     latest.current = onSent;
   });
 
+  const own = ownOf(puzzles).length;
+  const downloaded = puzzles.length - own;
   const todo = pendingOf(puzzles).length;
   const seconds = todo * 5;
   const minutes = Math.max(1, Math.ceil(seconds / 60));
@@ -80,12 +82,16 @@ export function OgsShare({ name, puzzles, session, onSent, onClose }: Props) {
               window open.
             </Text>
           ) : null}
-          {link === null && todo === 0 && puzzles.length > 0 ? (
+          {downloaded > 0 ? (
+            <Text style={styles.sub}>
+              {downloaded} puzzle{downloaded === 1 ? ' is' : 's are'} downloaded from OGS or another site and not
+              changed, so {downloaded === 1 ? 'it is' : 'they are'} not sent.
+            </Text>
+          ) : null}
+          {link === null && todo === 0 && own > 0 ? (
             <Text style={styles.sub}>Everything here is on OGS already. This makes sure the collection is public.</Text>
           ) : null}
-          {puzzles.length === 0 ? (
-            <Text style={styles.sub}>There are no puzzles of your own here to share.</Text>
-          ) : null}
+          {own === 0 ? <Text style={styles.sub}>There are no puzzles of your own here to share.</Text> : null}
           {running && progress ? (
             <Text style={styles.text} accessibilityLiveRegion="polite">
               Sent {progress[0]} of {progress[1]}…
@@ -105,7 +111,7 @@ export function OgsShare({ name, puzzles, session, onSent, onClose }: Props) {
           ) : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <View style={styles.row}>
-            {!finished && puzzles.length > 0 ? (
+            {!finished && own > 0 ? (
               running ? (
                 <Btn label="Stop" kind="ghost" onPress={() => (stop.current = true)} />
               ) : (

@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 import type { Problem } from '../../data/samples';
 import { OGS_URL, createCollection, createPuzzle, findCollection, myCollections, updatePuzzle } from '../../ogs/api';
 import { sgfToOgs } from '../../ogs/convert';
+import { isDownloaded } from '../../ogs/share';
 import { ogsFetch } from '../ogsFetch';
 import type { OgsSession } from '../ogsAuth';
 import { Text, TextInput } from './AppText';
@@ -31,9 +32,11 @@ export function OgsSend({ problem, session, onSent, onClose }: Props) {
   const [error, setError] = useState('');
   const [done, setDone] = useState<number | null>(null);
   const updating = problem.ogsId !== undefined;
+  /** someone else's puzzle, not changed since it was downloaded: not ours to upload */
+  const downloaded = isDownloaded(problem);
 
   useEffect(() => {
-    if (updating) return;
+    if (updating || downloaded) return;
     let live = true;
     myCollections(fetchIt, session.token)
       .then((c) => live && setCollections(c))
@@ -41,7 +44,7 @@ export function OgsSend({ problem, session, onSent, onClose }: Props) {
     return () => {
       live = false;
     };
-  }, [updating, session]);
+  }, [updating, downloaded, session]);
 
   const warnings = useMemo(() => sgfToOgs(problem.sgf, { title: problem.title }).warnings, [problem]);
 
@@ -87,7 +90,12 @@ export function OgsSend({ problem, session, onSent, onClose }: Props) {
               • {w}
             </Text>
           ))}
-          {done !== null ? (
+          {downloaded ? (
+            <Text style={styles.text}>
+              This puzzle was downloaded from OGS or another site and has not been changed, so it is not sent. Edit it
+              first to send your own version.
+            </Text>
+          ) : done !== null ? (
             <>
               <Text style={styles.text}>Sent. It is puzzle {done} on OGS:</Text>
               <Text style={styles.link} selectable accessibilityLabel="OGS puzzle address">

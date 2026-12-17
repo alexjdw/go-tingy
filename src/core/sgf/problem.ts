@@ -18,6 +18,11 @@ export interface Problem {
   ogsId?: number;
   /** a key for the title and SGF as last sent to OGS (see `shareKey`): sharing a collection again sends only what changed */
   ogsHash?: string;
+  /**
+   * Set when the puzzle was downloaded (its SGF names a source, see `sourceOf`): its `puzzleKey` as it came. While the puzzle still has
+   * that key it is someone else's work and is never sent to OGS (see `src/ogs/share.ts`); editing it makes it the player's own version.
+   */
+  sourceKey?: string;
   /** present on a multiple choice question (see `src/quiz`) */
   quiz?: Quiz;
 }

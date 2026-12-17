@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-17 (downloaded puzzles are not re-uploaded)
+
+- **Update** - `puzzles/ogs.md`: puzzles downloaded from OGS or another site (a source or copyright in the SGF) and not changed since are left out of Share on OGS and Send to OGS; new `Problem.sourceKey`, `src/core/sgf/source.ts`.
+
 ## 2026-12-16 (move 5: core and domain folders)
 
 - **Update** - every concept that names a path: `src/sgf`, `src/go`, `src/quiz` are now under `src/core/`, and `src/study`, `src/progress`, `src/sync`, `src/nav`, `src/settings` under `src/domain/`. `architecture/target.md` and `AGENTS.md` describe the fence as `src/{core,domain}/**`.

@@ -5,7 +5,7 @@
  * `limiter.ts`: 60 requests an hour, so about 55 puzzles an hour; the rest are sent when the player comes back).
  * Pure TS: the fetch is passed in.
  */
-import { sha256 } from '../core/sgf/hash';
+import { puzzleKey, sourceOf } from '../core/sgf/source';
 import {
   type FetchFn,
   OGS_URL,
@@ -25,6 +25,8 @@ export interface SharePuzzle {
   sgf: string;
   ogsId?: number;
   ogsHash?: string;
+  /** the key it had when it was downloaded, if it was (`Problem.sourceKey`) */
+  sourceKey?: string;
 }
 
 /** a puzzle that is on OGS now */
@@ -47,11 +49,22 @@ export interface ShareResult {
 }
 
 /** What identifies a puzzle's content on OGS: its title and SGF. */
-export const shareKey = (p: { title: string; sgf: string }) => sha256(`${p.title}\n${p.sgf}`);
+export const shareKey = puzzleKey;
+
+/**
+ * A puzzle downloaded from OGS or another site that nobody has changed since: it is someone else's work, so it is never
+ * uploaded again. (One saved before the app remembered the download still counts, if it names a source and was never
+ * sent.) Once it is edited it is the player's own version and is sent like any other.
+ */
+export const isDownloaded = (p: SharePuzzle) =>
+  sourceOf(p.sgf) !== null && (p.sourceKey !== undefined ? p.sourceKey === shareKey(p) : p.ogsHash === undefined);
+
+/** the puzzles that may be sent: all but the downloaded ones nobody changed */
+export const ownOf = (puzzles: SharePuzzle[]) => puzzles.filter((p) => !isDownloaded(p));
 
 /** The puzzles that are not on OGS yet, or changed since they were sent. */
 export const pendingOf = (puzzles: SharePuzzle[]) =>
-  puzzles.filter((p) => p.ogsId === undefined || p.ogsHash !== shareKey(p));
+  ownOf(puzzles).filter((p) => p.ogsId === undefined || p.ogsHash !== shareKey(p));
 
 export const collectionLink = (id: number) => `${OGS_URL}/puzzle-collection/${id}`;
 
@@ -68,6 +81,8 @@ export interface ShareOptions {
 export async function shareCollection(o: ShareOptions): Promise<ShareResult> {
   const todo = pendingOf(o.puzzles);
   const result: ShareResult = { sent: [], left: todo.length };
+  // nothing of the player's own here (a collection that was only downloaded): leave OGS alone, make no collection there
+  if (!ownOf(o.puzzles).length) return result;
   try {
     const twin = findCollection(await myCollections(o.f, o.token), o.name);
     if (twin) {
