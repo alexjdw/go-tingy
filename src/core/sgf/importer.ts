@@ -8,7 +8,6 @@ import { layoutPaths, placeAll } from './folders';
 import { decodeSgfBytes } from './encoding';
 import { sgfHash } from './hash';
 import { prepareSgf } from './normalize';
-import { puzzleKey, sourceOf } from './source';
 import { splitCollection } from './parser';
 import { type Validation, validateSgf } from './validate';
 
@@ -168,7 +167,5 @@ export function toProblems(entries: Entry[], now = Date.now(), collection?: stri
     sgf: e.sgf,
     collection: places[i].collection,
     folder: places[i].folder,
-    // downloaded work: remember it as it came, so that it is known to be unchanged (and not sent on to OGS)
-    ...(sourceOf(e.sgf) ? { sourceKey: puzzleKey(e) } : {}),
   }));
 }

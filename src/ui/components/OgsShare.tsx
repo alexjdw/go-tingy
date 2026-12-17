@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
-import { type SharePuzzle, type Shared, collectionLink, ownOf, pendingOf, shareCollection } from '../../ogs/share';
+import {
+  type SharePuzzle,
+  type Shared,
+  collectionLink,
+  isOwn,
+  ownOf,
+  pendingOf,
+  shareCollection,
+} from '../../ogs/share';
 import { ogsFetch } from '../ogsFetch';
 import type { OgsSession } from '../ogsAuth';
 import { Text } from './AppText';
@@ -14,6 +22,8 @@ interface Props {
   session: OgsSession;
   /** puzzles that are on OGS now, when the run ends (also an early end): keep their ids */
   onSent: (sent: Shared[]) => void;
+  /** the player says these puzzles are their own creations */
+  onMine: (ids: string[]) => void;
   onClose: () => void;
 }
 
@@ -22,7 +32,7 @@ interface Props {
  * who pastes it in Import SGF > OGS link. Sending is slow on purpose (see `src/ogs/limiter.ts`), so it shows its progress and
  * can be stopped; what was sent stays sent, and sharing again carries on with the rest.
  */
-export function OgsShare({ name, puzzles, session, onSent, onClose }: Props) {
+export function OgsShare({ name, puzzles, session, onSent, onMine, onClose }: Props) {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<[number, number] | null>(null);
   const [link, setLink] = useState<string | null>(null);
@@ -35,7 +45,8 @@ export function OgsShare({ name, puzzles, session, onSent, onClose }: Props) {
   });
 
   const own = ownOf(puzzles).length;
-  const downloaded = puzzles.length - own;
+  const others = puzzles.filter((p) => !isOwn(p));
+  const downloaded = others.length;
   const todo = pendingOf(puzzles).length;
   const seconds = todo * 5;
   const minutes = Math.max(1, Math.ceil(seconds / 60));
@@ -83,10 +94,20 @@ export function OgsShare({ name, puzzles, session, onSent, onClose }: Props) {
             </Text>
           ) : null}
           {downloaded > 0 ? (
-            <Text style={styles.sub}>
-              {downloaded} puzzle{downloaded === 1 ? ' is' : 's are'} downloaded from OGS or another site and not
-              changed, so {downloaded === 1 ? 'it is' : 'they are'} not sent.
-            </Text>
+            <>
+              <Text style={styles.sub}>
+                {downloaded} puzzle{downloaded === 1 ? ' is' : 's are'} not marked as made by you, so{' '}
+                {downloaded === 1 ? 'it is' : 'they are'} not sent. Only your own creations are ever sent, never ones
+                downloaded from OGS or another site.
+              </Text>
+              {link === null && !running ? (
+                <Btn
+                  label={downloaded === 1 ? 'I made this puzzle' : `I made these ${downloaded} puzzles`}
+                  kind="ghost"
+                  onPress={() => onMine(others.map((p) => p.id))}
+                />
+              ) : null}
+            </>
           ) : null}
           {link === null && todo === 0 && own > 0 ? (
             <Text style={styles.sub}>Everything here is on OGS already. This makes sure the collection is public.</Text>

@@ -1,8 +1,8 @@
 # Directory Update Log
 
-## 2026-12-17 (downloaded puzzles are not re-uploaded)
+## 2026-12-17 (only the player's own puzzles go to OGS)
 
-- **Update** - `puzzles/ogs.md`: puzzles downloaded from OGS or another site (a source or copyright in the SGF) and not changed since are left out of Share on OGS and Send to OGS; new `Problem.sourceKey`, `src/core/sgf/source.ts`.
+- **Update** - `puzzles/ogs.md`: Share on OGS and Send to OGS send only puzzles marked `Problem.mine` (made here, or claimed by the player); downloaded ones are never sent, edited or not. This replaces the earlier rule that skipped unchanged downloads.
 
 ## 2026-12-16 (move 5: core and domain folders)
 

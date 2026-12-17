@@ -5,7 +5,8 @@
  * `limiter.ts`: 60 requests an hour, so about 55 puzzles an hour; the rest are sent when the player comes back).
  * Pure TS: the fetch is passed in.
  */
-import { puzzleKey, sourceOf } from '../core/sgf/source';
+import { sha256 } from '../core/sgf/hash';
+import { sourceOf } from '../core/sgf/source';
 import {
   type FetchFn,
   OGS_URL,
@@ -25,8 +26,8 @@ export interface SharePuzzle {
   sgf: string;
   ogsId?: number;
   ogsHash?: string;
-  /** the key it had when it was downloaded, if it was (`Problem.sourceKey`) */
-  sourceKey?: string;
+  /** the player's own creation (`Problem.mine`) */
+  mine?: boolean;
 }
 
 /** a puzzle that is on OGS now */
@@ -49,18 +50,17 @@ export interface ShareResult {
 }
 
 /** What identifies a puzzle's content on OGS: its title and SGF. */
-export const shareKey = puzzleKey;
+export const shareKey = (p: { title: string; sgf: string }) => sha256(`${p.title}\n${p.sgf}`);
 
 /**
- * A puzzle downloaded from OGS or another site that nobody has changed since: it is someone else's work, so it is never
- * uploaded again. (One saved before the app remembered the download still counts, if it names a source and was never
- * sent.) Once it is edited it is the player's own version and is sent like any other.
+ * Only the player's own creations are ever sent: a puzzle made here, or one the player marked as theirs. A puzzle sent by an
+ * earlier version counts too, if its SGF names no source. Everything downloaded, from OGS or any other site, edited or not,
+ * stays out.
  */
-export const isDownloaded = (p: SharePuzzle) =>
-  sourceOf(p.sgf) !== null && (p.sourceKey !== undefined ? p.sourceKey === shareKey(p) : p.ogsHash === undefined);
+export const isOwn = (p: SharePuzzle) => p.mine === true || (p.ogsId !== undefined && sourceOf(p.sgf) === null);
 
-/** the puzzles that may be sent: all but the downloaded ones nobody changed */
-export const ownOf = (puzzles: SharePuzzle[]) => puzzles.filter((p) => !isDownloaded(p));
+/** the puzzles that may be sent */
+export const ownOf = (puzzles: SharePuzzle[]) => puzzles.filter(isOwn);
 
 /** The puzzles that are not on OGS yet, or changed since they were sent. */
 export const pendingOf = (puzzles: SharePuzzle[]) =>

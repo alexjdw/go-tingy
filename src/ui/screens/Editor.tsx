@@ -323,7 +323,8 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
     if (white.length) out.props.AW = white.map(pointToSgf);
     else delete out.props.AW;
     // keep what else the puzzle has (the collection it is in, for one)
-    return { ...initial, id, title: title.trim() || 'Untitled', sgf: toSgf(out) };
+    // a puzzle made from scratch is the author's own (see `Problem.mine`); an opened one stays what it was
+    return { ...initial, ...(initial ? {} : { mine: true }), id, title: title.trim() || 'Untitled', sgf: toSgf(out) };
   };
 
   /** Hand over the puzzle, with the categories if the author changed them. */

@@ -13,11 +13,13 @@ import { addressRoute } from './useNavigation';
  * being sent, and the dialogs for them (`overlay`, drawn over the screens), and finishing a sign-in when OGS sends the player back. `actions` is empty where OGS is not available.
  *  - `library`: the player's own puzzles (what a collection is made of)
  *  - `onSent`, `onSentMany`: puzzles are on OGS now; keep their ids there so the next send changes them
+ *  - `onMine`: the player says puzzles are their own creations (only those are sent)
  */
 export function useOgsUi(o: {
   library: readonly Problem[];
   onSent: (id: string, ogsId: number) => void;
   onSentMany: (sent: Shared[]) => void;
+  onMine: (ids: string[]) => void;
 }) {
   /** the OGS account signed in on this tab (see ogsAuth.ts), a message about the last sign-in, and the puzzle being sent */
   const [user, setUser] = useState<string | null>(() => ogsSession()?.username ?? null);
@@ -65,6 +67,7 @@ export function useOgsUi(o: {
           puzzles={o.library.filter((p) => sharing.ids.includes(p.id) && !isQuestion(p) && !p.broken && !p.builtin)}
           session={session}
           onSent={o.onSentMany}
+          onMine={o.onMine}
           onClose={() => setSharing(null)}
         />
       ) : null}
@@ -73,6 +76,7 @@ export function useOgsUi(o: {
           problem={sending}
           session={session}
           onSent={(id) => o.onSent(sending.id, id)}
+          onMine={() => o.onMine([sending.id])}
           onClose={() => setSending(null)}
         />
       ) : null}

@@ -133,7 +133,10 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
         kind: 'browse',
         skill: computeSkill(data.progress[screen.problem.id]).level,
         onModeChange: (mode) => nav.swap({ ...screen, mode }),
-        onSplit: data.desktop ? (problem) => nav.go({ name: 'editor', problem }) : undefined,
+        // a split-off puzzle is a new one: it is not the puzzle that is on OGS
+        onSplit: data.desktop
+          ? (problem) => nav.go({ name: 'editor', problem: { ...problem, ogsId: undefined, ogsHash: undefined } })
+          : undefined,
         flipLock: screen.flipped,
         onFlipLock: (flipped) => {
           if (screen.flipped !== flipped) nav.swap({ ...screen, flipped });

@@ -75,6 +75,9 @@ describe('sharing a collection on OGS', { skip: skipWithoutChrome, timeout: 240_
     await page.click('[aria-label="Shared set (2)"]', { count: 2 });
     await expectText(page, '2 puzzles, with everything in its folders.');
     await clickAria(page, 'Share this collection on OGS');
+    // nothing is sent until the player says the puzzles are their own (the library here stands for imported ones)
+    await expectText(page, '2 puzzles are not marked as made by you');
+    await click(page, 'I made these 2 puzzles');
     await expectText(page, '2 puzzles to send');
     await click(page, 'Share');
     await expectText(page, 'Shared. Give this link', 40_000);

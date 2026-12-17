@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 import type { Problem } from '../../data/samples';
 import { OGS_URL, createCollection, createPuzzle, findCollection, myCollections, updatePuzzle } from '../../ogs/api';
 import { sgfToOgs } from '../../ogs/convert';
-import { isDownloaded } from '../../ogs/share';
+import { isOwn } from '../../ogs/share';
 import { ogsFetch } from '../ogsFetch';
 import type { OgsSession } from '../ogsAuth';
 import { Text, TextInput } from './AppText';
@@ -15,6 +15,8 @@ interface Props {
   session: OgsSession;
   /** the puzzle is on OGS: remember its id there */
   onSent: (id: number) => void;
+  /** the player says the puzzle is their own creation */
+  onMine: () => void;
   onClose: () => void;
 }
 
@@ -24,7 +26,7 @@ const fetchIt = ogsFetch;
  * "Send to OGS": choose one of the player's own OGS collections (or make one, private to start with), see what OGS will not
  * show, and send. A puzzle that was sent before (or came from OGS and is the player's own) is changed there instead.
  */
-export function OgsSend({ problem, session, onSent, onClose }: Props) {
+export function OgsSend({ problem, session, onSent, onMine, onClose }: Props) {
   const [collections, setCollections] = useState<{ id: number; name: string }[] | null>(null);
   const [name, setName] = useState(problem.collection ?? '');
   const [isPrivate, setPrivate] = useState(true);
@@ -32,11 +34,11 @@ export function OgsSend({ problem, session, onSent, onClose }: Props) {
   const [error, setError] = useState('');
   const [done, setDone] = useState<number | null>(null);
   const updating = problem.ogsId !== undefined;
-  /** someone else's puzzle, not changed since it was downloaded: not ours to upload */
-  const downloaded = isDownloaded(problem);
+  /** only the player's own creations are sent; the player says so for one that was imported */
+  const [own, setOwn] = useState(isOwn(problem));
 
   useEffect(() => {
-    if (updating || downloaded) return;
+    if (updating || !own) return;
     let live = true;
     myCollections(fetchIt, session.token)
       .then((c) => live && setCollections(c))
@@ -44,7 +46,7 @@ export function OgsSend({ problem, session, onSent, onClose }: Props) {
     return () => {
       live = false;
     };
-  }, [updating, downloaded, session]);
+  }, [updating, own, session]);
 
   const warnings = useMemo(() => sgfToOgs(problem.sgf, { title: problem.title }).warnings, [problem]);
 
@@ -90,11 +92,19 @@ export function OgsSend({ problem, session, onSent, onClose }: Props) {
               • {w}
             </Text>
           ))}
-          {downloaded ? (
-            <Text style={styles.text}>
-              This puzzle was downloaded from OGS or another site and has not been changed, so it is not sent. Edit it
-              first to send your own version.
-            </Text>
+          {!own ? (
+            <>
+              <Text style={styles.text}>
+                Only puzzles you made yourself are sent to OGS, never ones downloaded from OGS or another site.
+              </Text>
+              <Btn
+                label="I made this puzzle"
+                onPress={() => {
+                  onMine();
+                  setOwn(true);
+                }}
+              />
+            </>
           ) : done !== null ? (
             <>
               <Text style={styles.text}>Sent. It is puzzle {done} on OGS:</Text>

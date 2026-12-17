@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { type FetchFn, OGS_URL } from '../../src/ogs/api';
-import { type SharePuzzle, collectionLink, pendingOf, shareCollection, shareKey } from '../../src/ogs/share';
+import { type SharePuzzle, collectionLink, isOwn, pendingOf, shareCollection, shareKey } from '../../src/ogs/share';
 
 const SGF = '(;GM[1]SZ[9]PL[B]AB[cc][dc]AW[cd][dd];B[bd]TE[1])';
 const puzzle = (id: string, extra: Partial<SharePuzzle> = {}): SharePuzzle => ({
   id,
   title: `P${id}`,
   sgf: SGF,
+  mine: true,
   ...extra,
 });
 
@@ -114,24 +115,22 @@ describe('sharing a collection on OGS', () => {
   });
 });
 
-describe('puzzles downloaded from OGS or another site', () => {
+describe("only the player's own creations are sent", () => {
   const FROM_OGS = '(;GM[1]SZ[9]PL[B]SO[https://online-go.com/puzzle/45]AB[cc][dc]AW[cd][dd];B[bd]TE[1])';
-  const FROM_SITE = '(;GM[1]SZ[9]PL[B]CP[(c) Some Site]AB[cc][dc]AW[cd][dd];B[bd]TE[1])';
-  const downloaded = (id: string, sgf = FROM_OGS): SharePuzzle => {
-    const p = puzzle(id, { sgf });
-    return { ...p, sourceKey: shareKey(p) };
-  };
+  const downloaded = (id: string, extra: Partial<SharePuzzle> = {}) =>
+    puzzle(id, { sgf: FROM_OGS, mine: undefined, ...extra });
 
-  it('are not sent while unchanged, and a collection of only those touches nothing on OGS', async () => {
+  it('leaves out puzzles not marked as made by the player, edited or not, and touches nothing on OGS when none is', async () => {
     const s = ogs();
-    const r = await run(s, [downloaded('a'), downloaded('b', FROM_SITE)]);
-    assert.deepEqual(pendingOf([downloaded('a'), downloaded('b', FROM_SITE)]), []);
+    const all = [downloaded('a'), downloaded('b', { title: 'My version' })];
+    assert.deepEqual(pendingOf(all), []);
+    const r = await run(s, all);
     assert.deepEqual(r.sent, []);
     assert.equal(r.collectionId, undefined);
     assert.equal(s.calls.length, 0);
   });
 
-  it("are left out of a mixed collection, which still sends the player's own puzzles", async () => {
+  it('sends only the marked ones from a mixed collection', async () => {
     const s = ogs();
     const r = await run(s, [downloaded('a'), puzzle('mine')]);
     assert.deepEqual(
@@ -141,19 +140,14 @@ describe('puzzles downloaded from OGS or another site', () => {
     assert.equal(s.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/puzzles/').length, 1);
   });
 
-  it('are sent once the player has changed them', async () => {
-    const edited = { ...downloaded('a'), title: 'My version' };
-    assert.deepEqual(
-      pendingOf([edited]).map((p) => p.id),
-      ['a'],
-    );
-    const r = await run(ogs(), [edited]);
+  it('sends a downloaded puzzle once the player marks it as theirs', async () => {
+    const r = await run(ogs(), [downloaded('a', { mine: true })]);
     assert.equal(r.sent.length, 1);
   });
 
-  it('saved before the app remembered downloads count as downloaded unless they were sent', () => {
-    const old = puzzle('a', { sgf: FROM_OGS });
-    assert.equal(pendingOf([old]).length, 0);
-    assert.equal(pendingOf([{ ...old, ogsId: 3, ogsHash: 'older' }]).length, 1);
+  it('keeps updating puzzles an earlier version sent, unless they name a source', () => {
+    assert.equal(isOwn(puzzle('a', { mine: undefined, ogsId: 3 })), true);
+    assert.equal(isOwn(puzzle('a', { mine: undefined })), false);
+    assert.equal(isOwn(downloaded('a', { ogsId: 3 })), false);
   });
 });

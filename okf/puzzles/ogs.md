@@ -102,13 +102,13 @@ Open a collection's menu (double tap or long press on its name in Browse) and ch
 3. The dialog shows the link (`/puzzle-collection/<id>`). The other player pastes it in Import SGF > OGS link, and gets the
    collection as it is. To get later changes they import again (identical puzzles are skipped as duplicates).
 
-**Downloaded puzzles are not sent back.** A puzzle whose SGF names a source (`SO`, as every puzzle imported from OGS does) or a
-copyright (`CP`, as files from other sites often do) is someone else's work. On import it gets `Problem.sourceKey`, its content key
-as it came (`puzzleKey`, `src/core/sgf/source.ts`). While the title and SGF still have that key, `isDownloaded` (`src/ogs/share.ts`)
-is true: sharing leaves the puzzle out, a collection with nothing else makes no call to OGS at all, and Send to OGS says why
-it does not send. Editing the puzzle makes it the player's own version, and it is sent like any other (a new puzzle, as it is not
-theirs to change there). Puzzles saved before this existed have no `sourceKey`: they count as downloaded if they name a source and
-were never sent. A downloaded puzzle with no source in its SGF cannot be told apart from the player's own.
+**Only the player's own creations are sent.** A puzzle carries `Problem.mine` when it was made here (the Editor from scratch, New from
+game, lessons cut from a puzzle of their own) or the player said so ("I made this puzzle" in Send to OGS, "I made these N puzzles" in
+Share on OGS). Anything else is never sent, whether it came from OGS, another website or a file, and whether or not it was edited:
+`isOwn` (`src/ogs/share.ts`) decides, sharing leaves such puzzles out and says how many, and a collection with none of the player's own makes no
+call to OGS at all. Puzzles an earlier version sent (they have `ogsId`) still count, unless their SGF names a source (`SO` or `CP`).
+Opening a puzzle in the Editor does not make it mine. The app cannot tell where an imported file came from, so the mark is the
+player's word for it; only they can claim a puzzle.
 
 Sending is slow on purpose: one write every 5 seconds, 60 requests an hour at most (see Rate limits), so about 55 puzzles an
 hour. The dialog says how long a share takes, shows its progress and has a Stop button; what was sent stays sent, and

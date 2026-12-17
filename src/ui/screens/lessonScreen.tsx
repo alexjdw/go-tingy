@@ -77,7 +77,10 @@ export function lessonScreen(screen: { problem: Problem }, { data, nav, act }: A
       linkStamp={act.linkStamp}
       resume={stage === 'place' && flow ? flow : undefined}
       onEditSections={(f) => act.setLesson({ stage: 'edit', flow: f })}
-      onSave={(made, links) => void act.saveLesson(made, links)}
+      // lessons cut from the player's own puzzle are theirs too; ones cut from a downloaded puzzle are not
+      onSave={(made, links) =>
+        void act.saveLesson(screen.problem.mine ? made.map((p) => ({ ...p, mine: true })) : made, links)
+      }
       onDone={nav.back}
       onBack={nav.back}
     />

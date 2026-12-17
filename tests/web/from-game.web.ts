@@ -85,6 +85,12 @@ describe('new from game in the browser', { skip: skipWithoutChrome }, () => {
       `[...document.querySelectorAll('input,textarea')].map((e) => e.value)`,
     )) as string[];
     assert.ok(inputs.includes('Kuro (B) vs Shiro (W) · moves 1–3'), 'the Editor holds the new puzzle');
+    // a puzzle made here is the player's own, the only kind that may be sent to OGS
+    const saved = JSON.parse((await page.evaluate(`localStorage.getItem('library.v1')`)) as string) as {
+      title: string;
+      mine?: boolean;
+    }[];
+    assert.equal(saved.find((p) => p.title.startsWith('Kuro'))?.mine, true);
     await click(page, '‹ Cancel');
     await expectText(page, 'Browse');
     await expectText(page, 'Kuro (B) vs Shiro (W) · moves 1–3');

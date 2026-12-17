@@ -136,7 +136,7 @@ export function useAppActions(o: {
     },
     /** A puzzle made from a game is saved, then opened in the Editor (Back from there returns to the list). */
     saveAndEdit: async (made) => {
-      const p = { ...made, ...(screen.name === 'fromGame' ? screen.into : undefined) };
+      const p = { ...made, mine: true, ...(screen.name === 'fromGame' ? screen.into : undefined) };
       await set(librarySlice, [...custom, p]);
       swap({ name: 'editor', problem: p });
     },
@@ -206,5 +206,12 @@ export function useAppActions(o: {
     );
   };
 
-  return { actions, lesson, setOgsId, setOgsBatch };
+  /** The player says these puzzles are their own creations (the only ones that can be sent to OGS). */
+  const markMine = (ids: string[]) =>
+    void set(
+      librarySlice,
+      custom.map((c) => (ids.includes(c.id) ? { ...c, mine: true } : c)),
+    );
+
+  return { actions, lesson, setOgsId, setOgsBatch, markMine };
 }
