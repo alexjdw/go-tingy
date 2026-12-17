@@ -25,14 +25,14 @@ function setup(status = 200, headers: Record<string, string> = {}) {
 }
 
 describe('limiting requests to OGS', () => {
-  it('spaces reads 2 seconds apart and writes 5 seconds after the request before', async () => {
+  it('spaces reads 2 seconds apart and writes 15 seconds after the request before', async () => {
     const s = setup();
     const lf = limitFetch(s.f, s.opts);
     await lf('/a');
     await lf('/b');
     await lf('/c', { method: 'POST' });
     await lf('/d');
-    assert.deepEqual(s.slept, [2000, 2000, 5000]);
+    assert.deepEqual(s.slept, [2000, 2000, 15000]);
   });
 
   it('queues requests made at once, so they still come one by one', async () => {

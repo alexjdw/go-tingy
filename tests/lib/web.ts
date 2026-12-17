@@ -150,6 +150,12 @@ export async function clickAria(page: Page, label: string) {
   await sleep(450);
 }
 
+/** Open the dropdown button `menu` (like "New") and choose `item` in its list. */
+export async function pick(page: Page, menu: string, item: string) {
+  await clickAria(page, menu);
+  await clickAria(page, item);
+}
+
 /** How many stones of each color are on the boards: flat ones and shell and slate ones (not the tree's circles). */
 export const countStones = (page: Page) =>
   page.evaluate(

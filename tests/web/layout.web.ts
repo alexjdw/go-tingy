@@ -110,16 +110,16 @@ const STEPS: [string, string | null][] = [
   ['browse: plus menu closed', 'Close'],
   ['browse: study (solve)', 'Play'],
   ['browse: back from study', '‹ Back'],
-  ['browse: new puzzle (editor size)', 'New puzzle'],
+  ['browse: new puzzle (editor size)', 'New>New puzzle'],
   ['editor: black stones', 'Next ›'],
   ['editor: white stones', 'Next ›'],
   ['editor: move tree', 'Next ›'],
   ['back to browse from editor', '‹ Cancel'],
   ['browse: import', '+ SGF'],
   ['back to browse from import', 'Cancel'],
-  ['browse: new from game', 'New from game'],
+  ['browse: new from game', 'New>New from game'],
   ['back to browse from new from game', '‹ Cancel'],
-  ['browse: new question', 'New question'],
+  ['browse: new question', 'New>New question'],
   ['question: categories', 'Categories: none'],
   ['question: preview', 'Preview'],
   ['question: position editor', 'Create'],
@@ -216,7 +216,9 @@ describe('web layout', { skip: skipWithoutChrome, concurrency: SIZES_AT_ONCE }, 
       const problems: string[] = [];
       for (const [label, click] of STEPS) {
         if (click) {
-          const ok = await clickText(page, click);
+          const [menu, item] = click.split('>');
+          if (item) await clickText(page, `${menu} ▾`);
+          const ok = await clickText(page, item ?? menu);
           if (!ok) {
             problems.push(`${label}: could not find "${click}" to click`);
             continue;

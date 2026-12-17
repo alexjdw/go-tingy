@@ -32,6 +32,8 @@ When a change alters behavior, update the matching concept (set `generated.at` t
 - Never put copyrighted or scraped puzzles in the repo or any build; if unsure, leave it out and ask.
   ([Working rules](okf/process/conventions.md))
 - Explain settings and headings in a tooltip (`InfoTitle`), not in text under them; keep visible text short.
+- A feature that needs an account (OGS, Google Drive): when the player is not signed in, ask them to sign in first (`SignInPrompt`, saying what for), never send them off to a sign-in page or fail silently.
+- Never make double tap, long press or a right click the only way to reach a feature: nothing in the UI hints at them. Put a visible button first; a gesture is only a shortcut.
   ([Working rules](okf/process/conventions.md))
 - OGS import and export must stay backwards compatible with everything earlier versions wrote; a breaking change keeps the old
   reader and picks it by the version stamp in the description block. ([OGS](okf/puzzles/ogs.md))

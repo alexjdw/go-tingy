@@ -44,11 +44,22 @@ export function OgsShare({ name, puzzles, session, onSent, onMine, onClose }: Pr
     latest.current = onSent;
   });
 
+  // closing or reloading the page now would stop the sending half way: the browser asks first
+  useEffect(() => {
+    if (!running || typeof window === 'undefined') return;
+    const ask = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [running]);
+
   const own = ownOf(puzzles).length;
   const others = puzzles.filter((p) => !isOwn(p));
   const downloaded = others.length;
   const todo = pendingOf(puzzles).length;
-  const seconds = todo * 5;
+  const seconds = todo * 15;
   const minutes = Math.max(1, Math.ceil(seconds / 60));
 
   const start = async () => {

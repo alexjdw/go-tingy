@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { type App, startApp, skipWithoutChrome, expectText, click, clickAria, bodyText } from '../lib/web';
+import { type App, startApp, skipWithoutChrome, expectText, click, clickAria, bodyText, pick } from '../lib/web';
 import type { Page } from 'puppeteer-core';
 
 const GAME = '(;GM[1]SZ[19]PB[Kuro]PW[Shiro];B[ab];W[aa];B[ba];W[pp];B[dd])';
@@ -25,7 +25,7 @@ describe('new from game in the browser', { skip: skipWithoutChrome }, () => {
 
   it('rejects text that is not a game', async () => {
     await click(page, 'Browse');
-    await click(page, 'New from game');
+    await pick(page, 'New', 'New from game');
     await expectText(page, 'Choose a game');
     await page.type('textarea', 'hello');
     await click(page, 'Use pasted game');

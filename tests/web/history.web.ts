@@ -36,7 +36,7 @@ describe('the browser Back and Forward buttons', { skip: skipWithoutChrome }, ()
     await clickAria(page, `Play ${PUZZLE.title}`);
     await expectText(page, 'Joseki mode');
     await nav('history.back()');
-    await expectText(page, 'New from game');
+    await expectText(page, 'New ▾');
     await nav('history.back()');
     await expectText(page, 'How do you want to study?');
     await nav('history.forward()');

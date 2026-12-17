@@ -3,6 +3,7 @@ import type { Problem } from '../core/sgf/problem';
 import { type Shared } from '../ogs/share';
 import { OgsSend } from './components/OgsSend';
 import { OgsShare } from './components/OgsShare';
+import { SignInPrompt } from './components/SignInPrompt';
 import { finishOgsLogin, ogsAvailable, ogsSession, signOutOgs, startOgsLogin } from './ogsAuth';
 import { isQuestion } from '../core/quiz/quiz';
 import type { AppActions } from './screens/context';
@@ -27,16 +28,18 @@ export function useOgsUi(o: {
   const [sending, setSending] = useState<Problem | null>(null);
   /** a collection being shared on OGS: its name and the ids of its puzzles */
   const [sharing, setSharing] = useState<{ name: string; ids: string[] } | null>(null);
+  /** not signed in: what the player wanted to do, while they are asked to sign in */
+  const [asking, setAsking] = useState<string | null>(null);
 
   const actions: Pick<AppActions, 'sendToOgs' | 'shareToOgs' | 'ogs'> = ogsAvailable
     ? {
         sendToOgs: (p) => {
           if (ogsSession()) setSending(p);
-          else void startOgsLogin();
+          else setAsking('send a puzzle');
         },
         shareToOgs: (name, ids) => {
           if (ogsSession()) setSharing({ name, ids });
-          else void startOgsLogin();
+          else setAsking('sync a collection');
         },
         ogs: {
           user,
@@ -61,6 +64,12 @@ export function useOgsUi(o: {
   const session = ogsSession();
   const overlay = (
     <>
+      <SignInPrompt
+        action={asking}
+        service="OGS"
+        onSignIn={() => void startOgsLogin()}
+        onClose={() => setAsking(null)}
+      />
       {sharing && session ? (
         <OgsShare
           name={sharing.name}

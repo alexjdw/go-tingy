@@ -15,6 +15,7 @@ import {
   bodyText,
   sleep,
   reloadHome,
+  pick,
 } from '../lib/web';
 import type { Page } from 'puppeteer-core';
 
@@ -163,7 +164,7 @@ describe('collections', { skip: skipWithoutChrome }, () => {
 
   it('makes a new, empty collection that is still there after a reload', async () => {
     await click(page, 'All puzzles');
-    await click(page, 'New collection');
+    await pick(page, 'New', 'New collection');
     await typeInto(page, 'New collection name', 'Life and death');
     await click(page, 'Create');
     await expectText(page, 'Life and death (0)');
@@ -176,7 +177,7 @@ describe('collections', { skip: skipWithoutChrome }, () => {
 
   it('moves puzzles into it, and back where they came from', async () => {
     await click(page, 'Life and death (0)');
-    await click(page, 'Move puzzles here');
+    await pick(page, 'Import Puzzles', 'Local Puzzles');
     await expectText(page, 'to Life and death · 0 in it');
     await clickAria(page, 'Move Peep one to Life and death');
     await expectText(page, '1 in it');
@@ -190,13 +191,13 @@ describe('collections', { skip: skipWithoutChrome }, () => {
   });
 
   it('puts a new puzzle in the collection being looked at, and comes back to it', async () => {
-    await click(page, 'New puzzle');
+    await pick(page, 'New', 'New puzzle');
     // size, black stones, white stones, then the move tree
     for (let i = 0; i < 3; i++) await click(page, 'Next ›');
     await tapPoint(page, 4, 4);
     await click(page, 'Save puzzle');
     await expectText(page, 'Life and death (2)');
-    await expectText(page, 'Move puzzles here');
+    await expectText(page, 'Import Puzzles ▾');
   });
 
   it('imports into the collection being looked at', async () => {
@@ -209,12 +210,12 @@ describe('collections', { skip: skipWithoutChrome }, () => {
 
   it('deletes an empty collection', async () => {
     await click(page, 'All puzzles');
-    await click(page, 'New collection');
+    await pick(page, 'New', 'New collection');
     await typeInto(page, 'New collection name', 'Scratch');
     await click(page, 'Create');
     await click(page, 'Delete collection');
     await click(page, 'Tap again to delete');
-    await expectText(page, 'New collection');
+    await expectText(page, 'New ▾');
     await sleep(300);
     assert.doesNotMatch(await bodyText(page), /Scratch/);
   });
@@ -433,7 +434,7 @@ describe('hiding an empty collection', { skip: skipWithoutChrome }, () => {
   });
 
   it('leaves a new, still empty collection out too, and can delete it for good', async () => {
-    await click(page, 'New collection');
+    await pick(page, 'New', 'New collection');
     await typeInto(page, 'New collection name', 'Later');
     await click(page, 'Create');
     await click(page, 'Hide collection');

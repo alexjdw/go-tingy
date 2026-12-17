@@ -6,7 +6,17 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import type { Page } from 'puppeteer-core';
-import { type App, click, clickAria, expectText, skipWithoutChrome, sleep, startApp, reloadHome } from '../lib/web';
+import {
+  type App,
+  click,
+  clickAria,
+  expectText,
+  skipWithoutChrome,
+  sleep,
+  startApp,
+  reloadHome,
+  pick,
+} from '../lib/web';
 
 const PUZZLE = { id: 'c-base', title: 'Base', sgf: '(;GM[1]SZ[9]PL[B]AB[cc](;B[ee]TE[1]))' };
 const PROMPT = 'Which of these is an attachment?';
@@ -81,7 +91,7 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
 
   it('says what is missing before saving', async () => {
     const { page } = app;
-    await click(page, 'New question');
+    await pick(page, 'New', 'New question');
     await click(page, 'Save question');
     await expectText(page, 'Write the question.');
     await expectText(page, 'Choice 1 needs text or a position.');
@@ -107,7 +117,7 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     await expectText(page, 'number 1 of 1');
     assert.deepEqual(await badButtons(page), [], 'the question editor fits a phone');
     await click(page, 'Save question');
-    await expectText(page, 'New question');
+    await expectText(page, 'New ▾');
 
     const q = await question(page);
     assert.equal(q.title, PROMPT);
@@ -128,7 +138,7 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     await clickAria(page, 'Easier in Attachments');
     await expectText(page, 'number 1 of 2');
     await click(page, 'Save puzzle');
-    await expectText(page, 'New question');
+    await expectText(page, 'New ▾');
     assert.deepEqual(await items(page), [PUZZLE.id, (await question(page)).id]);
   });
 
@@ -170,7 +180,7 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
   it('keeps the draft when Back is pressed in the position editor or while copying', async () => {
     const { page } = app;
     await click(page, 'Browse');
-    await click(page, 'New question');
+    await pick(page, 'New', 'New question');
     await type(page, 'Question', 'Draft that must survive');
     await clickAria(page, 'Add position to the question');
     await expectText(page, 'Main position');
@@ -189,17 +199,17 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     await goBack(page);
     await expectText(page, 'Discard changes?');
     await click(page, 'Discard changes');
-    await expectText(page, 'New puzzle');
+    await expectText(page, 'New ▾');
     await page.evaluate('history.forward()');
     await sleep(800);
     await expectText(page, 'Main position');
     await goBack(page);
-    await expectText(page, 'New puzzle');
+    await expectText(page, 'New ▾');
   });
 
   it('copies only the part of the board a puzzle shows, or the whole board', async () => {
     const { page } = app;
-    await click(page, 'New question');
+    await pick(page, 'New', 'New question');
     await type(page, 'Question', 'Corners');
     await clickAria(page, 'Copy from a puzzle to choice 1');
     await clickAria(page, 'Copy Corner');
@@ -208,7 +218,7 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
     await clickAria(page, 'Copy Corner');
     await clickAria(page, 'Choice 1 is correct: yes');
     await click(page, 'Save question');
-    await expectText(page, 'New puzzle');
+    await expectText(page, 'New ▾');
     const q = (await stored<Stored>(page, 'library.v1')).find((p) => p.title === 'Corners')!;
     const [cut, whole] = q.quiz!.choices.map((c) => c.position!);
     assert.match(cut, /SZ\[[0-9]\]/);
@@ -219,7 +229,7 @@ describe('writing quiz questions', { skip: skipWithoutChrome }, () => {
   it('keeps long choice texts of the preview inside a small phone', async () => {
     const { page } = app;
     await page.setViewport({ width: 320, height: 568 });
-    await click(page, 'New question');
+    await pick(page, 'New', 'New question');
     await type(page, 'Choice 1 text', 'A very long answer that has to wrap onto several lines to stay on the screen');
     await clickAria(page, 'Copy from a puzzle to choice 1');
     await clickAria(page, 'Copy Corner');

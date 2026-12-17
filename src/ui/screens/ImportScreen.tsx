@@ -31,6 +31,8 @@ interface Props {
   collectionNames?: string[];
   /** The collection the player was looking at: imports go there unless another name is chosen. */
   into?: string;
+  /** opened by "From OGS": the cursor starts in the OGS link */
+  focusOgs?: boolean;
 }
 
 /** On the web: let the player pick a folder (the browser lists every file in it). Null when nothing was picked. */
@@ -46,7 +48,7 @@ function pickFolderFiles(): Promise<File[] | null> {
   });
 }
 
-export function ImportScreen({ existing, onCancel, onImport, collectionNames = [], into }: Props) {
+export function ImportScreen({ existing, onCancel, onImport, collectionNames = [], into, focusOgs }: Props) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [paste, setPaste] = useState('');
   const [notice, setNotice] = useState('');
@@ -177,6 +179,7 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
         placeholder="…or an OGS puzzle or collection link"
         placeholderTextColor={theme.muted}
         accessibilityLabel="OGS link"
+        autoFocus={focusOgs}
         autoCapitalize="none"
         autoCorrect={false}
         style={styles.input}

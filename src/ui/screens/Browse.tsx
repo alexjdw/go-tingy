@@ -10,11 +10,14 @@ import { tileStats } from '../../domain/progress/stats';
 import { LearningBadge } from '../components/LearningBadge';
 import { CollectionBar, useCollectionFilter } from '../components/CollectionBar';
 import { BulkMenu } from '../components/BulkMenu';
+import { HereButtons } from '../components/HereButtons';
+import { BrowseActions } from '../components/BrowseActions';
+import { idsIn } from './browseIds';
 import { exportPuzzle, exportPuzzles } from '../exportSgf';
 import { loadBrowseOrder, saveBrowseOrder } from '../../storage/persistence';
 import { PlusMenu } from '../components/PlusMenu';
 import { LinkMenu } from '../components/LinkMenu';
-import { type CollectionLink, membersOf, orphansOf } from '../../domain/progress/collectionLinks';
+import { type CollectionLink, orphansOf } from '../../domain/progress/collectionLinks';
 import { PuzzleGrid } from '../components/PuzzleGrid';
 import { type Placement, captionOf, inFolder, collectionsOf } from '../../core/sgf/folders';
 import { PuzzleTile } from '../components/PuzzleTile';
@@ -46,7 +49,7 @@ interface Props {
   /** `into`: the collection being looked at, where the new puzzles go */
   onNew: (into?: Placement) => void;
   onNewQuestion: (into?: Placement) => void;
-  onImport: (into?: Placement) => void;
+  onImport: (into?: Placement, ogs?: boolean) => void;
   onFromGame: (into?: Placement) => void;
   onCreateCollection: (name: string) => void;
   /** put one of the player's own puzzles in a collection, or (an empty place) in none */
@@ -204,6 +207,7 @@ export function Browse({
   // with a collection (or a folder of it) selected, one button adds or removes everything shown
   const missing = addTo ? shown.filter((p) => !inCategory(learning, addTo, p.id)) : [];
   const scope = folder ? 'this folder' : 'this collection';
+  const sync = onShareOgs && active && !folder ? () => onShareOgs(active, idsIn(problems, links, active)) : undefined;
 
   const header = moving ? (
     <View style={{ gap: 12 }}>
@@ -225,22 +229,17 @@ export function Browse({
         }
         onBack={onBack}
       />
-      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        <Btn label="New puzzle" onPress={() => onNew(here)} />
-        <Btn label="New question" kind="ghost" onPress={() => onNewQuestion(here)} />
-        <Btn label="New from game" kind="ghost" onPress={() => onFromGame(here)} />
-        <Btn label="+ SGF" kind="ghost" accessibilityLabel="Import SGF files" onPress={() => onImport(here)} />
-        <Btn label="New collection" kind="ghost" onPress={() => setNaming('')} />
-        <Btn label={ADDED_LABEL[order]} kind="ghost" onPress={changeOrder} />
-        {mine.length > 0 && (
-          <Btn
-            label={`Export mine (${mine.length})`}
-            kind="ghost"
-            accessibilityLabel="Export my puzzles as SGF"
-            onPress={() => void exportPuzzles(mine, active ?? 'My puzzles')}
-          />
-        )}
-      </View>
+      <BrowseActions
+        onPuzzle={() => onNew(here)}
+        onQuestion={() => onNewQuestion(here)}
+        onFromGame={() => onFromGame(here)}
+        onCollection={() => setNaming('')}
+        onImportSgf={() => onImport(here)}
+        orderLabel={ADDED_LABEL[order]}
+        onOrder={changeOrder}
+        mine={mine.length}
+        onExport={() => void exportPuzzles(mine, active ?? 'My puzzles')}
+      />
       {naming !== null && (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <TextInput
@@ -273,10 +272,7 @@ export function Browse({
           setBulk({
             title: path ? `${collection} / ${path.split('/').join(' / ')}` : collection,
             collection: path ? undefined : collection,
-            ids: (path
-              ? problems.filter((p) => p.collection === collection && inFolder(p, path))
-              : membersOf(problems, links, collection)
-            ).map((p) => p.id),
+            ids: idsIn(problems, links, collection, path),
           })
         }
         // deleting asks about the puzzles only in this collection, also those this list leaves out
@@ -294,9 +290,11 @@ export function Browse({
         </View>
       ) : null}
       {here && (
-        <View style={{ flexDirection: 'row' }}>
-          <Btn label="Move puzzles here" kind="ghost" onPress={() => setMoving({ to: here, from: {} })} />
-        </View>
+        <HereButtons
+          onMove={() => setMoving({ to: here, from: {} })}
+          onOgs={() => onImport(here, true)}
+          onSync={sync}
+        />
       )}
       {addTo && active && shown.length > 0 && (
         <View style={{ flexDirection: 'row' }}>

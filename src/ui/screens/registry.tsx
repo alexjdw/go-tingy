@@ -61,7 +61,7 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
       onPlaceChange={(place) => nav.swap({ ...screen, place })}
       onNew={(into) => nav.go({ name: 'editor', into })}
       onNewQuestion={(into) => nav.go({ name: 'questionEditor', into })}
-      onImport={(into) => nav.go({ name: 'import', into })}
+      onImport={(into, ogs) => nav.go({ name: 'import', into, ...(ogs && { ogs }) })}
       onFromGame={(into) => nav.go({ name: 'fromGame', into })}
       onCreateCollection={act.createCollection}
       onMove={act.moveToCollection}
@@ -216,6 +216,7 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
       existing={data.problems.filter((p) => !isQuestion(p)).map((p) => p.sgf)}
       collectionNames={collectionsOf(data.problems, data.collections).map(([c]) => c)}
       into={screen.into?.collection}
+      focusOgs={screen.ogs}
       onCancel={nav.back}
       onImport={act.addMany}
     />

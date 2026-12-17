@@ -5,7 +5,17 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import type { Page } from 'puppeteer-core';
-import { type App, click, clickAria, expectNoText, expectText, skipWithoutChrome, sleep, startApp } from '../lib/web';
+import {
+  type App,
+  click,
+  clickAria,
+  expectNoText,
+  expectText,
+  skipWithoutChrome,
+  sleep,
+  startApp,
+  pick,
+} from '../lib/web';
 
 const PUZZLE = { id: 'c-leave', title: 'Leave me', sgf: '(;GM[1]SZ[9]PL[B]AB[cc]AW[gg](;B[ee]TE[1]))' };
 const ASK = 'Discard changes?';
@@ -46,12 +56,12 @@ describe('leaving an editor with unsaved changes', { skip: skipWithoutChrome }, 
   it('asks nothing when nothing changed, or the change was taken back', async () => {
     await edit();
     await click(page, '‹ Cancel');
-    await expectText(page, 'New from game');
+    await expectText(page, 'New ▾');
     await edit();
     await type(page, TITLE, 'Other');
     await type(page, TITLE, PUZZLE.title);
     await browserBack(page);
-    await expectText(page, 'New from game');
+    await expectText(page, 'New ▾');
     await expectNoText(page, ASK);
   });
 
@@ -74,7 +84,7 @@ describe('leaving an editor with unsaved changes', { skip: skipWithoutChrome }, 
   it('leaves without saving when told to, and Back then goes on to Home', async () => {
     await click(page, '‹ Cancel');
     await click(page, 'Discard changes');
-    await expectText(page, 'New from game');
+    await expectText(page, 'New ▾');
     await expectText(page, PUZZLE.title);
     await expectNoText(page, 'Changed');
     await browserBack(page);
@@ -86,18 +96,18 @@ describe('leaving an editor with unsaved changes', { skip: skipWithoutChrome }, 
     await edit();
     await type(page, TITLE, 'Renamed');
     await click(page, 'Save puzzle');
-    await expectText(page, 'New from game');
+    await expectText(page, 'New ▾');
     await expectText(page, 'Renamed');
     await expectNoText(page, ASK);
   });
 
   it('asks in the question editor too', async () => {
-    await click(page, 'New question');
+    await pick(page, 'New', 'New question');
     await type(page, '[aria-label="Question"]', 'Which one?');
     await click(page, '‹ Cancel');
     await expectText(page, ASK);
     await click(page, 'Discard changes');
-    await expectText(page, 'New from game');
+    await expectText(page, 'New ▾');
     assert.deepEqual(app.errors, []);
   });
 });

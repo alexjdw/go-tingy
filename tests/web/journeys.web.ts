@@ -56,7 +56,7 @@ describe('journeys', { skip: skipWithoutChrome }, () => {
 
   it('Browse shows puzzles as tiles with Play and + under each; New and Import live here', async () => {
     await click(page, 'Browse');
-    const t = await expectText(page, 'New puzzle');
+    const t = await expectText(page, 'New ▾');
     for (const s of SAMPLES) assert.ok(t.includes(s.title), s.title);
     assert.ok(t.includes('+ SGF'));
     assert.equal(
@@ -131,7 +131,7 @@ describe('journeys', { skip: skipWithoutChrome }, () => {
     await click(page, 'Add puzzles');
     await expectText(page, 'to Spaced repetition · 1 added so far');
     const bar = await bodyText(page);
-    for (const b of ['New puzzle', 'New from game', '+ SGF']) assert.ok(bar.includes(b), `${b} is offered when adding`);
+    for (const b of ['New ▾', '+ SGF']) assert.ok(bar.includes(b), `${b} is offered when adding`);
     assert.doesNotMatch(bar, /Play/, 'tiles add instead of play');
     await clickAria(page, `Add ${OPEN.title} to Spaced repetition`);
     await expectText(page, '✓ Added');
@@ -160,7 +160,7 @@ describe('journeys', { skip: skipWithoutChrome }, () => {
 
   it('playing a puzzle normally shows no bar and changes no progress', async () => {
     await click(page, 'Browse');
-    await expectText(page, 'New puzzle');
+    await expectText(page, 'New ▾');
     await click(page, 'Play'); // Corner capture's tile is first
     await tapBoard(page, CORNER.sgf, WRONG);
     await tapBoard(page, CORNER.sgf, ANSWER[CORNER.id]);
@@ -171,7 +171,7 @@ describe('journeys', { skip: skipWithoutChrome }, () => {
       'no bar while playing',
     );
     await click(page, '‹ Back');
-    await expectText(page, 'New puzzle');
+    await expectText(page, 'New ▾');
     await click(page, '‹ Back');
   });
 

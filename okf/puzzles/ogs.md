@@ -31,7 +31,7 @@ SGF stays the format the app stores. OGS is a place to take puzzles from and, fo
   `PUT`).
 - **Rate limits** (`src/ogs/limiter.ts`, used through `src/ui/ogsFetch.ts` for every request): OGS publishes none; the only figure
   found is a forum post's ~500 requests an hour for a whole application. So each browser sends at most one read every 2 s and one
-  write every 5 s, queued, at most 60 requests in any hour (the count survives reloads), and after a 429 nothing until its
+  write every 15 s (4 a minute, since the forum mentions only a few a minute on some write views), queued, at most 60 requests in any hour (the count survives reloads), and after a 429 nothing until its
   `Retry-After` (10 minutes if none). A whole collection imports in 2 requests. Tests: `tests/ogs/limiter.test.ts`.
 - **Verified against the live server (2026-12-16):** with a real sign-in, a private collection and a puzzle were made, read back,
   changed and deleted. Findings: creating a collection needs `price` (sent as `'0.00'`); listing a player's collections filters
@@ -91,7 +91,7 @@ tracked files. `npm run web` reads it when `EXPO_PUBLIC_OGS_CLIENT_ID` is not se
 
 ## Sharing a collection between two players
 
-Open a collection's menu (double tap or long press on its name in Browse) and choose **Share on OGS**. This is one way, by link:
+Open the collection in Browse and press **Sync to OGS**, next to **Import Puzzles ▾**. If the player is not signed in, a prompt asks them to sign in first. (The collection's menu, opened by double tap or long press on its name, also has **Share on OGS**, but nothing in the screen shows that gesture, so the button is the main way.) This is one way, by link:
 
 1. The app finds the player's OGS collection of the same name, or makes one, and makes it **public** (a private OGS collection
    cannot be read by anyone else). Anyone with the link can open it.
@@ -110,8 +110,10 @@ call to OGS at all. Puzzles an earlier version sent (they have `ogsId`) still co
 Opening a puzzle in the Editor does not make it mine. The app cannot tell where an imported file came from, so the mark is the
 player's word for it; only they can claim a puzzle.
 
-Sending is slow on purpose: one write every 5 seconds, 60 requests an hour at most (see Rate limits), so about 55 puzzles an
-hour. The dialog says how long a share takes, shows its progress and has a Stop button; what was sent stays sent, and
+There is no bulk call: the puzzle list endpoint rejects an array (`400 INVALID_BODY`, "Request body must be an object", tried live 2026-12-17), so each puzzle is one request.
+
+Sending is slow on purpose: one write every 15 seconds, 60 requests an hour at most (see Rate limits), so about 55 puzzles in 14
+minutes. The page asks before it is closed or reloaded while sending. The dialog says how long a share takes, shows its progress and has a Stop button; what was sent stays sent, and
 "Share the rest" (or sharing again later) sends the remainder. Code: `src/ogs/share.ts` (pure), `OgsShare.tsx`; tests
 `tests/ogs/share.test.ts`, `tests/web/ogs-share.web.ts`.
 

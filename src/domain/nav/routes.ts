@@ -36,7 +36,7 @@ export type Screen =
   /** the puzzles marked as broken, to edit or clear */
   | { name: 'broken' }
   /** `into`: the collection new puzzles go into */
-  | { name: 'import'; into?: Placement }
+  | { name: 'import'; into?: Placement; ogs?: boolean }
   | { name: 'fromGame'; into?: Placement }
   | { name: 'editor'; problem?: Problem; into?: Placement }
   | { name: 'questionEditor'; problem?: Problem; into?: Placement }
