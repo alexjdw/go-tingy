@@ -2,7 +2,7 @@
  * Share a collection through OGS: make (or find) the player's OGS collection of the same name, make it public so that anyone
  * with its link can import it (Import SGF > OGS link), and send the puzzles. Sharing again changes only the puzzles that
  * changed since (`ogsHash`), so a second run, or one that stopped half way, costs little of the request budget (see
- * `limiter.ts`: 60 requests an hour, so about 55 puzzles an hour; the rest are sent when the player comes back).
+ * `limiter.ts`: no hourly cap, one write every 5 seconds).
  * Pure TS: the fetch is passed in.
  */
 import { sha256 } from '../core/sgf/hash';

@@ -35,7 +35,7 @@ describe('dropdown lists', { skip: skipWithoutChrome }, () => {
     await click(app.page, 'Browse');
     await expectText(app.page, 'New ▾');
     await clickAria(app.page, 'New');
-    for (const item of ['New puzzle', 'New question', 'New from game', 'New collection'])
+    for (const item of ['New puzzle', 'New question', 'New from game', 'New collection', 'Import SGF files'])
       assert.equal(await onTop(app, item), 'on top', item);
     assert.deepEqual(app.errors, []);
   });
@@ -53,7 +53,7 @@ describe('dropdown lists', { skip: skipWithoutChrome }, () => {
         );
         if (scroll === 0) {
           await clickAria(page, 'New');
-          for (const item of ['New puzzle', 'New question', 'New from game', 'New collection'])
+          for (const item of ['New puzzle', 'New question', 'New from game', 'New collection', 'Import SGF files'])
             assert.equal(await onTop(app, item), 'on top', `${item} at ${width}px`);
           await clickAria(page, 'New');
         }

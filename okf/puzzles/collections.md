@@ -17,7 +17,7 @@ a picked folder (web: "Choose folder…") are kept. Browse (also as Add puzzles)
 folders inside the chosen one; Browse can rename, delete and hide a collection. **New collection** makes an empty one: the
 names of made collections are stored (`collections.v1`, synced as `Snapshot.collections`), so they stay while empty.
 With a collection chosen, **Import Puzzles ▾** has two choices: **Local Puzzles** shows the player's own puzzles to move in or out (built-in ones cannot
-be moved), and **From OGS** opens the import screen on its OGS link. The **New ▾** button of Browse holds New puzzle, New question, New from game and New collection. New puzzle, New from game and Import put their puzzles there; Browse comes back to it afterwards
+be moved), and **From OGS** opens the import screen on its OGS link. The **New ▾** button of Browse holds New puzzle, New question, New from game, New collection and Import SGF files. New puzzle, New from game and Import put their puzzles there; Browse comes back to it afterwards
 (`place` on the browse screen). Hidden names are `Settings.hiddenCollections` (synced): Browse (and Add puzzles) leaves
 them out, "All puzzles", Export mine and Move puzzles here included, until the "Hidden collections" chip is chosen.
 Study modes are not affected. The logic is in `src/core/sgf/folders.ts`, tested in `tests/sgf/folders.test.ts` and

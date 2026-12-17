@@ -58,7 +58,7 @@ npm run ios          # iOS simulator (macOS with Xcode only)
 ```
 
 Your puzzles and progress are saved on the device (in the browser's local storage on the web). To try it with real
-puzzles, open **Browse** and use **+ SGF** to import a file, or **New puzzle** / **New from game** to make your own.
+puzzles, open **Browse** and use **New ▾** to import SGF files, make a **New puzzle** or start one **New from game**.
 
 ## Develop
 

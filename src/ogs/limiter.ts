@@ -3,8 +3,8 @@
  * found (a forum post, possibly dated) is about 500 requests an hour for a whole application, shared by all its players,
  * with 429 answers beyond, and a few per minute on some write views. So each player's browser keeps to:
  *
- *  - one request every 2 seconds (reads) or 15 seconds (writes, 4 a minute), queued so that several at once are spread out;
- *  - at most 60 requests in any hour (the count is kept across page loads), after which it stops and says when to come back;
+ *  - one request every 2 seconds (reads) or 5 seconds (writes; a live test of 28 updates down to 1 s apart drew no 429 on 2026-12-17, but a longer share was then asked to slow down at 2 s), queued so that several at once are spread out;
+ *  - no cap on requests an hour by default (`perHour` can set one; the count is kept across page loads);
  *  - and after a 429 no more requests at all until the time OGS names (`Retry-After`), or for 10 minutes if it names none.
  *
  * Importing a whole collection costs 2 requests, so the budget is not noticed in normal use. Pure TS: the clock, the waiting
@@ -38,8 +38,8 @@ const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit
 /** Wrap a fetch so that every request goes through the limits above. */
 export function limitFetch(f: FetchFn, o: LimiterOptions = {}): FetchFn {
   const readGap = o.readGapMs ?? 2_000;
-  const writeGap = o.writeGapMs ?? 15_000;
-  const perHour = o.perHour ?? 60;
+  const writeGap = o.writeGapMs ?? 5_000;
+  const perHour = o.perHour ?? Infinity;
   const blockMs = o.blockMs ?? 600_000;
   const now = o.now ?? (() => Date.now());
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));

@@ -58,7 +58,6 @@ describe('journeys', { skip: skipWithoutChrome }, () => {
     await click(page, 'Browse');
     const t = await expectText(page, 'New ▾');
     for (const s of SAMPLES) assert.ok(t.includes(s.title), s.title);
-    assert.ok(t.includes('+ SGF'));
     assert.equal(
       await count(
         page,
@@ -131,7 +130,7 @@ describe('journeys', { skip: skipWithoutChrome }, () => {
     await click(page, 'Add puzzles');
     await expectText(page, 'to Spaced repetition · 1 added so far');
     const bar = await bodyText(page);
-    for (const b of ['New ▾', '+ SGF']) assert.ok(bar.includes(b), `${b} is offered when adding`);
+    for (const b of ['New ▾']) assert.ok(bar.includes(b), `${b} is offered when adding`);
     assert.doesNotMatch(bar, /Play/, 'tiles add instead of play');
     await clickAria(page, `Add ${OPEN.title} to Spaced repetition`);
     await expectText(page, '✓ Added');

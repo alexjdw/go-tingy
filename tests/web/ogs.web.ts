@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import type { Page } from 'puppeteer-core';
-import { type App, click, clickAria, expectText, skipWithoutChrome, sleep, startApp } from '../lib/web';
+import { type App, click, expectText, skipWithoutChrome, sleep, startApp, pick } from '../lib/web';
 
 /** Replace the text of the input with this aria-label. */
 async function typeInto(page: Page, label: string, text: string) {
@@ -71,7 +71,7 @@ describe('importing from OGS', { skip: skipWithoutChrome }, () => {
       },
     });
     await click(app.page, 'Browse');
-    await clickAria(app.page, 'Import SGF files');
+    await pick(app.page, 'New', 'Import SGF files');
   });
   after(async () => {
     await app?.close();

@@ -12,7 +12,11 @@ import {
 import { ogsFetch } from '../ogsFetch';
 import type { OgsSession } from '../ogsAuth';
 import { Text } from './AppText';
+import { InfoTitle } from './InfoTitle';
 import { Btn, theme, themed } from './theme';
+
+const WHY_SLOW =
+  'OGS has no way to send a whole collection at once, so each puzzle is sent as its own request, a couple of seconds apart. OGS does not say how fast it allows, so this keeps to a gentle pace, and slows down or waits if OGS asks it to.';
 
 interface Props {
   /** the collection's name here (the OGS collection gets the same one); the dialog is mounted anew for each share */
@@ -59,7 +63,7 @@ export function OgsShare({ name, puzzles, session, onSent, onMine, onClose }: Pr
   const others = puzzles.filter((p) => !isOwn(p));
   const downloaded = others.length;
   const todo = pendingOf(puzzles).length;
-  const seconds = todo * 15;
+  const seconds = todo * 5;
   const minutes = Math.max(1, Math.ceil(seconds / 60));
 
   const start = async () => {
@@ -99,10 +103,11 @@ export function OgsShare({ name, puzzles, session, onSent, onMine, onClose }: Pr
             </Text>
           ) : null}
           {link === null && todo > 0 ? (
-            <Text style={styles.sub}>
-              {todo} puzzle{todo === 1 ? '' : 's'} to send, about {minutes} minute{minutes === 1 ? '' : 's'}. Keep this
-              window open.
-            </Text>
+            <InfoTitle
+              title={`${todo} puzzle${todo === 1 ? '' : 's'} to send, about ${minutes} minute${minutes === 1 ? '' : 's'}. Keep this window open.`}
+              tip={WHY_SLOW}
+              titleStyle={styles.sub}
+            />
           ) : null}
           {downloaded > 0 ? (
             <>
@@ -125,9 +130,7 @@ export function OgsShare({ name, puzzles, session, onSent, onMine, onClose }: Pr
           ) : null}
           {own === 0 ? <Text style={styles.sub}>There are no puzzles of your own here to share.</Text> : null}
           {running && progress ? (
-            <Text style={styles.text} accessibilityLiveRegion="polite">
-              Sent {progress[0]} of {progress[1]}…
-            </Text>
+            <InfoTitle title={`Sent ${progress[0]} of ${progress[1]}…`} tip={WHY_SLOW} titleStyle={styles.text} />
           ) : null}
           {link !== null ? (
             <>

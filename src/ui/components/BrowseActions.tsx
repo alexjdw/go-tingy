@@ -27,9 +27,9 @@ export function BrowseActions(p: Props) {
           { label: 'New question', onPress: p.onQuestion },
           { label: 'New from game', onPress: p.onFromGame },
           { label: 'New collection', onPress: p.onCollection },
+          { label: 'Import SGF files', onPress: p.onImportSgf },
         ]}
       />
-      <Btn label="+ SGF" kind="ghost" accessibilityLabel="Import SGF files" onPress={p.onImportSgf} />
       <Btn label={p.orderLabel} kind="ghost" onPress={p.onOrder} />
       {p.mine > 0 && (
         <Btn

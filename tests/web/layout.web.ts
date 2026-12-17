@@ -115,7 +115,7 @@ const STEPS: [string, string | null][] = [
   ['editor: white stones', 'Next ›'],
   ['editor: move tree', 'Next ›'],
   ['back to browse from editor', '‹ Cancel'],
-  ['browse: import', '+ SGF'],
+  ['browse: import', 'New>Import SGF files'],
   ['back to browse from import', 'Cancel'],
   ['browse: new from game', 'New>New from game'],
   ['back to browse from new from game', '‹ Cancel'],

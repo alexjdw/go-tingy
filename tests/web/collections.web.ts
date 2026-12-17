@@ -77,7 +77,7 @@ describe('collections', { skip: skipWithoutChrome }, () => {
 
   it('asks for a collection name when several puzzles are imported', async () => {
     await click(page, 'All puzzles');
-    await clickAria(page, 'Import SGF files');
+    await pick(page, 'New', 'Import SGF files');
     await page.type('textarea', `${SGF(3)} ${SGF(4)} ${SGF(5)}`);
     await click(page, 'Add pasted text');
     await expectText(page, '3 found');
@@ -90,7 +90,7 @@ describe('collections', { skip: skipWithoutChrome }, () => {
   });
 
   it('a single puzzle is imported without asking', async () => {
-    await clickAria(page, 'Import SGF files');
+    await pick(page, 'New', 'Import SGF files');
     await page.type('textarea', SGF(6));
     await click(page, 'Add pasted text');
     await click(page, 'Import 1');
@@ -201,7 +201,7 @@ describe('collections', { skip: skipWithoutChrome }, () => {
   });
 
   it('imports into the collection being looked at', async () => {
-    await clickAria(page, 'Import SGF files');
+    await pick(page, 'New', 'Import SGF files');
     await page.type('textarea', SGF(7));
     await click(page, 'Add pasted text');
     await click(page, 'Import 1');
