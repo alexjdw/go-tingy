@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { type OgsPuzzleData, ogsToSgf, sgfToOgs, splitBlock } from '../../src/ogs/convert';
 import { parseSgf } from '../../src/core/sgf/parser';
+import { sgfHash } from '../../src/core/sgf/hash';
 
 /** a real OGS puzzle ("Problem 1" of Elementary problems), as the API gives it */
 const PROBLEM_1: OgsPuzzleData = {
@@ -183,5 +184,16 @@ describe('SGF -> OGS', () => {
     assert.equal(r.data.move_tree.branches![0].x, 1);
     assert.ok(r.warnings.some((w) => /without a move/.test(w)));
     assert.ok(r.warnings.some((w) => /alternate/.test(w)));
+  });
+});
+
+describe('a puzzle that comes back from OGS', () => {
+  it('has the hash of the same puzzle in the library, so the import calls it a duplicate', () => {
+    const SGF = '(;GM[1]SZ[9]PL[B]GN[Mine]AB[cc][dc]AW[cd][dd]C[A note]TR[cb];B[bd]C[Right]TE[1];W[be])';
+    const { data } = sgfToOgs(SGF, { title: 'Mine' });
+    // OGS adds the file format and the puzzle's own address; neither is part of the puzzle
+    const back = ogsToSgf(data, 'Mine', 'https://online-go.com/puzzle/5').sgf;
+    assert.equal(sgfHash(back), sgfHash(SGF));
+    assert.notEqual(sgfHash(back), sgfHash(SGF.replace('Right', 'Wrong')));
   });
 });

@@ -69,7 +69,14 @@ export function sha256(text: string): string {
   return h.map((v) => (v >>> 0).toString(16).padStart(8, '0')).join('');
 }
 
-/** The SGF with its properties in a fixed order and no game name; what two equal puzzles share. */
+/** Properties that say where or how an SGF was written, not what the puzzle is: left out of the hash. */
+const NOT_CONTENT = new Set(['GN', 'FF', 'SO']);
+
+/**
+ * The SGF with its properties in a fixed order and without the game name, file format (FF) and source (SO); what two equal
+ * puzzles share. So a puzzle imported from OGS, which adds FF[4] and its own address as SO, matches the same puzzle already in
+ * the library.
+ */
 export function canonicalSgf(sgf: string): string {
   let root: SgfNode;
   try {
@@ -79,7 +86,7 @@ export function canonicalSgf(sgf: string): string {
   }
   const canon = (n: SgfNode): SgfNode => {
     const props: Record<string, string[]> = {};
-    for (const k of Object.keys(n.props).sort()) if (k !== 'GN') props[k] = n.props[k];
+    for (const k of Object.keys(n.props).sort()) if (!NOT_CONTENT.has(k)) props[k] = n.props[k];
     const out: SgfNode = { props, children: [], parent: null };
     out.children = n.children.map((c) => ({ ...canon(c), parent: out }));
     return out;
