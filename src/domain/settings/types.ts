@@ -26,6 +26,11 @@ export interface Settings {
   teacherMode: boolean;
   /** Leave the built-in sample puzzles out of every list and mode. */
   hideSamples?: boolean;
+  /** Cosmetic extras (fireworks, emoji on buttons); off shows the plain look. On unless set to false
+   * (left out of the defaults so that the sync text of older versions stays the same). */
+  fun?: boolean;
+  /** Fireworks when a puzzle is solved (needs Fun extras too). Off unless set to true. */
+  fireworks?: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

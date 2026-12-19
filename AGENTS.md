@@ -33,6 +33,7 @@ When a change alters behavior, update the matching concept (set `generated.at` t
   ([Working rules](okf/process/conventions.md))
 - Explain settings and headings in a tooltip (`InfoTitle`), not in text under them; keep visible text short.
 - A feature that needs an account (OGS, Google Drive): when the player is not signed in, ask them to sign in first (`SignInPrompt`, saying what for), never send them off to a sign-in page or fail silently.
+- Cosmetic-only additions must respect Settings > Fun extras (`useFun()` in `src/ui/fun.ts`); show nothing or the plain look when it is off.
 - Never make double tap, long press or a right click the only way to reach a feature: nothing in the UI hints at them. Put a visible button first; a gesture is only a shortcut.
   ([Working rules](okf/process/conventions.md))
 - OGS import and export must stay backwards compatible with everything earlier versions wrote; a breaking change keeps the old

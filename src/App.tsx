@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS } from './domain/settings/types';
 import { learningSlice } from './domain/sync/slices';
 import { applyTheme, theme, themed } from './ui/components/theme';
 import { LookContext } from './ui/components/look';
+import { FunContext } from './ui/fun';
 import { SharedDefs } from './ui/components/BoardDefs';
 import { type ThemeId, themeFor } from './ui/palettes';
 import { surfaceFor } from './core/go/look';
@@ -115,12 +116,14 @@ export default function App() {
 
   return (
     <LookContext.Provider value={look}>
-      <SafeAreaView style={styles.root}>
-        <StatusBar style={colors.light ? 'dark' : 'light'} />
-        <SharedDefs />
-        <Fragment key={shownTheme}>{renderScreen(screen, ctx)}</Fragment>
-        {ogs.overlay}
-      </SafeAreaView>
+      <FunContext.Provider value={settings.fun !== false}>
+        <SafeAreaView style={styles.root}>
+          <StatusBar style={colors.light ? 'dark' : 'light'} />
+          <SharedDefs />
+          <Fragment key={shownTheme}>{renderScreen(screen, ctx)}</Fragment>
+          {ogs.overlay}
+        </SafeAreaView>
+      </FunContext.Provider>
     </LookContext.Provider>
   );
 }

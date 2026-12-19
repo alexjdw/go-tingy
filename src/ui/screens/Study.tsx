@@ -22,8 +22,9 @@ import {
   worseRating,
 } from '../../domain/progress/skill';
 import { RatingPrompt } from '../components/RatingPrompt';
-import { SampleStamp } from '../components/SampleStamp';
-import { SolvedStamp } from '../components/SolvedStamp';
+import { BoardStamps } from '../components/BoardStamps';
+import { MoreActions } from '../components/MoreActions';
+import { Fireworks } from '../components/Fireworks';
 import { TreeView } from '../components/TreeView';
 import type { StudyContext } from '../../domain/study/context';
 import { Btn, theme, themed } from '../components/theme';
@@ -63,7 +64,6 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
   const onFlipLock = browse?.onFlipLock;
   const joseki = (browse ?? session)?.joseki ?? false;
   const onJosekiChange = (browse ?? session)?.onJosekiChange;
-  const onBroken = (browse ?? session)?.onBroken;
   const { width, height: screenH } = useWindowDimensions();
   // Joseki mode: a second pass from the other side, with the same colors as the first.
   const twoSided = useMemo(
@@ -378,6 +378,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
+      <Fireworks fire={settings.fireworks === true && s.status === 'solved' && mode !== 'explore'} />
       <View style={styles.header}>
         <Btn label={session ? '‹ End' : skillbuilder ? '‹ End' : '‹ Back'} onPress={onExit} kind="ghost" />
         <View style={{ flex: 1, marginLeft: 8 }}>
@@ -441,8 +442,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
             paper={paper}
           />
         </Pressable>
-        {s.status === 'solved' && mode !== 'explore' ? <SolvedStamp /> : null}
-        {problem.builtin ? <SampleStamp /> : null}
+        <BoardStamps solved={s.status === 'solved' && mode !== 'explore'} sample={problem.builtin} />
       </View>
 
       <Text style={[styles.status, s.status === 'solved' && phase === 'play' && { color: LEVEL_COLORS.green }]}>
@@ -500,7 +500,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
             }}
           />
         ) : null}
-        {onBroken ? <Btn label="Mark as broken" kind="ghost" onPress={onBroken} /> : null}
+        <MoreActions onBroken={(browse ?? session)?.onBroken} />
         {sidePending ? <Btn label="Other side ›" onPress={otherSide} /> : null}
         {mode === 'explore' ? (
           <>

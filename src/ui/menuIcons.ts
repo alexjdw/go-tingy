@@ -1,6 +1,6 @@
 /** Line icons of the + menu, drawn in a 24 x 24 box with round caps and joins (stroke only, so any theme's ink works). Pure TS. */
 export type MenuIcon =
-  'spaced' | 'joseki' | 'link' | 'unlink' | 'export' | 'lessons' | 'edit' | 'delete' | 'broken' | 'ogs';
+  'spaced' | 'joseki' | 'link' | 'unlink' | 'export' | 'lessons' | 'edit' | 'delete' | 'broken' | 'more' | 'ogs';
 
 export const MENU_ICON_PATHS: Record<MenuIcon, string[]> = {
   // an hourglass
@@ -32,6 +32,8 @@ export const MENU_ICON_PATHS: Record<MenuIcon, string[]> = {
   edit: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
   // a globe
   ogs: ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M3 12H21', 'M12 3C15 6 15 18 12 21', 'M12 3C9 6 9 18 12 21'],
+  // three dots
+  more: ['M5 12H5.01', 'M12 12H12.01', 'M19 12H19.01'],
   // a flag on a pole
   broken: ['M5 21V3', 'M5 4H19L15.5 8.5L19 13H5'],
   delete: ['M3 6h18', 'M8 6V4h8v2', 'M19 6l-1 14H6L5 6', 'M10 11v6', 'M14 11v6'],

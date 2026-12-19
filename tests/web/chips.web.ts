@@ -45,7 +45,7 @@ describe('collection chips', { skip: skipWithoutChrome }, () => {
     const last = await top(page, 'Set 39 (1)');
     assert.ok(more !== null && first !== null && last !== null, 'the chips and View more are there');
     assert.ok(last > more, 'the last collection is folded away below the button');
-    assert.ok(more - first < 4 * 52 + 8, 'at most three lines show above the button');
+    assert.ok(more - first < 3 * 136 + 24, 'at most three shelves show above the button');
   });
 
   it('View more shows every collection and View less folds them again', async () => {

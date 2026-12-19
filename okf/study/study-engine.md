@@ -42,3 +42,7 @@ opened again gets a new draw. `tests/web/flip.web.ts` covers it.
 desktop, mark as broken), `session` (spaced repetition: position, Skip/Next, records the attempt), `skillbuilder` (reports the speed) or `answer` (time
 ran out: the book line, nothing recorded). Each kind carries only what it uses, so a combination nobody meant does not compile
 (`tests/study/context.test.ts`). To add a way of studying, add a kind there; `Study` reads it at the top of the component.
+
+## Fireworks
+
+When Settings > Fireworks is on (`Settings.fireworks`, off by default) and a puzzle is solved (not in explore mode), `Fireworks` (`src/ui/components/Fireworks.tsx`) sets off three bursts of sparks for about two seconds. It is the first child of the Study screen's content, so the board, its stones, the stamps and the text are all painted over it: it can never cover them, and it never takes a tap (`pointerEvents="none"`), so solving carries on as usual. It plays nothing when the device asks for reduced motion, or when Settings > Fun extras is off (`Settings.fun`, read with `useFun()` from `src/ui/fun.ts`; that switch also turns off the emoji and pill shapes of the collection buttons). Test: `tests/web/fireworks.web.ts` (checks that no point of the board is covered).

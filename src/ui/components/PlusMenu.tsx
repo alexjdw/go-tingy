@@ -63,6 +63,8 @@ export function PlusMenu({
   const showJoseki = !!onJosekiChange && !question;
   const noun = question ? 'question' : 'puzzle';
   const [caption, setCaption] = useState<string | null>(null);
+  /** the "..." row, for what is easy to tap by mistake */
+  const [more, setMore] = useState(false);
   return (
     <Modal transparent visible={title !== null} animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close menu">
@@ -130,11 +132,22 @@ export function PlusMenu({
                 />
               ) : null}
               {onBroken ? (
-                <IconButton icon="broken" label={`Mark ${noun} as broken`} onPress={onBroken} onHover={setCaption} />
+                <IconButton
+                  icon="more"
+                  on={more}
+                  label="More"
+                  onPress={() => setMore((m) => !m)}
+                  onHover={setCaption}
+                />
               ) : null}
               {onDelete ? (
                 <IconButton icon="delete" danger label={`Delete ${noun}`} onPress={onDelete} onHover={setCaption} />
               ) : null}
+            </View>
+          ) : null}
+          {onBroken && more ? (
+            <View style={styles.row}>
+              <IconButton icon="broken" label={`Mark ${noun} as broken`} onPress={onBroken} onHover={setCaption} />
             </View>
           ) : null}
           <Text style={styles.sub} accessibilityLiveRegion="polite">

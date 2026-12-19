@@ -7,7 +7,6 @@ const ROW = 44;
 const GAP = 8;
 /** How many lines of buttons show before "View more". */
 const COLLAPSED_LINES = 3;
-const COLLAPSED_HEIGHT = COLLAPSED_LINES * ROW + (COLLAPSED_LINES - 1) * GAP;
 
 /**
  * A row of buttons that wraps onto more lines instead of scrolling sideways. Up to three lines show; with more, a
@@ -17,14 +16,24 @@ const COLLAPSED_HEIGHT = COLLAPSED_LINES * ROW + (COLLAPSED_LINES - 1) * GAP;
  * is really hidden. (Do not use a bare horizontal ScrollView for button rows: on the web it shrinks to a sliver when
  * a long list below it claims the height.)
  */
-export function ChipRow({ children }: { children: ReactNode }) {
+export function ChipRow({
+  children,
+  row = ROW,
+  gap = GAP,
+}: {
+  children: ReactNode;
+  /** how high one line is, when it is not a line of buttons (the bookshelf) */
+  row?: number;
+  gap?: number;
+}) {
   const [full, setFull] = useState(0);
   const [open, setOpen] = useState(false);
-  const overflows = full > COLLAPSED_HEIGHT + 1;
+  const collapsed = COLLAPSED_LINES * row + (COLLAPSED_LINES - 1) * gap;
+  const overflows = full > collapsed + 1;
   return (
     <View style={styles.box}>
-      <View style={[styles.clip, !open && overflows && { maxHeight: COLLAPSED_HEIGHT }]}>
-        <View style={styles.wrap} onLayout={(e) => setFull(e.nativeEvent.layout.height)}>
+      <View style={[styles.clip, !open && overflows && { maxHeight: collapsed }]}>
+        <View style={[styles.wrap, { gap }]} onLayout={(e) => setFull(e.nativeEvent.layout.height)}>
           {children}
         </View>
       </View>

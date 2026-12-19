@@ -18,6 +18,7 @@ generated:
 - Anything that goes to or comes from OGS stays backwards compatible: a breaking format change keeps the old reader and is chosen by
   the version stamp in the puzzle's description block ([OGS](/puzzles/ogs.md#compatibility-rule-ogs-import-and-export-must-stay-backwards-compatible)).
 - A feature that needs an account (OGS, Google Drive): when the player is not signed in, ask them to sign in first, saying what for (`SignInPrompt`, with "Sign in" and "Not now"). Never send them to a sign-in page, or fail, without asking.
+- Purely cosmetic additions (fireworks, emoji, rounded shapes, anything only for fun) must respect Settings > Fun extras: read `useFun()` (`src/ui/fun.ts`) and show nothing, or the plain look, when it is off. Things that carry information (stamps, statuses) do not depend on it.
 - Gestures are not discoverable. Double tap, long press and right click give no hint that they exist, so they must never be the first or only way to reach a feature. Add a visible button, and treat the gesture as an extra shortcut.
 - Keep explanations out of the way: a setting or heading gets a short title and its explanation in a tooltip (`InfoTitle`:
   hover on the web, or tap the small "i"), not a line of description under it. Leave out text that explains how the app works

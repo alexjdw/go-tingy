@@ -4,7 +4,9 @@ import { Text, TextInput } from './AppText';
 import type { Problem } from '../../data/samples';
 import type { CollectionLink } from '../../domain/progress/collectionLinks';
 import { type Placement, byHidden, childFolders, collectionsOf, inFolder } from '../../core/sgf/folders';
+import { Book, BOOK_ROW } from './Book';
 import { ChipRow } from './ChipRow';
+import { useFun } from '../fun';
 import { Btn, theme } from './theme';
 
 export { collectionsOf };
@@ -150,6 +152,7 @@ export function CollectionBar({
   onShowHidden,
   onHide,
 }: Props) {
+  const fun = useFun();
   const lastTap = useRef<{ key: string; at: number } | null>(null);
   /** The press handlers of a chip: the tap does `act`, a second quick tap or a long press opens the menu instead. */
   const chip = (key: string, target: { collection: string; folder: string | null }, act: () => void) => ({
@@ -173,7 +176,9 @@ export function CollectionBar({
     <View style={{ gap: 8 }}>
       <ChipRow>
         <Btn
-          label="All puzzles"
+          label={`${fun ? '📚 ' : ''}All puzzles`}
+          accessibilityLabel="All puzzles"
+          pill={fun}
           kind={active || showHidden ? 'ghost' : 'solid'}
           onPress={() => {
             if (showHidden) onShowHidden?.(false);
@@ -185,6 +190,7 @@ export function CollectionBar({
         {hiddenCount > 0 && onShowHidden ? (
           <Btn
             label={`Hidden collections (${hiddenCount})`}
+            pill={fun}
             kind={showHidden && !active ? 'solid' : 'ghost'}
             onPress={() => {
               onShowHidden(true);
@@ -193,19 +199,40 @@ export function CollectionBar({
             }}
           />
         ) : null}
-        {collections.map(([c, n]) => (
-          <Btn
-            key={c}
-            label={`${c} (${n})`}
-            kind={active === c ? 'solid' : 'ghost'}
-            {...chip(`c:${c}`, { collection: c, folder: null }, () => {
-              onSelect(c);
-              setConfirm(false);
-              setRenaming(null);
-            })}
-          />
-        ))}
+        {fun
+          ? null
+          : collections.map(([c, n]) => (
+              <Btn
+                key={c}
+                label={`${fun ? '📖 ' : ''}${c} (${n})`}
+                accessibilityLabel={`${c} (${n})`}
+                pill={fun}
+                kind={active === c ? 'solid' : 'ghost'}
+                {...chip(`c:${c}`, { collection: c, folder: null }, () => {
+                  onSelect(c);
+                  setConfirm(false);
+                  setRenaming(null);
+                })}
+              />
+            ))}
       </ChipRow>
+      {fun && collections.length ? (
+        <ChipRow row={BOOK_ROW} gap={0}>
+          {collections.map(([c, n]) => (
+            <Book
+              key={c}
+              name={c}
+              count={n}
+              selected={active === c}
+              {...chip(`c:${c}`, { collection: c, folder: null }, () => {
+                onSelect(c);
+                setConfirm(false);
+                setRenaming(null);
+              })}
+            />
+          ))}
+        </ChipRow>
+      ) : null}
       {active && onFolder && (folder || folders.length) ? (
         <ChipRow>
           {folder ? (
@@ -219,7 +246,8 @@ export function CollectionBar({
           {folders.map(([f, n]) => (
             <Btn
               key={f}
-              label={`${f} (${n})`}
+              label={`${fun ? '📁 ' : ''}${f} (${n})`}
+              accessibilityLabel={`${f} (${n})`}
               kind="ghost"
               {...chip(`f:${folder ?? ''}/${f}`, { collection: active, folder: folder ? `${folder}/${f}` : f }, () =>
                 onFolder(folder ? `${folder}/${f}` : f),

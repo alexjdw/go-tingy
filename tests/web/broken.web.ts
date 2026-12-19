@@ -25,10 +25,20 @@ describe('broken puzzles', { skip: skipWithoutChrome }, () => {
   it('marking leaves it out of Browse', async () => {
     const { page } = app;
     await clickAria(page, `Add ${BAD.title} to a study mode`);
+    await clickAria(page, 'More');
     await clickAria(page, 'Mark puzzle as broken');
     await sleep(400);
     await expectNoText(page, BAD.title);
     await expectText(page, GOOD.title);
+  });
+
+  it('is not one tap away while studying: the "…" button shows it', async () => {
+    const { page } = app;
+    await clickAria(page, `Play ${GOOD.title}`);
+    await expectNoText(page, 'Mark as broken');
+    await clickAria(page, 'More actions');
+    await expectText(page, 'Mark as broken'); // a list under the button
+    await click(page, '‹ Back');
   });
 
   it('is listed under Settings, where it can be edited', async () => {

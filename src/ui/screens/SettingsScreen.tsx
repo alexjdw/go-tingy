@@ -123,6 +123,40 @@ export function SettingsScreen({
           ))}
         </View>
       </View>
+      <View style={styles.card}>
+        <InfoTitle
+          title="Fun extras"
+          tip="Purely decorative touches, like the emoji and rounded shapes on the collection buttons. Turn them off for the plain look. (Fireworks have their own switch below, and need this on too.)"
+        />
+        <View style={styles.seg}>
+          {([true, false] as const).map((on) => (
+            <Btn
+              key={String(on)}
+              label={on ? 'On' : 'Off'}
+              accessibilityLabel={`Fun extras ${on ? 'on' : 'off'}`}
+              kind={(settings.fun !== false) === on ? 'solid' : 'ghost'}
+              onPress={() => onChange({ ...settings, fun: on })}
+            />
+          ))}
+        </View>
+      </View>
+      <View style={styles.card}>
+        <InfoTitle
+          title="Fireworks"
+          tip="A short firework show behind the board when you solve a puzzle. It never covers the board or gets in the way of the next move. Off unless you turn it on."
+        />
+        <View style={styles.seg}>
+          {([true, false] as const).map((on) => (
+            <Btn
+              key={String(on)}
+              label={on ? 'On' : 'Off'}
+              accessibilityLabel={`Fireworks ${on ? 'on' : 'off'}`}
+              kind={(settings.fireworks === true) === on ? 'solid' : 'ghost'}
+              onPress={() => onChange({ ...settings, fireworks: on })}
+            />
+          ))}
+        </View>
+      </View>
       {sync?.available ? <SyncCard sync={sync} /> : null}
       {ogs ? (
         <View style={styles.card}>

@@ -14,6 +14,10 @@ interface Props {
   label: string;
   options: DropdownOption[];
   kind?: 'solid' | 'ghost';
+  /** what a screen reader says, when the text (like "…") is not enough */
+  accessibilityLabel?: string;
+  /** the down caret after the text (on by default) */
+  caret?: boolean;
 }
 
 const LIST_WIDTH = 170;
@@ -29,7 +33,7 @@ const EDGE = 8;
  * stacking context it lives in (a header row, the list's header), so it ended up behind the next row or the tiles, and
  * on Android a list drawn outside its parent's bounds cannot be touched at all.
  */
-export function DropdownButton({ label, options, kind = 'ghost' }: Props) {
+export function DropdownButton({ label, options, kind = 'ghost', accessibilityLabel, caret = true }: Props) {
   const button = useRef<ComponentRef<typeof View>>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const { width, height } = useWindowDimensions();
@@ -52,8 +56,8 @@ export function DropdownButton({ label, options, kind = 'ghost' }: Props) {
     <>
       <View ref={button} collapsable={false}>
         <Btn
-          label={`${label} ▾`}
-          accessibilityLabel={label}
+          label={caret ? `${label} ▾` : label}
+          accessibilityLabel={accessibilityLabel ?? label}
           kind={kind}
           onPress={() => button.current?.measureInWindow((x, y, w, h) => setAnchor({ x, y, w, h }))}
         />

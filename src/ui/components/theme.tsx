@@ -41,6 +41,7 @@ export function Btn({
   disabled,
   accessibilityLabel,
   hint,
+  pill,
 }: {
   label: string;
   onPress: () => void;
@@ -52,6 +53,8 @@ export function Btn({
   accessibilityLabel?: string;
   /** a tooltip on hover (web) that a screen reader also reads, e.g. why the button is greyed out */
   hint?: string;
+  /** fully rounded ends: for the buttons that pick a collection, so they do not look like the action buttons */
+  pill?: boolean;
 }) {
   return (
     <Pressable
@@ -74,6 +77,7 @@ export function Btn({
       style={({ pressed }) => [
         styles.btn,
         kind === 'ghost' && styles.ghost,
+        pill && styles.pill,
         disabled && { opacity: 0.35 },
         pressed && { opacity: 0.7 },
       ]}
@@ -96,6 +100,7 @@ const styles = themed(() => ({
   ghost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.muted },
   btnText: { color: theme.onAccent, fontWeight: '600', fontSize: 15 },
   ghostText: { color: theme.text },
+  pill: { borderRadius: 22, paddingHorizontal: 18 },
 }));
 
 /** Colors for the levels (Skillbuilder). */

@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-18 (fireworks, collection buttons)
+
+- **Update** - `study/study-engine.md`: fireworks on a solve, drawn behind the board. Collection buttons are rounded pills with a book emoji (folders get a folder emoji).
+
 ## 2026-12-17 (dropdown lists drawn above everything)
 
 - **New** - `architecture/overlays.md`: popups are drawn in a Modal; the `zIndex` rows were removed and a lint rule forbids `zIndex`. `DropdownButton` places its list from the button's position.
