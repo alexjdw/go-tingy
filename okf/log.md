@@ -1,5 +1,10 @@
 # Directory Update Log
 
+## 2026-12-22 (SGF format, insert mode)
+
+- **New** - `puzzles/sgf-format.md`: every property the app reads and writes (standard ones with their meaning here, the private `OE`, `GFMODE`, eye marks and `GFX`), tree conventions, hashing, import cleaning. Linked from the README.
+- **New** - `editor/insert-mode.md`: the Editor's Insert toggle puts moves between the current move and the ones after it.
+
 ## 2026-12-18 (fireworks, collection buttons)
 
 - **Update** - `study/study-engine.md`: fireworks on a solve, drawn behind the board. Collection buttons are rounded pills with a book emoji (folders get a folder emoji).

@@ -27,11 +27,13 @@ description: 'What the Go Flashcards app does and the rules for changing it, for
 - [Broken puzzles](puzzles/broken-puzzles.md) - Mark a puzzle as not correct; review them in Settings.
 - [Diagram the situation (eyes)](puzzles/diagram-eyes.md) - Eye marks, areas and the solving stage.
 - [Marks, labels, arrows and territory](puzzles/marks-and-graphics.md) - Editor markup and GFX.
+- [SGF format](puzzles/sgf-format.md) - Properties the app reads and writes, private ones, cleaning on import.
 - [Puzzle hash (sgfHash)](puzzles/sgf-hash.md) - Canonical hash for duplicates.
 - [Exporting a puzzle](puzzles/export-sgf.md) - Export SGF from the + menu.
 - [Quiz questions](puzzles/quiz-questions.md) - Multiple choice questions.
 - [Teacher lessons](puzzles/teacher-lessons.md) - Create Lessons flow.
 - [Leaving an editor](editor/discard-changes.md) - The Discard changes guard.
+- [Insert mode](editor/insert-mode.md) - Moves go between the current move and the ones after it.
 
 # Sync
 

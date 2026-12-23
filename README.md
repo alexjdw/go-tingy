@@ -83,7 +83,9 @@ See `AGENTS.md` for the project layout and conventions.
 
 ## SGF conventions
 
-Standard SGF, plus a few markers that say which moves are right or wrong:
+Standard SGF, plus a few markers that say which moves are right or wrong. Everything the app adds beyond the standard (open
+edges, study mode, eye marks, arrows and territory, count boxes) is in
+[SGF format: what this app reads and writes](okf/puzzles/sgf-format.md).
 
 | Marker                                                        | Meaning                                                                                                                                                                                                                                     |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

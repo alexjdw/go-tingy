@@ -13,6 +13,7 @@ import { CategoryField } from '../components/CategoryField';
 import { type Check, CheckPanel } from '../components/CheckPanel';
 import { EnginePanel } from '../components/EnginePanel';
 import { TreeView } from '../components/TreeView';
+import { InfoTitle } from '../components/InfoTitle';
 import { Btn, theme, themed } from '../components/theme';
 import { type useEngine } from '../engine';
 
@@ -26,6 +27,8 @@ export interface TreePanelProps {
   first: Color;
   setFirst: (c: Color) => void;
   setSwap: Dispatch<SetStateAction<boolean>>;
+  insert: boolean;
+  setInsert: Dispatch<SetStateAction<boolean>>;
   crumbs: string[];
   treeLayout: TreeLayout;
   tools: ReturnType<typeof useBoardTools>;
@@ -59,19 +62,37 @@ export interface TreePanelProps {
 }
 
 export function EditorTreePanel(P: TreePanelProps) {
-  const { root, cursor, setCursor, dims, nextColor, first, setFirst, setSwap, crumbs, treeLayout, tools, engine } = P;
+  const { root, cursor, setCursor, dims, nextColor, first, setFirst, setSwap, insert, setInsert } = P;
+  const { crumbs, treeLayout, tools, engine } = P;
   const { ai, aiOn, setAi, aiBusy, aiNote, setAiNote, autoMark, setAutoMark, askEngine, force } = P;
   const { title, setTitle, id, problems, categoryDraft, setCategoryDraft, error, check, setCheck, signature } = P;
   const { jumpToKey, finish, save, setMark, setComment, deleteNode } = P;
   const { tool } = tools;
   return (
     <View style={styles.panel}>
-      <Text style={styles.hint}>Tap to play {nextColor === 'B' ? 'Black' : 'White'}.</Text>
+      {insert ? (
+        <InfoTitle
+          title={`Tap to insert ${nextColor === 'B' ? 'Black' : 'White'}.`}
+          titleStyle={styles.hint}
+          tip="Insert mode: a move goes in right after this one, and the moves that followed come after it. Turn it off to add a branch instead."
+        />
+      ) : (
+        <Text style={styles.hint}>Tap to play {nextColor === 'B' ? 'Black' : 'White'}.</Text>
+      )}
       <Text style={styles.crumbs}>{crumbs.length ? crumbs.join('  →  ') : 'Start position'}</Text>
       <TreeView layout={treeLayout} current={cursor} onSelect={setCursor} />
 
       <View style={styles.row}>
         <Btn label="Move" kind={tool === 'move' ? 'solid' : 'ghost'} onPress={() => tools.setTool('move')} />
+        <Btn
+          label="Insert"
+          kind={insert ? 'solid' : 'ghost'}
+          accessibilityLabel={insert ? 'Insert mode: on' : 'Insert mode: off'}
+          onPress={() => {
+            setInsert((v) => !v);
+            tools.setTool('move');
+          }}
+        />
         <MarkToolButtons tools={tools} />
         <Btn label={`Next: ${nextColor === 'B' ? 'White' : 'Black'}`} kind="ghost" onPress={() => setSwap((v) => !v)} />
       </View>

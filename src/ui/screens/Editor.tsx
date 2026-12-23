@@ -8,6 +8,7 @@ import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import type { QuizCategory } from '../../core/quiz/categories';
 import { changedCategories } from '../../core/quiz/draft';
+import { addMove, insertWarning } from '../../core/sgf/insert';
 import { Board } from '../../core/go/board';
 import {
   type Color,
@@ -102,6 +103,8 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
   const [cursor, setCursor] = useState<SgfNode>(root);
   const [first, setFirst] = useState<Color>(init?.first ?? 'B');
   const [swap, setSwap] = useState(false);
+  /** Insert mode: a move goes between the current node and the moves after it, which then follow it. */
+  const [insert, setInsert] = useState(false);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [error, setError] = useState('');
   // the puzzle's id is settled when the editor opens, so that categories can refer to a puzzle not saved yet
@@ -261,17 +264,13 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
     if (tool !== 'move') return tools.mark(p);
 
     if (aiBusy) return; // KataGo is still answering the last move
-    if (!board.play(p, nextColor)) return; // occupied, suicide or ko
-    const sg = pointToSgf(p);
-    let node = cursor.children.find((c) => c.props[nextColor]?.[0] === sg);
-    const created = !node;
-    if (!node) {
-      node = { props: { [nextColor]: [sg] }, children: [], parent: cursor };
-      cursor.children.push(node);
-    }
+    const played = board.play(p, nextColor);
+    if (!played) return; // occupied, suicide or ko
+    const { node, created } = addMove(cursor, nextColor, pointToSgf(p), insert);
     setCheck(null);
     setCursor(node);
-    if (created && aiOn) void exchange(node, nextColor);
+    if (created && insert) setError(insertWarning(node, played.board, dims));
+    else if (created && aiOn) void exchange(node, nextColor);
     setSwap(false);
   };
 
@@ -429,7 +428,8 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
 
       {step === 'tree' && (
         <EditorTreePanel
-          {...{ root, cursor, setCursor, dims, nextColor, first, setFirst, setSwap, crumbs, treeLayout, tools, engine }}
+          {...{ root, cursor, setCursor, dims, nextColor, first, setFirst, setSwap, insert, setInsert }}
+          {...{ crumbs, treeLayout, tools, engine }}
           {...{ ai, aiOn, setAi, aiBusy, aiNote, setAiNote, autoMark, setAutoMark, askEngine, force }}
           {...{ title, setTitle, id, problems, categoryDraft, setCategoryDraft, error, check, setCheck, signature }}
           {...{ jumpToKey, finish, save, setMark, setComment, deleteNode }}
