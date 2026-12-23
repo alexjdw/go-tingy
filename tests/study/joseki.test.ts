@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { StudyEngine, hasSecondSide } from '../../src/domain/study/engine';
+import { StudyEngine } from '../../src/domain/study/engine';
+import { hasSecondSide } from '../../src/domain/study/lines';
 import { pt } from '../lib/helpers';
 
 // A joseki: B pd, W qf, B qc, W rc.  (one line, then a branch for White's second move)

@@ -1,6 +1,7 @@
 import { type Board } from '../../core/go/board';
 import { initialBoard } from '../../core/go/setup';
 import { type Graphics, NO_GRAPHICS, readGraphics } from '../../core/sgf/graphics';
+import { doublePassEnd, doublePassStart } from '../../core/sgf/doublePass';
 import { MARK_KINDS, type MarkKind, splitLabel } from '../../core/sgf/markup';
 import { type EyeTarget, type PlacedMark, DIAGRAM_KINDS, checkDiagram, diagramTargets } from './eyes';
 import { preferredChild, solutionKids } from './lines';
@@ -34,6 +35,8 @@ export type Phase = 'replay' | 'mark' | 'play';
 
 /** How long a screen waits between the player's stone and the opponent's reply, so the reply is seen coming. */
 export const REPLY_DELAY_MS = 200;
+/** How long a double pass stays on the screen before the next step, so that its marks and comment can be read. */
+export const DOUBLE_PASS_PAUSE_MS = 1500;
 
 export interface EngineOptions {
   markChoices?: Tri;
@@ -327,7 +330,12 @@ export class StudyEngine {
     this.pendingReply = null; // a reply that had not been played yet is dropped with the move it answered
     let prev = this.history.pop()!;
     // rewind to before the learner's last move, skipping the opponent's reply
-    while (prev.toPlay !== this.playerColor && this.history.length) prev = this.history.pop()!;
+    // (and past the position where a double pass is still to be played: the player cannot move there)
+    while (
+      (prev.toPlay !== this.playerColor || (prev.node && this.nextAutomatic(prev.node, prev.toPlay))) &&
+      this.history.length
+    )
+      prev = this.history.pop()!;
     this.snap = prev;
   }
 
@@ -348,14 +356,17 @@ export class StudyEngine {
   back(): boolean {
     if (!this.canBack) return false;
     const n = this.snap.node;
-    if (n?.parent) return this.jumpTo(n.parent);
+    // a double pass is one step: back from its end goes to the node before it
+    if (n?.parent) return this.jumpTo(doublePassStart(n, this.dims)?.parent ?? n.parent);
     this.snap = this.history.pop()!;
     return true;
   }
 
   /** One step forward along the preferred branch (see `preferredChild`). */
   forward(): boolean {
-    const child = this.snap.node && this.canForward ? preferredChild(this.snap.node) : null;
+    const next = this.snap.node && this.canForward ? preferredChild(this.snap.node) : null;
+    // a double pass is one step: forward goes over both passes
+    const child = next && (doublePassEnd(next, this.dims) ?? next);
     if (!child || !this.jumpTo(child)) return false;
     if (this.snap.last) this.placed++;
     return true;
@@ -521,29 +532,16 @@ export class StudyEngine {
     }
     this.playerMoves++;
     const opp = other(s.toPlay);
-    let board = res.board;
-    let cur = match;
-    let msg = comment(match);
-    this.commit({ board, node: cur, toPlay: opp, last: p, status: 'playing', message: msg });
-    if (cur.children.length === 0) return this.finishLine(msg);
-    const reply = this.pickReply(cur);
-    const m = reply && nodeMove(reply, this.dims);
-    if (deferReply && reply && m) {
-      this.pendingReply = reply;
-      return 'ok';
-    }
-    if (reply && m) {
-      const r = board.play(m.point, m.color);
-      if (r) {
-        board = r.board;
-        cur = reply;
-        // the reply is now the move on the board, so only its comment shows (not the player's move's)
-        msg = comment(reply);
-        this.commit({ board, node: cur, toPlay: this.playerColor, last: m.point, status: 'playing', message: msg });
-      }
-    }
-    if (cur.children.length === 0) return this.finishLine(msg);
-    return 'ok';
+    const msg = comment(match);
+    this.commit({ board: res.board, node: match, toPlay: opp, last: p, status: 'playing', message: msg });
+    if (match.children.length === 0) return this.finishLine(msg);
+    const reply = this.pickReply(match);
+    if (!reply || !nodeMove(reply, this.dims)) return 'ok';
+    this.pendingReply = reply;
+    if (deferReply) return 'ok';
+    let result: 'none' | 'ok' | 'solved' = 'ok';
+    while (this.pendingReply) result = this.playReply();
+    return result === 'solved' ? 'solved' : 'ok';
   }
 
   /** The marking of the eyes after the correct stamp: the maker's targets and what the player has put down so far. */
@@ -612,24 +610,47 @@ export class StudyEngine {
     return 'wrong';
   }
 
-  /** Play the opponent's reply that `play(p, { deferReply: true })` left waiting: 'solved' if it ends the line. */
+  /**
+   * Play the next step the engine takes by itself, which `play(p, { deferReply: true })` left waiting: the opponent's reply, or a
+   * double pass (both passes at once: the position stays, the marks and comment change). 'solved' if it ends the line. Another
+   * step may follow (see `replyPending`): a double pass is followed by the move of the side that is to play, and by more
+   * double passes.
+   */
   playReply(): 'none' | 'ok' | 'solved' {
     const reply = this.pendingReply;
     this.pendingReply = null;
     const m = reply && nodeMove(reply, this.dims);
     const r = reply && m ? this.snap.board.play(m.point, m.color) : null;
     if (!reply || !m || !r) return 'none';
-    const msg = comment(reply);
+    const end = doublePassEnd(reply, this.dims);
+    const node = end ?? reply;
+    const msg = comment(node);
     this.commit({
       board: r.board,
-      node: reply,
-      toPlay: this.playerColor,
+      node,
+      toPlay: end ? other(nodeMove(end, this.dims)!.color) : this.playerColor,
       last: m.point,
       status: 'playing',
       message: msg,
     });
-    if (reply.children.length === 0) return this.finishLine(msg);
+    if (node.children.length === 0) return this.finishLine(msg);
+    this.pendingReply = this.nextAutomatic(node, this.snap.toPlay);
     return 'ok';
+  }
+
+  /** Did the last step go over a double pass? A screen lingers on it, so that its marks can be read. */
+  get afterDoublePass(): boolean {
+    return !!this.snap.node && doublePassStart(this.snap.node, this.dims) !== null;
+  }
+
+  /**
+   * The step after `node` that the engine plays by itself: a double pass that follows (whoever is to move), and the opponent's
+   * move after one. Null when it is the player's turn to move.
+   */
+  private nextAutomatic(node: SgfNode, toPlay: Color): SgfNode | null {
+    if (toPlay !== this.playerColor) return this.pickReply(node);
+    const kid = node.children.length === 1 ? node.children[0] : null;
+    return kid && doublePassEnd(kid, this.dims) ? kid : null;
   }
 
   private playExplore(p: Point): 'illegal' | 'ok' {
@@ -668,15 +689,5 @@ export class StudyEngine {
    */
   attempt(elapsedMs: number): Attempt {
     return { correct: this.mistakes === 0, ms: elapsedMs, parMs: this.parMs(), at: Date.now() };
-  }
-}
-
-/** Can a puzzle be played from the second side too (joseki mode)? It needs a first move that has a reply. */
-export function hasSecondSide(sgf: string): boolean {
-  try {
-    const root = parseSgf(sgf);
-    return solutionKids(root, boardDims(root), firstMoveColor(root)).some((k) => k.children.length > 0);
-  } catch {
-    return false;
   }
 }

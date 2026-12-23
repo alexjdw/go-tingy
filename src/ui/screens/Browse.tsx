@@ -235,10 +235,12 @@ export function Browse({
         onFromGame={() => onFromGame(here)}
         onCollection={() => setNaming('')}
         onImportSgf={() => onImport(here)}
+        onMoveHere={here ? () => setMoving({ to: here, from: {} }) : undefined}
+        onImportOgs={() => onImport(here, true)}
         orderLabel={ADDED_LABEL[order]}
         onOrder={changeOrder}
         mine={mine.length}
-        onExport={() => void exportPuzzles(mine, active ?? 'My puzzles')}
+        onExport={() => void exportPuzzles(mine, active ?? 'My puzzles', joseki)}
       />
       {naming !== null && (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -289,13 +291,7 @@ export function Browse({
           />
         </View>
       ) : null}
-      {here && (
-        <HereButtons
-          onMove={() => setMoving({ to: here, from: {} })}
-          onOgs={() => onImport(here, true)}
-          onSync={sync}
-        />
-      )}
+      {sync && <HereButtons onSync={sync} />}
       {addTo && active && shown.length > 0 && (
         <View style={{ flexDirection: 'row' }}>
           {missing.length > 0 ? (
@@ -439,7 +435,7 @@ export function Browse({
         joseki={menu ? joseki.includes(menu.id) : false}
         onJosekiChange={(on) => menu && onJosekiChange(menu.id, on)}
         onToggle={(category, on) => menu && onToggleCategory(menu.id, category, on)}
-        onExport={menu ? () => void exportPuzzle(menu) : undefined}
+        onExport={menu ? () => void exportPuzzle(menu, joseki) : undefined}
         onLink={
           menu && onLink
             ? () => {

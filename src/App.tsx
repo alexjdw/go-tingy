@@ -53,7 +53,7 @@ export default function App() {
     problems: everything,
     onLeaveSkillbuilder: () => app.backup(learningSlice),
   });
-  const { actions, lesson, setOgsId, setOgsBatch, markMine } = useAppActions({
+  const { actions, lesson, setOgsId, setOgsBatch, markMine, addImported } = useAppActions({
     app,
     data,
     problems,
@@ -62,7 +62,13 @@ export default function App() {
     back,
     swap,
   });
-  const ogs = useOgsUi({ library: custom, onSent: setOgsId, onSentMany: setOgsBatch, onMine: markMine });
+  const ogs = useOgsUi({
+    library: custom,
+    onSent: setOgsId,
+    onSentMany: setOgsBatch,
+    onImported: addImported,
+    onMine: markMine,
+  });
 
   // Keep the player's data in step with their Google Drive (web only; see src/sync and src/ui/useSync.ts).
   const sync = useSync({

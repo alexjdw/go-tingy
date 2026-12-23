@@ -18,7 +18,7 @@ folders inside the chosen one; Browse can rename, delete and hide a collection. 
 names of made collections are stored (`collections.v1`, synced as `Snapshot.collections`), so they stay while empty.
 With a collection chosen, With Settings > Fun extras on (the default), collections are books on a shelf (`Book.tsx`: a cover colored from the name, its title and count, the open one pulled out, a plank under each row); with it off they are plain buttons. "All puzzles" and the hidden-collections button stay buttons above the shelf. Tap, double tap and long press work as before.
 
-**Import Puzzles ▾** has two choices: **Local Puzzles** shows the player's own puzzles to move in or out (built-in ones cannot
+**Import Puzzles ▾** sits next to **New ▾** at the top of Browse. It has two choices: **Local Puzzles** (only with a collection or folder open, to move puzzles into) shows the player's own puzzles to move in or out (built-in ones cannot
 be moved), and **From OGS** opens the import screen on its OGS link. The **New ▾** button of Browse holds New puzzle, New question, New from game, New collection and Import SGF files. New puzzle, New from game and Import put their puzzles there; Browse comes back to it afterwards
 (`place` on the browse screen). Hidden names are `Settings.hiddenCollections` (synced): Browse (and Add puzzles) leaves
 them out, "All puzzles", Export mine and Move puzzles here included, until the "Hidden collections" chip is chosen.

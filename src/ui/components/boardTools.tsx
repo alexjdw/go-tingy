@@ -20,6 +20,7 @@ export function MarkToolButtons({ tools }: { tools: BoardTools }) {
       <Btn label="Text…" accessibilityLabel="Text label" kind={kind('text')} onPress={() => setTool('text')} />
       <Btn label="Arrow" kind={kind('arrow')} onPress={() => setTool('arrow')} />
       <Btn label="Territory" kind={kind('territory')} onPress={() => setTool('territory')} />
+      <Btn label="Count box" kind={kind('count')} onPress={() => setTool('count')} />
       <Btn
         label={tools.diagramRow ? 'Diagram marks ▴' : 'Diagram marks ▾'}
         accessibilityLabel="Diagram marks"
@@ -57,6 +58,19 @@ export function ToolOptions({
             placeholder={`Label text or emoji (up to ${MAX_LABEL} characters)`}
             placeholderTextColor={theme.muted}
             accessibilityLabel="Label text"
+            style={[styles.input, { flex: 1 }]}
+            maxLength={MAX_LABEL * 2}
+          />
+        </View>
+      ) : null}
+      {tool === 'count' ? (
+        <View style={styles.row}>
+          <TextInput
+            value={tools.countLabel}
+            onChangeText={tools.setCountLabel}
+            placeholder={`Box label (optional, up to ${MAX_LABEL} characters)`}
+            placeholderTextColor={theme.muted}
+            accessibilityLabel="Box label"
             style={[styles.input, { flex: 1 }]}
             maxLength={MAX_LABEL * 2}
           />
@@ -106,9 +120,11 @@ export function ToolOptions({
             ? tools.eyeMark
               ? 'Tap the points of this eye one by one, or drag a box over them: each is joined back to the eye mark. Tap points already in the eye to take them out. To draw the area again, take the eye mark off and put it on again.'
               : 'Put an eye, half eye or ko eye mark on the board first: then you mark the points of its eye.'
-            : tool === 'territory'
-              ? 'Tap points one by one, then Fill shape (or tap the first again) or Finish line (or tap the last again). Drag for a box. Whole shades the cell as territory; ⅔ and ⅓ paint smaller squares to show influence. Selecting points shaded the same way again takes the shade off.'
-              : 'Drag from the start of the arrow to its end, or tap both. Tap one point twice to remove its arrows.'}
+            : tool === 'count'
+              ? 'Drag a box (or tap one point): it counts the empty points inside it and shows the label above, even while you drag. Drawing the same box again takes it off.'
+              : tool === 'territory'
+                ? 'Tap points one by one, then Fill shape (or tap the first again) or Finish line (or tap the last again). Drag for a box. Whole shades the cell as territory; ⅔ and ⅓ paint smaller squares to show influence. Selecting points shaded the same way again takes the shade off.'
+                : 'Drag from the start of the arrow to its end, or tap both. Tap one point twice to remove its arrows.'}
         </Text>
       ) : null}
       {tools.hasGraphics ? (

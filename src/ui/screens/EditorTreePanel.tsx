@@ -6,6 +6,8 @@ import { Text, TextInput } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import type { QuizCategory } from '../../core/quiz/categories';
 import { type Color, type Dims, type SgfNode, coordName, nodeMove } from '../../core/sgf/parser';
+import { doublePassEnd } from '../../core/sgf/doublePass';
+import { STUDY_MODES, type StudyMode, setStudyMode, studyModeOf } from '../../core/sgf/studyMode';
 import { type Mark, markOf } from './editorMarks';
 import { MarkToolButtons, ToolOptions } from '../components/boardTools';
 import type { useBoardTools } from '../components/useBoardTools';
@@ -29,6 +31,7 @@ export interface TreePanelProps {
   setSwap: Dispatch<SetStateAction<boolean>>;
   insert: boolean;
   setInsert: Dispatch<SetStateAction<boolean>>;
+  doublePass: () => void;
   crumbs: string[];
   treeLayout: TreeLayout;
   tools: ReturnType<typeof useBoardTools>;
@@ -61,9 +64,31 @@ export interface TreePanelProps {
   deleteNode: () => void;
 }
 
+const MODE_NAMES: Record<StudyMode, string> = { puzzle: 'Puzzle', joseki: 'Joseki', explore: 'Explore' };
+const MODE_HINTS: Record<StudyMode, string> = {
+  puzzle: 'A regular puzzle: the player finds the right moves.',
+  joseki: 'Played from both sides. Written in the file, so it opens in joseki mode after an import.',
+  explore: 'Opens in free exploration, to walk the tree (a tutorial, say). Written in the file.',
+};
+
 export function EditorTreePanel(P: TreePanelProps) {
-  const { root, cursor, setCursor, dims, nextColor, first, setFirst, setSwap, insert, setInsert } = P;
-  const { crumbs, treeLayout, tools, engine } = P;
+  const {
+    doublePass,
+    root,
+    cursor,
+    setCursor,
+    dims,
+    nextColor,
+    first,
+    setFirst,
+    setSwap,
+    insert,
+    setInsert,
+    crumbs,
+    treeLayout,
+    tools,
+    engine,
+  } = P;
   const { ai, aiOn, setAi, aiBusy, aiNote, setAiNote, autoMark, setAutoMark, askEngine, force } = P;
   const { title, setTitle, id, problems, categoryDraft, setCategoryDraft, error, check, setCheck, signature } = P;
   const { jumpToKey, finish, save, setMark, setComment, deleteNode } = P;
@@ -95,6 +120,7 @@ export function EditorTreePanel(P: TreePanelProps) {
         />
         <MarkToolButtons tools={tools} />
         <Btn label={`Next: ${nextColor === 'B' ? 'White' : 'Black'}`} kind="ghost" onPress={() => setSwap((v) => !v)} />
+        <Btn label="Double pass" kind="ghost" accessibilityLabel="Add a double pass" onPress={doublePass} />
       </View>
       <ToolOptions tools={tools} />
       {root.children.length === 0 && cursor === root ? (
@@ -180,7 +206,7 @@ export function EditorTreePanel(P: TreePanelProps) {
               <Btn
                 key={i}
                 kind="ghost"
-                label={`${m.color === 'B' ? '●' : '○'} ${m.point ? coordName(m.point, dims) : 'pass'}${mk === 'correct' ? ' ✓' : mk === 'incorrect' ? ' ✗' : ''}`}
+                label={`${doublePassEnd(c, dims) ? '○● double pass' : `${m.color === 'B' ? '●' : '○'} ${m.point ? coordName(m.point, dims) : 'pass'}`}${mk === 'correct' ? ' ✓' : mk === 'incorrect' ? ' ✗' : ''}`}
                 onPress={() => setCursor(c)}
               />
             );
@@ -205,6 +231,22 @@ export function EditorTreePanel(P: TreePanelProps) {
         placeholderTextColor={theme.muted}
         style={styles.input}
       />
+      <View style={styles.row}>
+        <Text style={styles.hint}>Opens as:</Text>
+        {STUDY_MODES.map((m) => (
+          <Btn
+            key={m}
+            label={MODE_NAMES[m]}
+            kind={studyModeOf(root) === m ? 'solid' : 'ghost'}
+            accessibilityLabel={`Opens as ${MODE_NAMES[m]}`}
+            onPress={() => {
+              setStudyMode(root, m);
+              force();
+            }}
+          />
+        ))}
+      </View>
+      <Text style={styles.hint}>{MODE_HINTS[studyModeOf(root)]}</Text>
       <CategoryField
         puzzleId={id}
         title={title}

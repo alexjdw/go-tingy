@@ -4,7 +4,7 @@ import type { Board as GoBoard } from '../../core/go/board';
 import { SURFACES, circlePath, hashText, stoneLook } from '../../core/go/look';
 import { type Graphics, NO_GRAPHICS } from '../../core/sgf/graphics';
 import { BoardDefs } from './BoardDefs';
-import { Arrows, EyeWisps, TerritoryShade } from './BoardGraphics';
+import { GraphicsOverlay, TerritoryShade } from './BoardGraphics';
 import { LookContext } from './look';
 import { type PlacedStone, TexturedStones, Wood } from './Textures';
 import type { Markup } from '../../domain/study/engine';
@@ -365,8 +365,7 @@ export function BoardView({
         }
       })}
 
-      <EyeWisps eyes={graphics.eyes} still={paper} cell={cell} px={px} py={py} />
-      <Arrows arrows={graphics.arrows} still={paper} cell={cell} px={px} py={py} />
+      <GraphicsOverlay graphics={graphics} still={paper} occupied={(p) => !!board.get(p)} cell={cell} px={px} py={py} />
 
       {/* Touch targets: per-intersection so it works identically on web and native. */}
       {!disabled &&

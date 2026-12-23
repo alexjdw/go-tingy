@@ -3,6 +3,7 @@ import type { QuizCategory } from '../../core/quiz/categories';
 import type { Category, LearningState } from '../../domain/progress/learning';
 import type { Attempt, ProgressMap } from '../../domain/progress/skill';
 import type { CollectionLink, LinkStamp } from '../../domain/progress/collectionLinks';
+import type { OgsLink } from '../../ogs/api';
 import type { Placement } from '../../core/sgf/folders';
 import type { LessonFlow } from '../../core/sgf/lessonFlow';
 import type { Settings } from '../../domain/settings/types';
@@ -72,6 +73,8 @@ export interface AppActions {
   /** Send one puzzle to OGS (signing in first if need be); undefined where OGS is not available. */
   sendToOgs?: (p: Problem) => void;
   shareToOgs?: (name: string, ids: string[]) => void;
+  /** Take a puzzle or collection from OGS in the background; false when another OGS task is still running. */
+  importFromOgs?: (link: OgsLink, into?: string) => boolean;
   ogs?: { user: string | null; error: string; signIn(): void; signOut(): void };
 }
 

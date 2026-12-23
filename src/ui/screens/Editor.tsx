@@ -2,7 +2,7 @@
  * The puzzle being edited is a mutable SgfNode tree held in state, and every edit mutates it and then calls
  * force() to re-render. Making this immutable (copy-on-write nodes) is a worthwhile refactor, but until then
  * the compiler-oriented immutability rule can't apply here. */
-import { useCallback, useMemo, useReducer, useState } from 'react';
+import { useMemo, useReducer, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
@@ -28,6 +28,8 @@ import {
   toSgf,
 } from '../../core/sgf/parser';
 import { fullViewport } from '../../core/go/viewport';
+import { useTreeEdits } from './useTreeEdits';
+import { setStudyMode, studyModeOf } from '../../core/sgf/studyMode';
 import { readGraphics } from '../../core/sgf/graphics';
 import { diagramTargets } from '../../domain/study/eyes';
 import { resizeSetup, writeBoardProps } from '../../core/sgf/editing';
@@ -42,7 +44,7 @@ import { DiscardPrompt } from '../components/DiscardPrompt';
 import { useDiscardGuard } from '../useDiscardGuard';
 import { DragLayer } from '../components/DragLayer';
 import type { Check } from '../components/CheckPanel';
-import { type Mark, crumbOf } from './editorMarks';
+import { crumbOf } from './editorMarks';
 import { EditorTreePanel } from './EditorTreePanel';
 import { Btn, theme, themed } from '../components/theme';
 import { useEngine } from '../engine';
@@ -71,11 +73,13 @@ interface Props {
   /** the library and the quiz categories, for the optional category field */
   problems?: Problem[];
   categories?: QuizCategory[];
+  /** the ids of the puzzles in joseki mode: such a puzzle opens with "Opens as" on Joseki */
+  joseki?: string[];
   /** `categories` is given when the author changed them */
   onSave: (p: Problem, categories?: QuizCategory[]) => void;
 }
 
-export function Editor({ initial, onCancel, onSave, problems = [], categories = [] }: Props) {
+export function Editor({ initial, onCancel, onSave, problems = [], categories = [], joseki = [] }: Props) {
   const { width } = useWindowDimensions();
   const boardW = Math.min(width - 24, 560);
 
@@ -89,8 +93,10 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
     const first = firstMoveColor(root);
     delete root.props.AB;
     delete root.props.AW;
+    // the player's own joseki switch counts as the puzzle's mode until the author says otherwise
+    if (joseki.includes(initial.id) && studyModeOf(root) === 'puzzle') setStudyMode(root, 'joseki');
     return { root, dims, open, black, white, first };
-  }, [initial]);
+  }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [, force] = useReducer((n: number) => n + 1, 0);
   const [step, setStep] = useState<Step>(init ? 'tree' : 'size');
@@ -159,14 +165,14 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
   // The picture of the tree is laid out again only when its moves or marks change (the tree is edited in place).
   const signature = treeSignature(root);
   const treeLayout = useMemo(() => layoutTree(root, dims), [signature, dims]); // eslint-disable-line react-hooks/exhaustive-deps
-  const stepBack = useCallback(() => {
-    if (cursor.parent) setCursor(cursor.parent);
-  }, [cursor]);
-  const stepForward = useCallback(() => {
-    const next = preferredChild(cursor);
-    if (next) setCursor(next);
-  }, [cursor]);
-  useArrowKeys(step === 'tree' ? { onLeft: stepBack, onRight: stepForward } : null);
+  useArrowKeys(
+    step === 'tree'
+      ? {
+          onLeft: () => cursor.parent && setCursor(cursor.parent),
+          onRight: () => setCursor(preferredChild(cursor) ?? cursor),
+        }
+      : null,
+  );
 
   const engine = useEngine([cursor, nextColor, step]);
   const aiOn = engine.available && engine.status?.ready === true && ai;
@@ -246,14 +252,11 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
   };
 
   const toggleStone = (p: Point, color: Color) => {
-    const mine = color === 'B' ? black : white;
-    const set = color === 'B' ? setBlack : setWhite;
-    const otherSet = color === 'B' ? setWhite : setBlack;
-    if (mine.some((q) => q.x === p.x && q.y === p.y)) set(mine.filter((q) => !(q.x === p.x && q.y === p.y)));
-    else {
-      set([...mine, p]);
-      otherSet((o) => o.filter((q) => !(q.x === p.x && q.y === p.y)));
-    }
+    const at = (q: Point) => q.x === p.x && q.y === p.y;
+    const [set, otherSet] = color === 'B' ? [setBlack, setWhite] : [setWhite, setBlack];
+    const had = (color === 'B' ? black : white).some(at);
+    set((l) => (had ? l.filter((q) => !at(q)) : [...l, p]));
+    if (!had) otherSet((l) => l.filter((q) => !at(q)));
   };
 
   const tap = (p: Point) => {
@@ -283,27 +286,8 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
     tools.select(from, to);
   };
 
-  const setMark = (m: Mark) => {
-    if (cursor === root) return;
-    delete cursor.props.TE;
-    delete cursor.props.BM;
-    if (m === 'correct') cursor.props.TE = ['1'];
-    if (m === 'incorrect') cursor.props.BM = ['1'];
-    force();
-  };
-
-  const setComment = (t: string) => {
-    if (t) cursor.props.C = [t];
-    else delete cursor.props.C;
-    force();
-  };
-
-  const deleteNode = () => {
-    if (cursor === root || !cursor.parent) return;
-    const parent = cursor.parent;
-    parent.children = parent.children.filter((c) => c !== cursor);
-    setCursor(parent);
-  };
+  const edits = { root, cursor, setCursor, nextColor, force, busy: aiBusy, setError, setCheck, setSwap };
+  const { doublePass, setMark, setComment, deleteNode } = useTreeEdits(edits);
 
   /** The puzzle as it would be saved, or null (with the reason shown) if it is not ready. The tree itself is not touched. */
   const build = (): Problem | null => {
@@ -358,7 +342,7 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
   };
 
   const stepIdx = STEPS.indexOf(step);
-  const crumbs = path.map((n) => crumbOf(n, dims));
+  const crumbs = path.map((n) => crumbOf(n, dims)).filter(Boolean);
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
@@ -428,8 +412,23 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
 
       {step === 'tree' && (
         <EditorTreePanel
-          {...{ root, cursor, setCursor, dims, nextColor, first, setFirst, setSwap, insert, setInsert }}
-          {...{ crumbs, treeLayout, tools, engine }}
+          {...{
+            doublePass,
+            root,
+            cursor,
+            setCursor,
+            dims,
+            nextColor,
+            first,
+            setFirst,
+            setSwap,
+            insert,
+            setInsert,
+            crumbs,
+            treeLayout,
+            tools,
+            engine,
+          }}
           {...{ ai, aiOn, setAi, aiBusy, aiNote, setAiNote, autoMark, setAutoMark, askEngine, force }}
           {...{ title, setTitle, id, problems, categoryDraft, setCategoryDraft, error, check, setCheck, signature }}
           {...{ jumpToKey, finish, save, setMark, setComment, deleteNode }}

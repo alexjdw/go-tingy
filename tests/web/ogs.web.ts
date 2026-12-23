@@ -1,11 +1,11 @@
 /**
- * Import from OGS: a puzzle or a collection is fetched by its link, turned into SGF and offered like any file. OGS is
+ * Import from OGS: a puzzle or a collection is fetched by its link in the background, turned into SGF, and added to the library. OGS is
  * stood in for by the test (no network). Run with `npm run test:web`.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import type { Page } from 'puppeteer-core';
-import { type App, click, expectText, skipWithoutChrome, sleep, startApp, pick } from '../lib/web';
+import { type App, click, clickAria, expectText, skipWithoutChrome, sleep, startApp, pick } from '../lib/web';
 
 /** Replace the text of the input with this aria-label. */
 async function typeInto(page: Page, label: string, text: string) {
@@ -77,32 +77,44 @@ describe('importing from OGS', { skip: skipWithoutChrome }, () => {
     await app?.close();
   });
 
-  it('turns a puzzle link into a puzzle ready to import', async () => {
+  it('says when a link is not an OGS link, and stays on the screen', async () => {
     const { page } = app;
-    await typeInto(page, 'OGS link', 'https://online-go.com/puzzle/45');
-    await click(page, 'Import from OGS');
-    await expectText(page, 'Problem 1');
-    await expectText(page, 'Valid');
-    await expectText(page, '9×9');
-    assert.deepEqual(asked, ['/api/v1/puzzles/45']);
-  });
-
-  it('takes a whole collection, and says when a link is not an OGS link', async () => {
-    const { page } = app;
-    await typeInto(page, 'OGS link', 'https://online-go.com/puzzle-collection/18');
-    await click(page, 'Import from OGS');
-    await expectText(page, 'Problem 2');
-    await expectText(page, 'Already in your library or this batch'); // Problem 1 again
     await typeInto(page, 'OGS link', 'https://example.com/puzzle/1');
     await click(page, 'Import from OGS');
     await expectText(page, 'not an OGS puzzle or collection link');
+    assert.deepEqual(asked, []);
   });
 
-  it('imports them into a collection named after OGS', async () => {
+  it('takes the whole collection of a puzzle link in the background, into a collection named after OGS', async () => {
     const { page } = app;
-    await click(page, 'Import 2');
-    await expectText(page, 'Name this collection');
-    await click(page, 'Import 2');
+    await typeInto(page, 'OGS link', 'https://online-go.com/puzzle/45');
+    await click(page, 'Import from OGS');
+    // back on Browse at once, with the arrow of the download in the top right corner
+    await expectText(page, 'Browse');
+    await page.waitForSelector('[aria-label^="Importing from OGS"]');
+    await expectText(page, 'Elementary problems (2)', 40_000);
+    assert.deepEqual(asked, [
+      '/api/v1/puzzles/45',
+      '/api/v1/puzzles/collections/18',
+      '/api/v1/puzzles/collections/18/puzzles/',
+    ]);
+    await page.waitForSelector('[aria-label="Importing from OGS: finished. Tap for details"]');
+    await clickAria(page, 'Importing from OGS: finished. Tap for details');
+    await expectText(page, 'Imported 2 puzzles from “Elementary problems”.');
+    await click(page, 'Done');
+    await page.waitForFunction(() => !document.querySelector('[aria-label^="Importing from OGS"]'));
+  });
+
+  it('leaves out the puzzles the library has already', async () => {
+    const { page } = app;
+    await pick(page, 'New', 'Import SGF files');
+    await typeInto(page, 'OGS link', 'https://online-go.com/puzzle-collection/18');
+    await click(page, 'Import from OGS');
+    await page.waitForSelector('[aria-label="Importing from OGS: finished. Tap for details"]', { timeout: 40_000 });
+    await clickAria(page, 'Importing from OGS: finished. Tap for details');
+    await expectText(page, 'Nothing new to import.');
+    await expectText(page, '2 already in your library');
+    await click(page, 'Done');
     await expectText(page, 'Elementary problems (2)');
     assert.deepEqual(app.errors, []);
   });

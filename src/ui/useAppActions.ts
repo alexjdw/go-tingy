@@ -23,6 +23,7 @@ import { type Category, type LearningState, setCategory, setCategoryMany } from 
 import { type Attempt, type ProgressMap, recordAttempt } from '../domain/progress/skill';
 import { type QuizCategory, mergeCategories, removePuzzles } from '../core/quiz/categories';
 import { shareKey } from '../ogs/share';
+import { readStudyMode } from '../core/sgf/studyMode';
 import type { Settings } from '../domain/settings/types';
 import type { Screen } from '../domain/nav/routes';
 import {
@@ -130,6 +131,10 @@ export function useAppActions(o: {
         ? custom.map((c) => (c.id === p.id ? p : c))
         : [...custom, { ...p, ...into }];
       await set(librarySlice, next);
+      // the editor writes the mode the puzzle has into its SGF: joseki mode follows it
+      const josekiNow = readStudyMode(p.sgf) === 'joseki';
+      if (josekiNow !== joseki.includes(p.id))
+        await set(josekiSlice, josekiNow ? [...joseki, p.id] : joseki.filter((x) => x !== p.id));
       // merged, so that categories which arrived from another device while editing are kept
       if (draft) await changeQuizCategories(mergeCategories(categories, draft, deleted));
       back();
@@ -142,6 +147,9 @@ export function useAppActions(o: {
     },
     addMany: async (items) => {
       await set(librarySlice, [...custom, ...items]);
+      // a file that says it is a joseki starts with joseki mode on (the player can switch it off)
+      const ids = items.filter((p) => readStudyMode(p.sgf) === 'joseki').map((p) => p.id);
+      if (ids.length) await set(josekiSlice, [...joseki, ...ids]);
       back();
     },
     /** Create Lessons saved: the puzzles join the library and the links the other collections. Stays on the screen. */
@@ -187,6 +195,11 @@ export function useAppActions(o: {
     linkStamp,
   };
 
+  /** Puzzles taken from OGS in the background join the library; the screen stays as it is. */
+  const addImported = async (items: Problem[]) => {
+    await set(librarySlice, [...custom, ...items]);
+  };
+
   /** A puzzle was sent to OGS: keep its id there, so the next send changes it. */
   const setOgsId = (id: string, ogsId: number) =>
     void set(
@@ -213,5 +226,5 @@ export function useAppActions(o: {
       custom.map((c) => (ids.includes(c.id) ? { ...c, mine: true } : c)),
     );
 
-  return { actions, lesson, setOgsId, setOgsBatch, markMine };
+  return { actions, lesson, setOgsId, setOgsBatch, markMine, addImported };
 }

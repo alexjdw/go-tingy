@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   GFX,
+  boxPoints,
   boxShape,
+  countEmpty,
   graphicsPoints,
   linePoints,
   readGraphics,
@@ -11,6 +13,7 @@ import {
   shade,
   shapePoints,
   toggleArrow,
+  toggleCount,
   toggleEyeArea,
 } from '../../src/core/sgf/graphics';
 import { flipColors, parseSgf, toSgf } from '../../src/core/sgf/parser';
@@ -19,6 +22,41 @@ import { StudyEngine } from '../../src/domain/study/engine';
 
 const dims = { cols: 9, rows: 9 };
 const at = (x: number, y: number) => ({ x, y });
+
+describe('counting boxes', () => {
+  it('writes a box with its label, reads it back and takes it off', () => {
+    const props: Record<string, string[]> = {};
+    toggleCount(props, at(3, 3), at(0, 0), ' Black: eyes ', dims);
+    assert.deepEqual(props[GFX], ['count:dd:aa:Black: eyes']);
+    assert.deepEqual(readGraphics(props, dims).counts, [{ from: at(3, 3), to: at(0, 0), label: 'Black: eyes' }]);
+    toggleCount(props, at(3, 3), at(0, 0), 'Black: eyes', dims);
+    assert.equal(props[GFX], undefined);
+  });
+
+  it('gives the same box a new label instead of a second box', () => {
+    const props: Record<string, string[]> = {};
+    toggleCount(props, at(0, 0), at(2, 2), 'a', dims);
+    toggleCount(props, at(0, 0), at(2, 2), 'b', dims);
+    assert.deepEqual(props[GFX], ['count:aa:cc:b']);
+    toggleCount(props, at(0, 0), at(2, 2), '', dims);
+    assert.deepEqual(props[GFX], ['count:aa:cc:']);
+  });
+
+  it('counts the points with no stone, whichever corners are given', () => {
+    const box = { from: at(3, 3), to: at(0, 1), label: '' };
+    assert.equal(boxPoints(box).length, 12);
+    const stones = new Set(['1,2', '0,3']);
+    assert.equal(
+      countEmpty(box, (p) => stones.has(`${p.x},${p.y}`)),
+      10,
+    );
+  });
+
+  it('is kept in the view, and ignores a box off the board', () => {
+    const root = parseSgf('(;SZ[9]GFX[count:ee:gg:x][count:zz:aa:y])');
+    assert.deepEqual(graphicsPoints(root, dims), [at(4, 4), at(6, 6)]);
+  });
+});
 
 describe('board graphics in the SGF', () => {
   it('draws an arrow, and takes it off again', () => {
@@ -114,7 +152,7 @@ describe('board graphics in the SGF', () => {
     const e = new StudyEngine('(;SZ[9]AB[bb]AW[cc]GFX[arrow:aa:cc];B[dd]GFX[black:ee])', 'explore');
     assert.equal(e.graphics().arrows.length, 1);
     e.play(at(3, 3));
-    assert.deepEqual(e.graphics(), { arrows: [], eyes: [], black: [at(4, 4)], white: [], influence: [] });
+    assert.deepEqual(e.graphics(), { arrows: [], counts: [], eyes: [], black: [at(4, 4)], white: [], influence: [] });
   });
 });
 

@@ -1,3 +1,4 @@
+import { doublePassEnd } from '../../core/sgf/doublePass';
 import { type Color, type Dims, type SgfNode, isCorrectNode, isWrongNode, nodeMove } from '../../core/sgf/parser';
 
 /** A node of the puzzle's tree placed on a grid: `depth` is the column, `row` the line. */
@@ -8,6 +9,8 @@ export interface LayoutNode {
   parent: LayoutNode | null;
   /** the color that played this move; null for the start position */
   color: Color | null;
+  /** a double pass (two pass nodes in the SGF), drawn as one move; `node` is its second pass */
+  double: boolean;
   mark: 'correct' | 'wrong' | null;
 }
 
@@ -30,21 +33,25 @@ export function layoutTree(root: SgfNode, dims: Dims): TreeLayout {
   let nextRow = 0;
   let cols = 1;
   const place = (node: SgfNode, depth: number, parent: LayoutNode | null): LayoutNode => {
+    // both passes of a double pass are one move on the tree: it stands for the second, which carries what follows
+    const shown = doublePassEnd(node, dims) ?? node;
     const entry: LayoutNode = {
-      node,
+      node: shown,
       depth,
       row: 0,
       parent,
       color: nodeMove(node, dims)?.color ?? null,
-      mark: isCorrectNode(node) ? 'correct' : isWrongNode(node) ? 'wrong' : null,
+      double: shown !== node,
+      mark: isCorrectNode(shown) ? 'correct' : isWrongNode(shown) ? 'wrong' : null,
     };
     nodes.push(entry);
     at.set(node, entry);
+    at.set(shown, entry);
     cols = Math.max(cols, depth + 1);
-    if (!node.children.length) {
+    if (!shown.children.length) {
       entry.row = nextRow++;
     } else {
-      node.children.forEach((c, i) => {
+      shown.children.forEach((c, i) => {
         const child = place(c, depth + 1, entry);
         if (i === 0) entry.row = child.row;
       });

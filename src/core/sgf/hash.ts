@@ -70,10 +70,10 @@ export function sha256(text: string): string {
 }
 
 /** Properties that say where or how an SGF was written, not what the puzzle is: left out of the hash. */
-const NOT_CONTENT = new Set(['GN', 'FF', 'SO']);
+const NOT_CONTENT = new Set(['GN', 'FF', 'SO', 'GFMODE']);
 
 /**
- * The SGF with its properties in a fixed order and without the game name, file format (FF) and source (SO); what two equal
+ * The SGF with its properties in a fixed order and without the game name, file format (FF), source (SO) and study mode (GFMODE); what two equal
  * puzzles share. So a puzzle imported from OGS, which adds FF[4] and its own address as SO, matches the same puzzle already in
  * the library.
  */

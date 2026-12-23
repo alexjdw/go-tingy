@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { ScrollView, type ScrollViewInstance, View } from 'react-native';
-import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { SgfNode } from '../../core/sgf/parser';
 import type { LayoutNode, TreeLayout } from '../../domain/study/treeLayout';
 import { FONT_HEAVY } from '../fonts';
@@ -58,7 +58,12 @@ const Drawing = memo(function Drawing({
         const black = n.color === 'B';
         return (
           <G key={`n${i}`}>
-            {n.color ? (
+            {n.double ? (
+              <>
+                <Circle cx={cx(n)} cy={cy(n)} r={R} fill="#eeeee9" stroke={ring ?? '#555'} strokeWidth={ring ? 3 : 1} />
+                <Path d={`M ${cx(n)} ${cy(n) - R} A ${R} ${R} 0 0 0 ${cx(n)} ${cy(n) + R} Z`} fill="#181a1f" />
+              </>
+            ) : n.color ? (
               <Circle
                 cx={cx(n)}
                 cy={cy(n)}
@@ -77,7 +82,7 @@ const Drawing = memo(function Drawing({
                 fill={theme.muted}
               />
             )}
-            {n.color ? (
+            {n.color && !n.double ? (
               <SvgText
                 x={cx(n)}
                 y={cy(n) + 3.5}

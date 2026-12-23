@@ -57,8 +57,16 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run `npm run check` (typecheck + lint + format check + tests) before declaring any task done. It runs the four at once
-with caches (`scripts/check.mjs`); `npm run check:full` ignores the caches: use it before a release.
+**Do not run `npm run check` while working.** It takes 1 to 2 minutes, and the git pre-commit hook (`.githooks/pre-commit`,
+installed by `npm install`, or `node scripts/install-hooks.mjs`) runs it before every commit, so a commit cannot pass with a
+failure. While working, run only what the change touches:
+
+- one feature: `npm run test:area -- study ogs` runs the unit and browser tests of those areas (`--unit` skips the browser ones; no area lists them, defined in `scripts/lib/testAreas.ts`)
+- one unit test file: `npm run test:file -- tests/sgf/hash.test.ts` (several files can follow); a web test: `npm run test:web -- <stems>`
+- types, when a signature changed: `npx tsc --noEmit`; lint or format of the files changed: `npx eslint <files>`, `npx prettier --write <files>` (never a whole directory)
+
+`npm run check` (typecheck + lint + format check + tests, all at once, with caches in `scripts/check.mjs`) can still be run by
+hand; `npm run check:full` ignores the caches: use it before a release. `git commit --no-verify` skips the hook once.
 
 ## Building with EAS
 

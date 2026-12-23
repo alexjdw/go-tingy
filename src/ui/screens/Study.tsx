@@ -4,7 +4,8 @@ import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
 import { DIAGRAM_MARKS } from '../../domain/study/eyes';
 import type { MarkKind } from '../../core/sgf/markup';
-import { REPLY_DELAY_MS, StudyEngine, chooseFlip, hasSecondSide, rollTri, type Mode } from '../../domain/study/engine';
+import { StudyEngine, chooseFlip, rollTri, type Mode } from '../../domain/study/engine';
+import { hasSecondSide } from '../../domain/study/lines';
 import { graphicsPoints } from '../../core/sgf/graphics';
 import { allPoints, boardDims, type Point, type SgfNode } from '../../core/sgf/parser';
 import { canSplitAt, splitAt } from '../../core/sgf/split';
@@ -30,6 +31,7 @@ import type { StudyContext } from '../../domain/study/context';
 import { Btn, theme, themed } from '../components/theme';
 import { useArrowKeys } from '../keys';
 import { playStone } from '../sound';
+import { useReplies } from './useReplies';
 import { useZoom, zoomedTap } from '../zoom';
 
 interface Props {
@@ -160,15 +162,6 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
     return () => clearInterval(t);
   }, [engine, mode]);
 
-  // The opponent's reply, waiting its turn after the player's stone (see `handle`).
-  const replyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (replyTimer.current) clearTimeout(replyTimer.current);
-    },
-    [],
-  );
-
   // Replay up to the branching point, one stone at a time.
   const phase = engine.phase;
   useEffect(() => {
@@ -233,6 +226,9 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
     finishAttempt(ms, engine.mistakes);
   };
 
+  // The engine's own steps after the player's stone: the opponent's reply, a double pass (see `handle`).
+  const answerLater = useReplies(engine, { playStone, solved, force });
+
   const handle = (p: { x: number; y: number }) => {
     if (phase === 'replay' || engine.replyPending) return;
     if (engine.diagramStage) {
@@ -252,16 +248,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
     if (r === 'wrong') shake();
     if (r === 'solved') solved();
     // the opponent answers a moment later, so that the reply is seen coming
-    if (engine.replyPending) {
-      if (replyTimer.current) clearTimeout(replyTimer.current);
-      replyTimer.current = setTimeout(() => {
-        replyTimer.current = null;
-        const reply = engine.playReply();
-        if (reply !== 'none') playStone();
-        if (reply === 'solved') solved();
-        force();
-      }, REPLY_DELAY_MS);
-    }
+    if (engine.replyPending) answerLater();
     force();
   };
 

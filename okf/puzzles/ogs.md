@@ -15,11 +15,11 @@ SGF stays the format the app stores. OGS is a place to take puzzles from and, fo
 
 - **Import** (Import SGF > "Import from OGS", all platforms, no account): paste `online-go.com/puzzle/45` or
   `.../puzzle-collection/18`. `api.ts` reads `GET /api/v1/puzzles/{id}` or `/puzzles/collections/{id}` plus `/puzzles/`
-  (CORS is open to any origin), `convert.ts` turns each into SGF (`ogsToSgf`), and the puzzles join the import batch like files
-  (checks, duplicates by `sgfHash`, collection named after the OGS one). Each gets `SO[<its OGS address>]` as its source.
+  (CORS is open to any origin), `convert.ts` turns each into SGF (`ogsToSgf`), and the puzzles join the library at once, with no review list
+  (checks, duplicates by `sgfHash` left out, collection named after the OGS one, or the one Browse was in). It runs in the background (see Background work). Each gets `SO[<its OGS address>]` as its source.
   OGS opens a collection's puzzle on its own page (`/puzzle/106626?view-collection=1`) and never shows the collection's number, so a
   puzzle link takes the whole collection too: the puzzle's answer names it (`collection.id`), and `fetchPuzzleWithCollection` reads it (a
-  collection that cannot be read, such as a private one, leaves just the puzzle). Untick any puzzle that is not wanted. A puzzle that matches one already in the library by content hash (`sgfHash`, which ignores GN, FF and SO, so OGS's `FF[4]` and source address do not make it look new) is marked Duplicate and unticked.
+  collection that cannot be read, such as a private one, leaves just the puzzle). A puzzle that matches one already in the library by content hash (`sgfHash`, which ignores GN, FF and SO, so OGS's `FF[4]` and source address do not make it look new) is left out, and the result says how many.
   A private puzzle is read with the OGS sign-in if there is one.
 - **What OGS holds:** setup stones, who moves, board size (also not square), a solution tree with right/wrong flags and comments,
   and marks (cross, letter, triangle, square, circle). Mapping: `correct_answer` = `TE`, `wrong_answer` = `BM`, `text` = `C`,
@@ -117,7 +117,7 @@ tracked files. `npm run web` reads it when `EXPO_PUBLIC_OGS_CLIENT_ID` is not se
 
 ## Sharing a collection between two players
 
-Open the collection in Browse and press **Sync to OGS**, next to **Import Puzzles ▾**. If the player is not signed in, a prompt asks them to sign in first. (The collection's menu, opened by double tap or long press on its name, also has **Share on OGS**, but nothing in the screen shows that gesture, so the button is the main way.) This is one way, by link:
+Open the collection in Browse and press **Sync to OGS**, which appears under the collections. If the player is not signed in, a prompt asks them to sign in first. (The collection's menu, opened by double tap or long press on its name, also has **Share on OGS**, but nothing in the screen shows that gesture, so the button is the main way.) This is one way, by link:
 
 1. The app finds the player's OGS collection of the same name, or makes one, and makes it **public** (a private OGS collection
    cannot be read by anyone else). Anyone with the link can open it.
@@ -125,7 +125,7 @@ Open the collection in Browse and press **Sync to OGS**, next to **Import Puzzle
    (`ogsHash`, the title and SGF as sent), so sharing again sends only new or changed puzzles, and a run that stopped half way
    carries on where it was. A puzzle that is not the player's to change on OGS (it came from another player) is sent as their
    own copy.
-3. The dialog shows the link (`/puzzle-collection/<id>`). The other player pastes it in Import SGF > OGS link, and gets the
+3. The details of the background task (tap the arrow at the top right) show the link (`/puzzle-collection/<id>`). The other player pastes it in Import SGF > OGS link, and gets the
    collection as it is. To get later changes they import again (identical puzzles are skipped as duplicates).
 
 **Only the player's own creations are sent.** A puzzle carries `Problem.mine` when it was made here (the Editor from scratch, New from
@@ -138,9 +138,12 @@ player's word for it; only they can claim a puzzle.
 
 There is no bulk call: the puzzle list endpoint rejects an array (`400 INVALID_BODY`, "Request body must be an object", tried live 2026-12-17), so each puzzle is one request.
 
-Sending is paced: one write every 5 seconds, no hourly cap (see Rate limits), so about 12 puzzles a minute. The page asks before it is closed or reloaded while sending. The dialog says how long a share takes, shows its progress and has a Stop button; what was sent stays sent, and
-"Share the rest" (or sharing again later) sends the remainder. Code: `src/ogs/share.ts` (pure), `OgsShare.tsx`; tests
+Sending is paced: one write every 5 seconds, no hourly cap (see Rate limits), so about 12 puzzles a minute. The page asks before it is closed or reloaded while sending. The dialog says how long a sync takes, then **Sync** starts it in the background; what was sent stays sent, and syncing again sends the remainder. Code: `src/ogs/share.ts` (pure), `OgsShare.tsx`; tests
 `tests/ogs/share.test.ts`, `tests/web/ogs-share.web.ts`.
+
+## Background work
+
+Syncing a collection and importing from OGS run in the background, one at a time (`src/ui/useOgsTask.ts`, held by `useOgsUi` in `App`, so it goes on while the player moves between screens). An indicator is stuck to the top right of every screen (`OgsTaskBadge.tsx`): an up arrow for a sync, a down arrow for an import, in a circle that fills slowly as the requests go (it creeps towards the next step over the pace of one request, so it never looks stuck). A tick, a stop sign or a "!" replaces the arrow when it ends. Tapping it opens `OgsTaskStatus.tsx`: progress and time left (with the hover explanation of why it is slow), **Stop** (after the request in flight), and when it is over the result and the collection's link; **Done** forgets it. A second task cannot start while one runs. The page asks before closing or reloading while a task runs. Importing is `downloadFromOgs` (`src/ogs/download.ts`, pure; test `tests/ogs/download.test.ts`); it adds nothing if stopped.
 
 Checked against the live server (2026-12-16): a private collection that already existed was made public by sharing into it
 (`PATCH` with `private: false`), a player with no sign-in could then read and import it (before, OGS answered 404), and sharing

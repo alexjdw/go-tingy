@@ -35,4 +35,16 @@ SVG markup from a file. `flipColors` swaps the shades. A tap or drag goes throug
 dashes moving (still in paper mode); the outlines are `src/core/go/graphicsShapes.ts` (pure).
 Thumbnails leave them out. Tests: `tests/sgf/graphics.test.ts`, `tests/go/graphicsShapes.test.ts`, `tests/web/graphics.web.ts`.
 
+**Count box**: the Editor's Count box tool drags a box over the board (or taps one point) that counts the points inside it with no stone, under an optional label typed above the board (`count:aa:ee:label` in `GFX`, the label may contain colons; `toggleCount`, `countEmpty` in `graphics.ts`). The board draws an outline with a tab on its top edge reading "label: n" (just "n" with no label), and the tab, label and count show already while the box is being dragged. The count is worked out when drawn, from the stones on the board at that moment, so it changes as moves are played in study. The same box again takes it off; the same corners with another label only change the label. `cropPosition` keeps the label when it moves a box. Tests: `tests/sgf/graphics.test.ts`, `tests/web/count-box.web.ts`.
+
 Eye marks and areas are described in [Diagram the situation](/puzzles/diagram-eyes.md).
+
+## Double pass: new marks without a move
+
+Marks, labels and graphics belong to a node, and a node needs a move, so changing what is marked used to mean adding a stone. The Editor's **Double pass** button adds both players passing as one step: two ordinary nodes, `B[]` then `W[]` (or the other way round), because an SGF node cannot hold a black and a white move. The same side is to move afterwards and the position is as it was, so the second node is a blank page for marks, labels, arrows and a comment: a tutorial can show one thing, then clear it and show the next. Code: `src/core/sgf/doublePass.ts` (pure: `doublePassEnd`, `doublePassStart`, `addDoublePass`).
+
+- The move tree draws the pair as one move: a circle half black, half white, one column wide (`layoutTree` gives both nodes the same entry, so selecting or ringing either one works; `LayoutNode.double`). The breadcrumbs name it "double pass"; the validator does not warn "Contains passes" for it (a lone pass still does).
+- **Studying**: the engine plays the pair by itself as one step, after the player's stone or after the opponent's reply (`playReply` + `nextAutomatic`), and the screen pauses on it (`DOUBLE_PASS_PAUSE_MS`) before the opponent's next move so that its marks can be read (`useReplies.ts`). Free exploration steps over both passes with one Forward or Back, and undo takes back the player's move together with the steps the engine took after it. A double pass as the very first step of a puzzle is not played by itself.
+- A pair counts only when the first pass has just the second as its child; a pass with a branch next to it is an ordinary pass.
+
+Tests: `tests/sgf/double-pass.test.ts`, `tests/study/double-pass.test.ts`, `tests/web/double-pass.web.ts`.

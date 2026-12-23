@@ -101,6 +101,16 @@ export function preferredChild(node: SgfNode): SgfNode | null {
   );
 }
 
+/** Can a puzzle be played from the second side too (joseki mode)? It needs a first move that has a reply. */
+export function hasSecondSide(sgf: string): boolean {
+  try {
+    const root = parseSgf(sgf);
+    return solutionKids(root, boardDims(root), firstMoveColor(root)).some((k) => k.children.length > 0);
+  } catch {
+    return false;
+  }
+}
+
 /** The node with a given `nodeKey` in a tree (null if there is none): the way back from a key a review reports. */
 export function nodeByKey(root: SgfNode, key: string): SgfNode | null {
   let n = root;

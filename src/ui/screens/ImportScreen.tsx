@@ -16,10 +16,7 @@ import {
 import type { BatchItem, Entry } from '../../core/sgf/importer';
 import { suggestName } from '../../core/sgf/folders';
 import { LEVEL_COLORS } from '../../domain/progress/skill';
-import { OGS_URL, type OgsPuzzle, fetchCollection, fetchPuzzleWithCollection, parseOgsLink } from '../../ogs/api';
-import { ogsToSgf } from '../../ogs/convert';
-import { ogsSession } from '../ogsAuth';
-import { ogsFetch } from '../ogsFetch';
+import { type OgsLink, parseOgsLink } from '../../ogs/api';
 import { Btn, theme, themed } from '../components/theme';
 
 interface Props {
@@ -33,6 +30,8 @@ interface Props {
   into?: string;
   /** opened by "From OGS": the cursor starts in the OGS link */
   focusOgs?: boolean;
+  /** Start taking a puzzle or collection from OGS in the background (false: another OGS task is running). */
+  onOgs?: (link: OgsLink, into?: string) => boolean;
 }
 
 /** On the web: let the player pick a folder (the browser lists every file in it). Null when nothing was picked. */
@@ -48,13 +47,12 @@ function pickFolderFiles(): Promise<File[] | null> {
   });
 }
 
-export function ImportScreen({ existing, onCancel, onImport, collectionNames = [], into, focusOgs }: Props) {
+export function ImportScreen({ existing, onCancel, onImport, collectionNames = [], into, focusOgs, onOgs }: Props) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [paste, setPaste] = useState('');
   const [notice, setNotice] = useState('');
   const [naming, setNaming] = useState<string | null>(null);
   const [ogsLink, setOgsLink] = useState('');
-  const [ogsBusy, setOgsBusy] = useState(false);
   const existingNorm = useMemo(() => new Set(existing.map(duplicateKey)), [existing]);
 
   const add = (batch: BatchItem[]) => setEntries((prev) => addToBatch(prev, existingNorm, batch));
@@ -98,40 +96,16 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
     }
   };
 
-  /** Import from OGS: a puzzle or a whole collection, named by its link. Private ones need the OGS sign-in of Settings. */
-  const addFromOgs = async () => {
+  /**
+   * Import from OGS: a puzzle or a whole collection, named by its link. It runs in the background (the arrow at the top right
+   * shows how far it is), and the puzzles the library does not have yet are added when it ends. Private ones need the OGS
+   * sign-in of Settings.
+   */
+  const addFromOgs = () => {
     const link = parseOgsLink(ogsLink);
     if (!link) return setNotice('That is not an OGS puzzle or collection link, like https://online-go.com/puzzle/45');
-    setNotice('');
-    setOgsBusy(true);
-    try {
-      const f = ogsFetch;
-      const token = ogsSession()?.token;
-      // a puzzle link takes the whole collection the puzzle is in (OGS does not show the collection's own link)
-      const puzzles: OgsPuzzle[] =
-        link.kind === 'puzzle'
-          ? (await fetchPuzzleWithCollection(f, link.id, token)).puzzles
-          : (await fetchCollection(f, link.id, token)).puzzles;
-      const batch: BatchItem[] = [];
-      const warnings = new Set<string>();
-      for (const p of puzzles) {
-        try {
-          const r = ogsToSgf(p.data, p.name, `${OGS_URL}/puzzle/${p.id}`);
-          r.warnings.forEach((w) => warnings.add(w));
-          batch.push({ name: r.title, text: r.sgf, collection: p.collection?.name });
-        } catch (e) {
-          warnings.add(`${p.name}: ${(e as Error).message}`);
-        }
-      }
-      if (!batch.length) setNotice(puzzles.length ? [...warnings].join('. ') : 'OGS has no puzzles there');
-      else if (warnings.size) setNotice([...warnings].join('. '));
-      add(batch);
-      setOgsLink('');
-    } catch (e) {
-      setNotice((e as Error).message);
-    } finally {
-      setOgsBusy(false);
-    }
+    if (!onOgs?.(link, into)) return setNotice('Another OGS task is still running. Try again when it is done.');
+    onCancel();
   };
 
   const addPasted = () => {
@@ -185,12 +159,7 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
         autoCorrect={false}
         style={styles.input}
       />
-      <Btn
-        label={ogsBusy ? 'Fetching from OGS…' : 'Import from OGS'}
-        kind="ghost"
-        onPress={() => void addFromOgs()}
-        disabled={!ogsLink.trim() || ogsBusy}
-      />
+      <Btn label="Import from OGS" kind="ghost" onPress={addFromOgs} disabled={!ogsLink.trim()} />
       {notice ? <Text style={{ color: LEVEL_COLORS.red }}>{notice}</Text> : null}
       {entries.length ? (
         <Text style={styles.hint}>

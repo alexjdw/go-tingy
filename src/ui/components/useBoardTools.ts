@@ -12,6 +12,7 @@ import {
   shade,
   shapePoints,
   toggleArrow,
+  toggleCount,
   toggleEyeArea,
 } from '../../core/sgf/graphics';
 import {
@@ -33,7 +34,7 @@ import type { useZoom } from '../zoom';
  * What a tap does: play a move (or whatever else the screen does with it), put a mark (triangle, square, circle,
  * cross) or a label (letter, number, own text), or draw a graphic (an arrow, shaded territory) by tapping or dragging.
  */
-export type BoardTool = 'move' | MarkKind | 'label' | 'number' | 'text' | 'arrow' | 'territory' | 'eye';
+export type BoardTool = 'move' | MarkKind | 'label' | 'number' | 'text' | 'arrow' | 'territory' | 'eye' | 'count';
 export type Shade = Color | null;
 export const SHADES: [Shade, string][] = [
   ['B', 'Shade black'],
@@ -89,6 +90,8 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
   const [labelText, setLabelText] = useState('');
   const [shadeColor, setShadeColor] = useState<Shade>('B');
   const [shadeWeight, setShadeWeight] = useState<Weight>(3);
+  /** the label of the next counting box */
+  const [countLabel, setCountLabel] = useState('');
   /** the drag going on over the board, and the first end of an arrow made with two taps */
   const [drag, setDrag] = useState<{ from: Point; to: Point } | null>(null);
   const [anchor, setAnchor] = useState<{ node: SgfNode; point: Point } | null>(null);
@@ -97,7 +100,7 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
 
   const [eyeAt, setEyeAt] = useState<{ node: SgfNode; point: Point } | null>(null);
 
-  const drawing = tool === 'arrow' || tool === 'territory' || tool === 'eye';
+  const drawing = tool === 'arrow' || tool === 'territory' || tool === 'eye' || tool === 'count';
   /** the eye mark whose area is being drawn: it must still be on the node, and still an eye */
   const eyeMark =
     eyeAt && eyeAt.node === node && EYE_KINDS.includes(markAt(node.props, eyeAt.point, dims)!) ? eyeAt.point : null;
@@ -136,6 +139,7 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
   /** Apply the graphic tool to a drag on a node's properties: a box of territory, or an arrow. */
   const draw = (props: SgfNode['props'], from: Point, to: Point) => {
     if (tool === 'territory') shade(props, boxShape(from, to), shadeColor, dims, shadeWeight);
+    else if (tool === 'count') toggleCount(props, from, to, countLabel, dims);
     else if (tool === 'eye') {
       if (eyeMark) toggleEyeArea(props, eyeMark, shapePoints(boxShape(from, to)), dims);
     } else toggleArrow(props, from, to);
@@ -182,7 +186,7 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
   const preview = { ...node.props };
   if (preview[GFX]) preview[GFX] = [...preview[GFX]];
   if (tool === 'territory' && corners.length) shade(preview, { corners, closed: false }, shadeColor, dims, shadeWeight);
-  else if (drawing && drag && !samePoint(drag.from, drag.to)) draw(preview, drag.from, drag.to);
+  else if (drawing && drag && (tool === 'count' || !samePoint(drag.from, drag.to))) draw(preview, drag.from, drag.to);
 
   return {
     tool,
@@ -210,6 +214,8 @@ export function useBoardTools({ node, dims, occupied, zoom, onChange, initialToo
     setShadeColor,
     shadeWeight,
     setShadeWeight,
+    countLabel,
+    setCountLabel,
     corners,
     finishShape,
     undoPoint: () => setPicked({ node, points: corners.slice(0, -1) }),

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { G, Path } from 'react-native-svg';
+import { G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { arrowPaths, squaresPath, territoryPath, wispPath } from '../../core/go/graphicsShapes';
-import type { Arrow, EyeArea, Graphics } from '../../core/sgf/graphics';
+import { type Arrow, type CountBox, type EyeArea, type Graphics, countEmpty } from '../../core/sgf/graphics';
+import type { Point } from '../../core/sgf/parser';
+import { FONT_HEAVY } from '../fonts';
 import { theme } from './theme';
 
 interface Geometry {
@@ -54,6 +56,68 @@ export function TerritoryShade({ graphics, cell, px, py }: Geometry & { graphics
           ) : null;
         }),
       )}
+    </>
+  );
+}
+
+/**
+ * Boxes that count: an outline around the points between the corners, with a tab on its top edge that gives the label
+ * and how many of the points inside have no stone (the number alone when there is no label).
+ */
+export function CountBoxes({
+  boxes,
+  occupied,
+  cell,
+  px,
+  py,
+}: Geometry & { boxes: CountBox[]; occupied: (p: Point) => boolean }) {
+  return (
+    <>
+      {boxes.map((b) => {
+        const left = px(Math.min(b.from.x, b.to.x)) - cell / 2;
+        const top = py(Math.min(b.from.y, b.to.y)) - cell / 2;
+        const width = px(Math.max(b.from.x, b.to.x)) + cell / 2 - left;
+        const height = py(Math.max(b.from.y, b.to.y)) + cell / 2 - top;
+        const text = b.label ? `${b.label}: ${countEmpty(b, occupied)}` : String(countEmpty(b, occupied));
+        const size = cell * 0.5;
+        const tabW = [...text].length * size * 0.62 + cell * 0.4;
+        const tabH = cell * 0.7;
+        const tabY = Math.max(top - tabH / 2, 0);
+        return (
+          <G key={`${b.from.x},${b.from.y}-${b.to.x},${b.to.y}`} testID="count-box">
+            <Rect
+              x={left + 1}
+              y={top + 1}
+              width={width - 2}
+              height={height - 2}
+              rx={cell * 0.12}
+              fill={theme.accent}
+              fillOpacity={0.1}
+              stroke={theme.accent}
+              strokeWidth={cell * 0.07}
+            />
+            <Rect
+              x={left + width / 2 - tabW / 2}
+              y={tabY}
+              width={tabW}
+              height={tabH}
+              rx={tabH / 2}
+              fill={theme.accent}
+            />
+            <SvgText
+              x={left + width / 2}
+              y={tabY + tabH / 2 + size * 0.34}
+              fontSize={size}
+              fontFamily={FONT_HEAVY}
+              fill={theme.onAccent}
+              textAnchor="middle"
+              testID="count-text"
+            >
+              {text}
+            </SvgText>
+          </G>
+        );
+      })}
     </>
   );
 }
@@ -153,6 +217,22 @@ export function EyeWisps({ eyes, still, cell, px, py }: Geometry & { eyes: EyeAr
           </G>
         );
       })}
+    </>
+  );
+}
+
+/** What is drawn over the stones: eye wisps, arrows and count boxes. */
+export function GraphicsOverlay({
+  graphics,
+  still,
+  occupied,
+  ...at
+}: Geometry & { graphics: Graphics; still: boolean; occupied: (p: Point) => boolean }) {
+  return (
+    <>
+      <EyeWisps eyes={graphics.eyes} still={still} {...at} />
+      <Arrows arrows={graphics.arrows} still={still} {...at} />
+      <CountBoxes boxes={graphics.counts} occupied={occupied} {...at} />
     </>
   );
 }

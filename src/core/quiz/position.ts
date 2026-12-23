@@ -85,10 +85,8 @@ export function writePosition(p: Position): string {
 
 /** The points of a graphic (`kind:point:point…`), or null if the value is not made of points on the board. */
 function graphicPoints(value: string, dims: Dims): Point[] | null {
-  const points = value
-    .split(':')
-    .slice(1)
-    .map((s) => sgfToPoint(s, dims));
+  const [kind, ...rest] = value.split(':');
+  const points = (kind === 'count' ? rest.slice(0, 2) : rest).map((s) => sgfToPoint(s, dims)); // a count box ends in its label
   return points.length && points.every((p) => p) ? (points as Point[]) : null;
 }
 
@@ -125,7 +123,8 @@ export function cropPosition(p: Position, also: Point[] = []): Position {
   if (labels.length) marks.LB = labels;
   const graphics = (p.marks[GFX] ?? []).flatMap((v) => {
     const points = graphicPoints(v, p.dims);
-    return points ? [[v.split(':')[0], ...points.map(at)].join(':')] : [];
+    const [kind, ...rest] = v.split(':');
+    return points ? [[kind, ...points.map(at), ...(kind === 'count' ? rest.slice(2) : [])].join(':')] : [];
   });
   if (graphics.length) marks[GFX] = graphics;
   return {

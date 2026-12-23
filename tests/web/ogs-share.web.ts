@@ -79,8 +79,12 @@ describe('sharing a collection on OGS', { skip: skipWithoutChrome, timeout: 240_
     await expectText(page, '2 puzzles are not marked as made by you');
     await click(page, 'I made these 2 puzzles');
     await expectText(page, '2 puzzles to send');
-    await click(page, 'Share');
-    await expectText(page, 'Shared. Give this link', 40_000);
+    await click(page, 'Sync');
+    // the dialog closes at once; the work goes on behind the arrow at the top right
+    await page.waitForSelector('[aria-label^="Sending to OGS"]');
+    await page.waitForSelector('[aria-label="Sending to OGS: finished. Tap for details"]', { timeout: 40_000 });
+    await clickAria(page, 'Sending to OGS: finished. Tap for details');
+    await expectText(page, 'Sent 2 puzzles.');
     await expectText(page, 'online-go.com/puzzle-collection/55');
     assert.deepEqual(
       asked.filter((a) => a.startsWith('POST')),
@@ -91,6 +95,7 @@ describe('sharing a collection on OGS', { skip: skipWithoutChrome, timeout: 240_
   it('sharing again sends no puzzle twice', async () => {
     const { page } = app;
     await click(page, 'Done');
+    await page.waitForFunction(() => !document.querySelector('[aria-label^="Sending to OGS"]'));
     await sleep(600);
     await click(page, 'Shared set (2)');
     await page.click('[aria-label="Shared set (2)"]', { count: 2 });

@@ -11,6 +11,7 @@ generated:
 # Testing
 
 `npm run check` runs the typecheck, ESLint, the Prettier check and the tests (`node:test` via `tsx`, no device needed). `npm run test:native` is another opt-in test: it runs `expo prebuild` into `.native-test/` (git-ignored, excluded from Metro) and checks the generated iOS and Android projects. It cannot compile or run the app (no Xcode here). On Windows the iOS step reports the platform as Linux, because Expo's CLI otherwise refuses to generate the iOS project. After adding a native dependency, run `npm run privacy:sync` and `npm run test:native`. Never put a symlink or junction to `node_modules` in a scratch project: Expo's Android generation hangs on it.
+`npm run test:area -- <area...>` runs only the unit tests and browser tests of one feature (`sgf`, `study`, `browse`, `ogs`, `sync`, `progress`, `quiz`, `nav`, `analysis`, `ui`, `tooling`; with no argument it lists them, `--unit` skips the browser tests). The areas are in `scripts/lib/testAreas.ts`; a test folder or browser test in no area fails `tests/tooling/test-areas.test.ts`, so a new test file must be added to one.
 `npm run test:web` is a separate, slower browser test (needs Chrome). `scripts/test-web.ts` builds the web app once,
 shares it (`WEB_BUILD`) and runs four files at once, the layout check first. While working, run only the files a change
 touches (`npm run test:web -- collections journeys`) and the whole suite once, before committing or merging. A test

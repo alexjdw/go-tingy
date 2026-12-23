@@ -1,4 +1,5 @@
 import { Board } from '../go/board';
+import { inDoublePass } from './doublePass';
 import {
   type Color,
   type Dims,
@@ -96,7 +97,7 @@ export function validateSgf(text: string): Validation {
       }
       const raw = c.props[color][0] ?? '';
       if (raw === '' || (raw === 'tt' && dims.cols <= 19 && dims.rows <= 19)) {
-        warn('Contains passes');
+        if (!inDoublePass(c, dims)) warn('Contains passes');
         const r = board.play(null, color);
         if (r) {
           v.moves++;

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { readStudyMode } from '../../core/sgf/studyMode';
 import { type Screen } from '../../domain/nav/routes';
 import { computeSkill } from '../../domain/progress/skill';
 import { isDueNow } from '../../domain/progress/learning';
@@ -53,7 +54,12 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
       onJosekiChange={act.setJosekiMode}
       onBack={nav.back}
       onPlay={(problem) =>
-        nav.go(isQuestion(problem) ? { name: 'quiz', problem } : { name: 'study', problem, mode: 'unguided' })
+        nav.go(
+          isQuestion(problem)
+            ? { name: 'quiz', problem }
+            : // a puzzle made for exploring (a tutorial) opens in free exploration
+              { name: 'study', problem, mode: readStudyMode(problem.sgf) === 'explore' ? 'explore' : 'unguided' },
+        )
       }
       onToggleCategory={act.toggleCategory}
       created={data.collections}
@@ -190,6 +196,7 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
       initial={screen.problem}
       problems={data.problems}
       categories={data.categories}
+      joseki={data.joseki}
       onCancel={nav.back}
       onSave={act.saveProblem}
     />
@@ -219,6 +226,7 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
       focusOgs={screen.ogs}
       onCancel={nav.back}
       onImport={act.addMany}
+      onOgs={act.importFromOgs}
     />
   ),
 };

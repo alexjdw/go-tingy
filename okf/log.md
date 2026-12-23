@@ -9,6 +9,22 @@
 - **New** - `puzzles/sgf-format.md`: every property the app reads and writes (standard ones with their meaning here, the private `OE`, `GFMODE`, eye marks and `GFX`), tree conventions, hashing, import cleaning. Linked from the README.
 - **New** - `editor/insert-mode.md`: the Editor's Insert toggle puts moves between the current move and the ones after it.
 
+## 2026-12-21 (count box)
+
+- **Update** - `puzzles/marks-and-graphics.md`: the Count box tool, a drawable box that counts its empty points under a label, live while dragging.
+
+## 2026-12-20 (tests by feature)
+
+- **Update** - `process/testing.md`: `npm run test:area -- <area>` runs the unit and browser tests of one feature.
+
+## 2026-12-20 (double pass, the mode of a puzzle in its file)
+
+- **Update** - `puzzles/marks-and-graphics.md`: the Editor's Double pass (two pass nodes treated as one step by the editor and the study engine). `puzzles/export-sgf.md`: `GFMODE` says whether a file opens as a puzzle, joseki or explore.
+
+## 2026-12-19 (OGS work in the background)
+
+- **Update** - `puzzles/ogs.md`: Sync to OGS and Import from OGS run in the background, with a filling arrow at the top right of the screen and a details dialog. Import from OGS adds the puzzles at once (no review list).
+
 ## 2026-12-18 (fireworks, collection buttons)
 
 - **Update** - `study/study-engine.md`: fireworks on a solve, drawn behind the board. Collection buttons are rounded pills with a book emoji (folders get a folder emoji).

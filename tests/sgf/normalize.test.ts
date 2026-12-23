@@ -34,7 +34,8 @@ describe('normalizing imported SGF', () => {
     assert.ok(zz.sgf.includes('W[];B[]'), zz.sgf);
     assert.ok(zz.notes.some((n) => /2 passes/.test(n)));
     assert.deepEqual(validateSgf(zz.sgf).errors, []);
-    assert.ok(validateSgf(zz.sgf).warnings.includes('Contains passes'));
+    assert.ok(!validateSgf(zz.sgf).warnings.includes('Contains passes'), 'two passes in a row are a double pass');
+    assert.ok(validateSgf('(;GM[1]SZ[9];B[dd];W[])').warnings.includes('Contains passes'), 'a lone pass warns');
     assert.equal(prepareSgf('(;GM[1]SZ[19];B[aa];W[bb])').notes.length, 0, 'ordinary moves are left alone');
   });
 

@@ -9,9 +9,12 @@
  *   white1:aa           the cell's side, centered in it, to show how strong the influence is (a plain `black` fills it)
  *   eye:cc:cc:cd:dd an eye area: the eye mark on the first point, then every point of the eye, which the board shades
  *                   and joins back to the mark with a wisp
+ *   count:aa:ee:text a box over the points between two corners, which counts its empty points (no stone), headed by the
+ *                   text (which may be empty and may contain colons)
  * The values describe the shapes; the app draws them as SVG, so no markup from a file is ever rendered. Values of a
  * kind this version does not know are kept as they are. Pure.
  */
+import { cleanLabel } from './markup';
 import { type Color, type Dims, type Point, type SgfNode, pointToSgf, sgfToPoint } from './parser';
 
 export const GFX = 'GFX';
@@ -38,8 +41,17 @@ export interface EyeArea {
   points: Point[];
 }
 
+/** A box between two corners (any two opposite ones) that counts the empty points inside it, under a label. */
+export interface CountBox {
+  from: Point;
+  to: Point;
+  label: string;
+}
+
 export interface Graphics {
   arrows: Arrow[];
+  /** boxes that count their empty points */
+  counts: CountBox[];
   /** eye areas, each linked to its eye mark */
   eyes: EyeArea[];
   /** points shaded over the whole cell, which the board draws joined into areas */
@@ -49,7 +61,7 @@ export interface Graphics {
   influence: Influence[];
 }
 
-export const NO_GRAPHICS: Graphics = { arrows: [], eyes: [], black: [], white: [], influence: [] };
+export const NO_GRAPHICS: Graphics = { arrows: [], counts: [], eyes: [], black: [], white: [], influence: [] };
 
 type Props = Record<string, string[]>;
 
@@ -64,6 +76,28 @@ function parseArrow(value: string, dims: Dims): Arrow | null {
   const to = sgfToPoint(b, dims);
   return from && to && !same(from, to) ? { from, to } : null;
 }
+
+function parseCount(value: string, dims: Dims): CountBox | null {
+  const [kind, a, b, ...text] = value.split(':');
+  if (kind !== 'count' || !a || !b) return null;
+  const from = sgfToPoint(a, dims);
+  const to = sgfToPoint(b, dims);
+  return from && to ? { from, to, label: cleanLabel(text.join(':')) } : null;
+}
+
+const countValue = (c: CountBox) => `count:${pointToSgf(c.from)}:${pointToSgf(c.to)}:${cleanLabel(c.label)}`;
+
+/** The points inside a box, corners included. */
+export function boxPoints({ from, to }: CountBox): Point[] {
+  const out: Point[] = [];
+  for (let y = Math.min(from.y, to.y); y <= Math.max(from.y, to.y); y++)
+    for (let x = Math.min(from.x, to.x); x <= Math.max(from.x, to.x); x++) out.push({ x, y });
+  return out;
+}
+
+/** How many points of a box have no stone on them. */
+export const countEmpty = (box: CountBox, occupied: (p: Point) => boolean) =>
+  boxPoints(box).filter((p) => !occupied(p)).length;
 
 /** The points of the straight line from one point to another, both included. */
 export function linePoints(a: Point, b: Point): Point[] {
@@ -174,12 +208,13 @@ const eyeValue = ({ anchor, points }: EyeArea) =>
 export function readGraphics(props: Props, dims: Dims): Graphics {
   const eyes = (props[GFX] ?? []).flatMap((v) => parseEye(v, dims) ?? []);
   const arrows = (props[GFX] ?? []).flatMap((v) => parseArrow(v, dims) ?? []);
+  const counts = (props[GFX] ?? []).flatMap((v) => parseCount(v, dims) ?? []);
   const shaded = [...readShaded(props, dims).values()];
   const whole = (c: Color) => shaded.filter((s) => s.weight === 3 && s.color === c).map((s) => s.point);
   const influence = shaded.flatMap((s) =>
     s.weight === 3 ? [] : [{ point: s.point, color: s.color, weight: s.weight }],
   );
-  return { arrows, eyes, black: whole('B'), white: whole('W'), influence };
+  return { arrows, counts, eyes, black: whole('B'), white: whole('W'), influence };
 }
 
 const write = (props: Props, values: string[]) => {
@@ -195,6 +230,21 @@ export function toggleArrow(props: Props, from: Point, to: Point): void {
   const value = arrowValue({ from, to });
   const all = props[GFX] ?? [];
   write(props, all.includes(value) ? all.filter((v) => v !== value) : [...all, value]);
+}
+
+/**
+ * Draw a counting box with a label. Drawing the same box (the same two corners) again takes it off, unless the
+ * label is different: then it only gets the new label.
+ */
+export function toggleCount(props: Props, from: Point, to: Point, label: string, dims: Dims): void {
+  const box = { from, to, label: cleanLabel(label) };
+  const value = countValue(box);
+  const sameCorners = (v: string) => {
+    const c = parseCount(v, dims);
+    return !!c && same(c.from, from) && same(c.to, to);
+  };
+  const all = props[GFX] ?? [];
+  write(props, all.includes(value) ? all.filter((v) => v !== value) : [...all.filter((v) => !sameCorners(v)), value]);
 }
 
 /** Take off every arrow that starts or ends at a point. */
@@ -277,6 +327,7 @@ export function graphicsPoints(root: SgfNode, dims: Dims): Point[] {
         ...g.eyes.flatMap((e) => [e.anchor, ...e.points]),
         ...g.influence.map((i) => i.point),
         ...g.arrows.flatMap((a) => [a.from, a.to]),
+        ...g.counts.flatMap((c) => [c.from, c.to]),
       );
     }
     n.children.forEach(walk);
