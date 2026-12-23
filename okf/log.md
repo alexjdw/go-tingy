@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-23 (OGS sign-in in the Android app)
+
+- **Update** - `puzzles/ogs.md`: Send to OGS and Sync to OGS work in the Android app. It signs in with the web app's client and https redirect, and the web page opens the app again with the answer (OGS cannot take a custom scheme); the token is kept in the Android keystore.
+
 ## 2026-12-22 (SGF format, insert mode)
 
 - **New** - `puzzles/sgf-format.md`: every property the app reads and writes (standard ones with their meaning here, the private `OE`, `GFMODE`, eye marks and `GFX`), tree conventions, hashing, import cleaning. Linked from the README.

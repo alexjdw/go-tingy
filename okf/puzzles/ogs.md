@@ -2,10 +2,10 @@
 type: Feature
 title: 'OGS import and export'
 description: "Import puzzles and collections from online-go.com by link; send puzzles to the player's own OGS collections."
-tags: [ogs, import, export, web]
+tags: [ogs, import, export, web, android]
 generated:
   by: claude-code/claude-sonnet-5-5
-  at: '2026-12-17'
+  at: '2026-12-23'
 ---
 
 # OGS (online-go.com) puzzles
@@ -28,7 +28,7 @@ SGF stays the format the app stores. OGS is a place to take puzzles from and, fo
   `sgfToOgs` as a block `⟦goflash1 {json}⟧` at the end of `puzzle_description`, by each node's place in the tree (`0.1` = second branch
   of the first). Reading removes it and puts the properties back; a missing or damaged block, or a tree changed on OGS, gives a
   plain OGS puzzle (with a warning for what no longer fits). Other OGS players see the block.
-- **Send to OGS** (web, + menu of a puzzle, needs `EXPO_PUBLIC_OGS_CLIENT_ID` at build time): OAuth2 authorization code with
+- **Send to OGS** (web and the Android app, + menu of a puzzle, needs `EXPO_PUBLIC_OGS_CLIENT_ID` at build time; see [Android](#signing-in-from-the-android-app)): OAuth2 authorization code with
   PKCE and no secret (`src/ogs/pkce.ts`, `src/ui/ogsAuth.ts`); register a **public** client at
   https://online-go.com/oauth2/applications/ with redirect `<app address>/ogs-callback`. The player signs in with the OGS account they already have (OGS skips its own page when they are already signed in there; the app never sees a password). The 30-day token (scope `read write`) is kept in local storage until it runs out or they sign out (which revokes it), and is sent only to online-go.com. `OgsSend` sends to the OGS collection with the puzzle's own collection name (`findCollection`; made, private, when the player has none of that name), or to another collection chosen from the list or a new one, shows the warnings, then `POST /api/v1/puzzles/` (a puzzle sent before has `Problem.ogsId` and is updated with
   `PUT`).
@@ -87,6 +87,29 @@ OGS wants https redirect addresses, so a local sign-in goes through a small http
    `EXPO_PUBLIC_OGS_CLIENT_ID` before starting the web server.
 
 The browser tests do not sign in; they use a stand-in OGS.
+
+## Signing in from the Android app
+
+OGS takes only https redirect addresses (a custom scheme like `weiqioverstudy://` cannot be registered), so the app signs in with
+the **same client and the same redirect as the web app**, `https://<owner>.github.io/<repo>/ogs-callback`, and that web page hands the
+answer back to the app:
+
+1. The app (`startOgsLogin`, `src/ui/ogsAuth.ts`) makes a PKCE verifier and a `state` that starts with `app.` (`APP_STATE_PREFIX`),
+   and opens OGS's sign-in in the system browser with `WebBrowser.openAuthSessionAsync(url, "weiqioverstudy://ogs-callback")`.
+2. OGS sends the player to the web page. `useOgsUi` sees the `app.` state, shows "Signed in to OGS" with an **Open Go Flashcards**
+   button (`OgsAppHandoff`) and opens `weiqioverstudy://ogs-callback?code=…&state=…` by itself (only `code`, `state`, `error` and
+   `error_description` are passed on: `appLinkFor`, `src/ogs/oauth.ts`). The button is there for browsers that block a link that
+   was not tapped.
+3. The browser closes, the app has the code and checks the `state`, trades the code and the verifier for a token (no secret) and
+   keeps it in the Android keystore (`expo-secure-store`, `src/ui/ogsPlatform.native.ts`; the web keeps it in local storage).
+   A code taken by another app that registers the same scheme is useless without the verifier.
+
+`app.json` has `scheme: "weiqioverstudy"` (a test checks that it matches `OGS_APP_SCHEME`). What differs between the web and the app
+is in `src/ui/ogsPlatform.ts` (web) and `ogsPlatform.native.ts` (the app has no `crypto` global, so `expo-crypto` makes the random
+bytes and the SHA-256). The APK build (`release.yml`) gets `EXPO_PUBLIC_OGS_CLIENT_ID` from the `OGS_CLIENT_ID` variable and works out
+`EXPO_PUBLIC_OGS_REDIRECT_URI` from the repository (`https://<owner>.github.io/<repo>/ogs-callback`); without either, Send to OGS is
+hidden, as on the web. Verify on a device: tap Send to OGS, sign in, and the app opens again and sends. Tests: `tests/ogs/oauth.test.ts`,
+`tests/web/ogs-handoff.web.ts`. The web page must be deployed (Pages) with this change before the app can sign in.
 
 The client id for local runs is kept in `okf/puzzles/ogs-client.local.md`, which is git-ignored and must not be duplicated into
 tracked files. `npm run web` reads it when `EXPO_PUBLIC_OGS_CLIENT_ID` is not set. The Pages build gets the id from the

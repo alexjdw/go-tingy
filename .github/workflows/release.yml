@@ -84,11 +84,15 @@ jobs:
         env:
           SIGNED: ${{ steps.key.outputs.signed }}
           RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          # Send to OGS in the app: the same OGS client as the web app (Settings > Variables > OGS_CLIENT_ID)
+          EXPO_PUBLIC_OGS_CLIENT_ID: ${{ vars.OGS_CLIENT_ID }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           args=()
+          # OGS sends the player back to the web app's page, which opens the app again (see okf/puzzles/ogs.md)
+          export EXPO_PUBLIC_OGS_REDIRECT_URI="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/ogs-callback"
           # an APK that goes on the releases page looks there for newer ones
           if [ "$RELEASE" = "true" ]; then
             export EXPO_PUBLIC_UPDATE_REPO="$GITHUB_REPOSITORY"

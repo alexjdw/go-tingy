@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import type { Problem } from '../core/sgf/problem';
+import { appLinkFor } from '../ogs/oauth';
 import { type Shared } from '../ogs/share';
+import { OgsAppHandoff } from './components/OgsAppHandoff';
 import { OgsSend } from './components/OgsSend';
 import { OgsShare } from './components/OgsShare';
 import { SignInPrompt } from './components/SignInPrompt';
@@ -30,6 +33,22 @@ export function useOgsUi(o: {
   const [sharing, setSharing] = useState<{ name: string; ids: string[] } | null>(null);
   /** not signed in: what the player wanted to do, while they are asked to sign in */
   const [asking, setAsking] = useState<string | null>(null);
+  /** the page OGS sent the player to, when the Android app started the sign-in: the link that opens the app again */
+  const [handoff] = useState<string | null>(() =>
+    Platform.OS === 'web' && addressRoute()?.name === 'ogsCallback' ? appLinkFor(window.location.search) : null,
+  );
+
+  /** Go to OGS to sign in. In the app this is back with the session (or null if closed); on the web the page reloads. */
+  const signIn = () => {
+    setError('');
+    startOgsLogin()
+      .then((s) => {
+        if (!s) return;
+        setUser(s.username);
+        setAsking(null);
+      })
+      .catch((e: Error) => setError(e.message));
+  };
 
   const actions: Pick<AppActions, 'sendToOgs' | 'shareToOgs' | 'ogs'> = ogsAvailable
     ? {
@@ -44,7 +63,7 @@ export function useOgsUi(o: {
         ogs: {
           user,
           error,
-          signIn: () => void startOgsLogin(),
+          signIn,
           signOut: () => {
             void signOutOgs();
             setUser(null);
@@ -53,23 +72,22 @@ export function useOgsUi(o: {
       }
     : {};
 
-  // the page was opened by OGS after signing in: finish the sign-in (the address is read once, when the page loads)
+  // the page was opened by OGS after signing in (the address is read once, when the page loads): when the Android app started
+  // it, open the app with the answer; otherwise finish the sign-in here
   useEffect(() => {
-    if (addressRoute()?.name !== 'ogsCallback') return;
-    finishOgsLogin(window.location.search)
-      .then((s) => setUser(s.username))
-      .catch((e: Error) => setError(e.message));
-  }, []);
+    if (handoff) window.location.assign(handoff);
+    else if (Platform.OS === 'web' && addressRoute()?.name === 'ogsCallback') {
+      finishOgsLogin(window.location.search)
+        .then((s) => setUser(s.username))
+        .catch((e: Error) => setError(e.message));
+    }
+  }, [handoff]);
 
   const session = ogsSession();
   const overlay = (
     <>
-      <SignInPrompt
-        action={asking}
-        service="OGS"
-        onSignIn={() => void startOgsLogin()}
-        onClose={() => setAsking(null)}
-      />
+      <SignInPrompt action={asking} service="OGS" onSignIn={signIn} onClose={() => setAsking(null)} />
+      <OgsAppHandoff link={handoff} />
       {sharing && session ? (
         <OgsShare
           name={sharing.name}
