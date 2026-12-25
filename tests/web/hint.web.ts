@@ -23,13 +23,13 @@ describe('hint button', { skip: skipWithoutChrome }, () => {
     await click(app.page, 'Browse');
     await click(app.page, 'Play'); // the first puzzle's tile
     await click(app.page, 'Solve');
-    await expectText(app.page, 'Hint in');
+    await expectText(app.page, 'Get hint');
+    const button = `[...document.querySelectorAll('[role="button"]')].find((b) => b.textContent === 'Get hint')`;
+    // greyed out at first; the hover tooltip says how long to wait
+    assert.equal(await app.page.evaluate(`${button}.getAttribute('aria-disabled')`), 'true');
+    assert.match(String(await app.page.evaluate(`${button}.getAttribute('title')`)), /unlocks in \d+ seconds/);
     assert.equal((await app.page.$$(DOT)).length, 0, 'no dots while waiting');
-    // the button is locked until the wait is over
-    await app.page.waitForFunction(
-      `[...document.querySelectorAll('[role="button"],button')].some((b) => b.textContent === 'Get hint')`,
-      { timeout: 40000 },
-    );
+    await app.page.waitForFunction(`${button}.getAttribute('aria-disabled') !== 'true'`, { timeout: 40000 });
     assert.equal((await app.page.$$(DOT)).length, 0, 'no dots until it is asked for');
     await click(app.page, 'Get hint');
     await sleep(200);
