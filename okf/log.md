@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-24 (hint button in Solve mode)
+
+- **Update** - `study/study-engine.md`: Solve mode has a Get hint button that unlocks after 30 seconds and puts the green dots on the next good moves; it counts as one mistake.
+
 ## 2026-12-23 (OGS sign-in in the Android app)
 
 - **Update** - `puzzles/ogs.md`: Send to OGS and Sync to OGS work in the Android app. It signs in with the web app's client and https redirect, and the web page opens the app again with the answer (OGS cannot take a custom scheme); the token is kept in the Android keystore.

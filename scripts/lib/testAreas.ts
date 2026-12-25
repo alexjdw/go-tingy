@@ -18,7 +18,7 @@ export const AREAS: Record<string, Area> = {
   study: {
     about: 'Study engine, joseki, explore, eyes, tree, skillbuilder, flip',
     unit: ['study'],
-    web: ['engine', 'eyes', 'flip', 'fireworks', 'joseki', 'tree', 'skillbuilder', 'double-pass'],
+    web: ['engine', 'eyes', 'flip', 'fireworks', 'hint', 'joseki', 'tree', 'skillbuilder', 'double-pass'],
   },
   browse: {
     about: 'Browse, collections, folders, import dialog, built-in puzzles, editing',

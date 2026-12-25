@@ -5,7 +5,7 @@ description: 'StudyEngine behavior: modes, color flip, opponent reply, explore, 
 tags: [study, engine]
 generated:
   by: claude-code/claude-sonnet-5-5
-  at: '2026-12-13'
+  at: '2026-12-24'
 ---
 
 # Study engine (`src/domain/study/engine.ts`)
@@ -30,6 +30,15 @@ failure, else the first) and `jumpTo(node)`. The left/right arrow keys (`useArro
 (`TreeView`, tap a move) use them; the Editor's move tree has the same picture and keys, and New from game's "Choose the moves" step steps one move with them. `TreeView` redraws only when
 its `layout` changes, so callers memoize the layout (`treeSignature` tells an in-place edited tree apart) and pass a
 stable `onSelect`. Tests: `tests/study/explore-walk.test.ts`, `tests/web/tree.web.ts`.
+
+## Hint button (Solve mode)
+
+A player who does not know the answer ends up tapping all around the board, so Solve mode (not paper mode, not
+[Skillbuilder](/study/skillbuilder.md)) has a "Hint in 30s" button that becomes "Get hint" after `HINT_DELAY_S` (30 s,
+`src/domain/study/hint.ts`) of working on the puzzle. Asking puts the green dots (the same ones as Hints mode, `bookMoves`)
+on the next good moves, for as long as the position stays the same. The first hint of an attempt counts as one mistake
+(`takeHint`), so the solve is not a clean one; Restart starts the wait again. The wait and the dots are `useHint`
+(`src/ui/screens/useHint.ts`); the button is `HintButton`. Tests: `tests/study/hint.test.ts`, `tests/web/hint.web.ts`.
 
 ## Color flip
 

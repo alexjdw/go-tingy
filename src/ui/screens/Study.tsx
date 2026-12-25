@@ -31,6 +31,8 @@ import type { StudyContext } from '../../domain/study/context';
 import { Btn, theme, themed } from '../components/theme';
 import { useArrowKeys } from '../keys';
 import { playStone } from '../sound';
+import { HintButton } from '../components/HintButton';
+import { useHint } from './useHint';
 import { useReplies } from './useReplies';
 import { useZoom, zoomedTap } from '../zoom';
 
@@ -185,7 +187,10 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
     zoom.reset(); // the zoom needs taps, which a still diagram does not take
     if (startRef.current == null) startRef.current = Date.now();
   }, [looking]); // eslint-disable-line react-hooks/exhaustive-deps
-  const hints = phase === 'play' && (mode === 'guided' || showBook) ? engine.bookMoves() : [];
+  // Solve mode: a hint button that unlocks after a wait (not in Skillbuilder, which is timed and scored).
+  const canHint = mode === 'unguided' && phase === 'play' && !paper && !skillbuilder && s.status !== 'solved';
+  const hint = useHint(engine, canHint);
+  const hints = phase === 'play' && (mode === 'guided' || showBook) ? engine.bookMoves() : canHint ? hint.points : [];
 
   const shake = () => {
     setFlash('wrong');
@@ -328,6 +333,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
     }
     clearPaper();
     engine.reset();
+    hint.rearm();
     startRef.current = null;
     setElapsed(0);
     setShowBook(false);
@@ -475,6 +481,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
             disabled={!engine.canUndo}
           />
         )}
+        {canHint ? <HintButton left={hint.left} busy={engine.replyPending} onAsk={hint.ask} /> : null}
         {session || skillbuilder ? null : <Btn label="Restart" onPress={restart} />}
         {onJosekiChange && mode !== 'explore' ? (
           <Btn

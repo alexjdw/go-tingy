@@ -1,0 +1,43 @@
+/**
+ * Solve mode has a "Get hint" button that unlocks after a wait of 30 seconds; asking puts the green dots on the next
+ * good moves. Run with `npm run test:web`.
+ */
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+import { SAMPLES } from '../../src/data/samples';
+import { type App, bodyText, click, expectText, skipWithoutChrome, sleep, startApp, tapBoard } from '../lib/web';
+
+const [CORNER] = SAMPLES;
+const DOT = 'circle[fill="#30a46c"]';
+
+describe('hint button', { skip: skipWithoutChrome }, () => {
+  let app: App;
+  before(async () => {
+    app = await startApp('hint', { viewport: { width: 700, height: 900 } });
+  });
+  after(async () => {
+    await app?.close();
+  });
+
+  it('waits 30 seconds, then shows the next good moves', async () => {
+    await click(app.page, 'Browse');
+    await click(app.page, 'Play'); // the first puzzle's tile
+    await click(app.page, 'Solve');
+    await expectText(app.page, 'Hint in');
+    assert.equal((await app.page.$$(DOT)).length, 0, 'no dots while waiting');
+    // the button is locked until the wait is over
+    await app.page.waitForFunction(
+      `[...document.querySelectorAll('[role="button"],button')].some((b) => b.textContent === 'Get hint')`,
+      { timeout: 40000 },
+    );
+    assert.equal((await app.page.$$(DOT)).length, 0, 'no dots until it is asked for');
+    await click(app.page, 'Get hint');
+    await sleep(200);
+    assert.ok((await app.page.$$(DOT)).length > 0, 'green dots on the next moves');
+    assert.ok(!(await bodyText(app.page)).includes('Solved'), 'it does not solve the puzzle');
+    // a hint is not a clean solve
+    await tapBoard(app.page, CORNER.sgf, { x: 0, y: 2 });
+    await expectText(app.page, 'Solved with 1 mistake');
+    assert.deepEqual(app.errors, []);
+  });
+});
