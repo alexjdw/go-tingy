@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { Platform, SafeAreaView, StatusBar as RNStatusBar } from 'react-native';
+import { Platform } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { SAMPLES } from './data/samples';
@@ -38,7 +39,7 @@ installErrorHandlers();
  * what it needs through one context (`AppCtx`, see `src/ui/screens/context.ts`). What each screen draws is in
  * `src/ui/screens/registry.tsx`.
  */
-export default function App() {
+function AppBody() {
   // the app's font; the screen stays blank for the moment it takes to load (if it fails, the system font is used)
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   const app = useAppStore();
@@ -131,7 +132,7 @@ export default function App() {
     <LookContext.Provider value={look}>
       <FunContext.Provider value={settings.fun !== false}>
         <ReportContext.Provider value={settings.reportErrors !== false}>
-          <SafeAreaView style={styles.root}>
+          <SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
             <StatusBar style={colors.light ? 'dark' : 'light'} />
             <SharedDefs />
             <ErrorBoundary resetKey={screen.name} onHome={() => go({ name: 'home' })}>
@@ -146,6 +147,15 @@ export default function App() {
   );
 }
 
+/** The app, inside the provider of the system bars' sizes (see `AppBody`'s `SafeAreaView`). */
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AppBody />
+    </SafeAreaProvider>
+  );
+}
+
 const styles = themed(() => ({
-  root: { flex: 1, backgroundColor: theme.bg, paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight : 0 },
+  root: { flex: 1, backgroundColor: theme.bg },
 }));

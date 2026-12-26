@@ -5,7 +5,7 @@ description: 'The app uses its own navigation stack, not Expo Router; Home offer
 tags: [navigation, app]
 generated:
   by: claude-code/claude-sonnet-5-5
-  at: '2026-12-13'
+  at: '2026-12-26'
 ---
 
 # Navigation
@@ -52,5 +52,13 @@ Every screen has its own address, so it can be linked, bookmarked and reloaded (
 - The app may be hosted under a sub-path (`experiments.baseUrl`, `process.env.EXPO_BASE_URL`; GitHub Pages serves `/repo`). Links in
   `public/index.html` therefore can't be relative: the app adds the manifest and icon links itself. Pages has no rewrites, so the
   workflow copies `index.html` to `404.html`. Any other host needs the same "unknown paths get index.html" rule (`serveDir` does).
+
+## System bars (Android)
+
+The Android app draws edge to edge, so content would run under the status bar at the top and the navigation bar (buttons
+or gesture line) at the bottom. `App.tsx` wraps everything in `SafeAreaProvider` and `SafeAreaView` from
+`react-native-safe-area-context` with all four edges, so every screen is padded by the real size of the bars on that device.
+Do not add a fixed padding for the bars on a screen. The web build has no bars to avoid (the library adds nothing there).
+A popup is its own `Modal`, so one that fills the screen needs the same care.
 
 See also [Collections](/puzzles/collections.md) (Add puzzles) and [Spaced repetition](/study/spaced-repetition.md).

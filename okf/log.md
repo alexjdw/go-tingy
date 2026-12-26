@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-26 (system bars)
+
+- **Update** - `architecture/navigation.md`: the app is padded by the status bar and navigation bar through `react-native-safe-area-context`, so the Android buttons no longer cover the bottom of a screen.
+
 ## 2026-12-25 (error reports)
 
 - **New** - `architecture/error-reports.md`: an error boundary, a catch-all for errors nothing handles, clearer OGS network errors, and a report the player reads and opens as a GitHub issue (Settings > Error reports).
