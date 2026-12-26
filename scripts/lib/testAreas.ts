@@ -41,6 +41,7 @@ export const AREAS: Record<string, Area> = {
     unit: ['ogs'],
     web: ['ogs', 'ogs-share', 'ogs-handoff'],
   },
+  report: { about: 'Error reports and the screens that show errors', unit: ['report'], web: ['error-report'] },
   sync: { about: 'Sync slices, storage and cloud sync', unit: ['sync', 'storage'], web: ['sync'] },
   progress: {
     about: 'Spaced repetition, stats, paper, history, journeys',

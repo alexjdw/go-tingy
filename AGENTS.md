@@ -25,7 +25,7 @@ When a change alters behavior, update the matching concept (set `generated.at` t
 
 - The app does **not** use Expo Router; screens come from the nav stack in `src/App.tsx`. Don't add a routes folder without
   discussing it. ([Navigation](okf/architecture/navigation.md))
-- `src/core` (sgf, go, quiz) and `src/domain` (study, progress, sync, nav, settings) are libraries: they stay free of React and React Native
+- `src/core` (sgf, go, quiz) and `src/domain` (study, progress, sync, nav, settings, report) are libraries: they stay free of React and React Native
   and never import the app side (storage, ui, ogs, data). ([Project layout](okf/architecture/project-layout.md))
 - Never read `theme.*` colors at module load: use `themed(() => ({ ... }))`.
   ([Themes](okf/architecture/themes-and-boards.md))

@@ -21,6 +21,8 @@ export interface OgsTask {
   message: string;
   /** the OGS collection's address, for an upload */
   link?: string;
+  /** the error behind a task that failed, for the report */
+  failure?: unknown;
 }
 
 /** The fraction (0 to 1) of the task that is done. */
@@ -80,21 +82,30 @@ export function useOgsTask(h: Hooks) {
     if (!begin({ kind: 'upload', title: `Sync “${name}” to OGS`, done: 0, total: 0, status: 'running', message: '' }))
       return false;
     void (async () => {
-      const r = await shareCollection({
-        f: ogsFetch,
-        token: session.token,
-        name,
-        puzzles,
-        onProgress: (done, total) => update({ done, total }),
-        cancelled: () => stopping.current,
-      });
-      if (r.sent.length) latest.current.onSentMany(r.sent);
-      const link = r.collectionId !== undefined ? collectionLink(r.collectionId) : undefined;
-      const sent = `Sent ${r.sent.length} puzzle${r.sent.length === 1 ? '' : 's'}.`;
-      if (r.error) end({ status: 'error', message: `${r.error}. ${sent}`, link });
-      else if (r.stopped === 'cancelled')
-        end({ status: 'stopped', message: `Stopped. ${sent} Sync again later to send the other ${r.left}.`, link });
-      else end({ status: 'done', message: r.sent.length ? sent : 'Everything was on OGS already.', link });
+      try {
+        const r = await shareCollection({
+          f: ogsFetch,
+          token: session.token,
+          name,
+          puzzles,
+          onProgress: (done, total) => update({ done, total }),
+          cancelled: () => stopping.current,
+        });
+        if (r.sent.length) latest.current.onSentMany(r.sent);
+        const link = r.collectionId !== undefined ? collectionLink(r.collectionId) : undefined;
+        const sent = `Sent ${r.sent.length} puzzle${r.sent.length === 1 ? '' : 's'}.`;
+        if (r.error) end({ status: 'error', message: `${r.error}. ${sent}`, link, failure: r.failure });
+        else if (r.stopped === 'cancelled')
+          end({ status: 'stopped', message: `Stopped. ${sent} Sync again later to send the other ${r.left}.`, link });
+        else end({ status: 'done', message: r.sent.length ? sent : 'Everything was on OGS already.', link });
+      } catch (e) {
+        // whatever went wrong, the task ends (it would stay "running" for good) and says what happened
+        end({
+          status: 'error',
+          message: `Something went wrong while syncing: ${(e as Error)?.message ?? e}`,
+          failure: e,
+        });
+      }
     })();
     return true;
   };
@@ -130,7 +141,7 @@ export function useOgsTask(h: Hooks) {
         ];
         end({ status: 'done', message: text.filter(Boolean).join(' ') });
       } catch (e) {
-        end({ status: 'error', message: (e as Error).message });
+        end({ status: 'error', message: (e as Error)?.message ?? 'Something went wrong', failure: e });
       }
     })();
     return true;

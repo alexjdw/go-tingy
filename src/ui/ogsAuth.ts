@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { OGS_URL, whoAmI } from '../ogs/api';
+import { OGS_URL, OgsError, whoAmI } from '../ogs/api';
 import {
   APP_STATE_PREFIX,
   type OgsSession,
@@ -82,15 +82,22 @@ export async function finishOgsLogin(search: string): Promise<OgsSession> {
   })();
   sessionStorage.removeItem(PENDING);
   const code = codeFromRedirect(search, saved?.state);
-  return completeLogin(code, saved!.verifier);
+  // the page was reloaded or the sign-in was started somewhere else: there is nothing to finish
+  if (!saved) throw new Error('The OGS sign-in did not match. Try again');
+  return completeLogin(code, saved.verifier);
 }
 
 async function completeLogin(code: string, verifier: string): Promise<OgsSession> {
-  const res = await fetch(`${OGS_URL}/oauth2/token/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: tokenForm({ code, redirectUri: ogsRedirectUri(), clientId: OGS_CLIENT_ID, verifier }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${OGS_URL}/oauth2/token/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: tokenForm({ code, redirectUri: ogsRedirectUri(), clientId: OGS_CLIENT_ID, verifier }),
+    });
+  } catch (e) {
+    throw new OgsError('Could not reach OGS (are you online?)', undefined, e);
+  }
   const body = (await res.json().catch(() => ({}))) as { access_token?: unknown; expires_in?: unknown };
   if (!res.ok) throw new Error('OGS did not give a sign-in. Try again');
   const username = await whoAmI(ogsFetch, String(body.access_token));

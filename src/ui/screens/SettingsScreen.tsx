@@ -157,6 +157,23 @@ export function SettingsScreen({
           ))}
         </View>
       </View>
+      <View style={styles.card}>
+        <InfoTitle
+          title="Error reports"
+          tip="When something goes wrong, show what happened and offer a button that opens a GitHub issue with it filled in, so it can be fixed. You read the text first, sign-in codes and emails are taken out, and nothing is sent unless you submit the issue. Off shows only the plain message."
+        />
+        <View style={styles.seg}>
+          {([true, false] as const).map((on) => (
+            <Btn
+              key={String(on)}
+              label={on ? 'On' : 'Off'}
+              accessibilityLabel={`Error reports ${on ? 'on' : 'off'}`}
+              kind={(settings.reportErrors !== false) === on ? 'solid' : 'ghost'}
+              onPress={() => onChange({ ...settings, reportErrors: on })}
+            />
+          ))}
+        </View>
+      </View>
       {sync?.available ? <SyncCard sync={sync} /> : null}
       {ogs ? (
         <View style={styles.card}>

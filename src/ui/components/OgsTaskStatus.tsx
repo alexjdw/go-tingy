@@ -1,6 +1,7 @@
 import { Modal, Pressable, View } from 'react-native';
 import type { OgsTask } from '../useOgsTask';
 import { Text } from './AppText';
+import { ErrorReport } from './ErrorReport';
 import { InfoTitle } from './InfoTitle';
 import { Btn, theme, themed } from './theme';
 
@@ -44,6 +45,9 @@ export function OgsTaskStatus({ task, onStop, onClose }: Props) {
           ) : (
             <Text style={task.status === 'error' ? styles.error : styles.text}>{task.message}</Text>
           )}
+          {task.status === 'error' && task.failure !== undefined ? (
+            <ErrorReport where={task.kind === 'upload' ? 'OGS sync' : 'OGS import'} error={task.failure} />
+          ) : null}
           {task.link ? (
             <>
               <Text style={styles.text}>The OGS collection, to give to the other player:</Text>

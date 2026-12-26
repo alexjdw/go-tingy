@@ -31,6 +31,9 @@ export interface Settings {
   fun?: boolean;
   /** Fireworks when a puzzle is solved (needs Fun extras too). Off unless set to true. */
   fireworks?: boolean;
+  /** Offer to report an error (the cleaned text and a GitHub issue to open). On unless set to false (left out of the
+   * defaults so that the sync text of older versions stays the same). */
+  reportErrors?: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

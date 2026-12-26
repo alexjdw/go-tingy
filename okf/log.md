@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-25 (error reports)
+
+- **New** - `architecture/error-reports.md`: an error boundary, a catch-all for errors nothing handles, clearer OGS network errors, and a report the player reads and opens as a GitHub issue (Settings > Error reports).
+
 ## 2026-12-24 (hint button in Solve mode)
 
 - **Update** - `study/study-engine.md`: Solve mode has a Get hint button that unlocks after 30 seconds and puts the green dots on the next good moves; it counts as one mistake.

@@ -47,6 +47,8 @@ export interface ShareResult {
   /** why it stopped before the end */
   stopped?: 'cancelled' | 'error';
   error?: string;
+  /** the error itself, for the report of a failed run */
+  failure?: unknown;
 }
 
 /** What identifies a puzzle's content on OGS: its title and SGF. */
@@ -117,6 +119,7 @@ export async function shareCollection(o: ShareOptions): Promise<ShareResult> {
   } catch (e) {
     result.stopped = 'error';
     result.error = e instanceof OgsError ? e.message : 'Something went wrong talking to OGS';
+    result.failure = e;
   }
   return result;
 }

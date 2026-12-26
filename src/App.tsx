@@ -9,6 +9,10 @@ import { learningSlice } from './domain/sync/slices';
 import { applyTheme, theme, themed } from './ui/components/theme';
 import { LookContext } from './ui/components/look';
 import { FunContext } from './ui/fun';
+import { ErrorBanner } from './ui/components/ErrorBanner';
+import { ErrorBoundary } from './ui/components/ErrorBoundary';
+import { installErrorHandlers } from './ui/caughtErrors';
+import { ReportContext } from './ui/reporting';
 import { SharedDefs } from './ui/components/BoardDefs';
 import { type ThemeId, themeFor } from './ui/palettes';
 import { surfaceFor } from './core/go/look';
@@ -25,6 +29,9 @@ import { useSync } from './ui/useSync';
 
 /** The desktop app (it has the KataGo bridge): splitting a puzzle is offered there. */
 const DESKTOP = getBridge() !== null;
+
+// an error nothing else catches is shown (and can be reported) instead of closing the app
+installErrorHandlers();
 
 /**
  * The app: it loads the player's data (`useAppStore`), keeps the navigation (`useNavigation`), and hands every screen
@@ -123,12 +130,17 @@ export default function App() {
   return (
     <LookContext.Provider value={look}>
       <FunContext.Provider value={settings.fun !== false}>
-        <SafeAreaView style={styles.root}>
-          <StatusBar style={colors.light ? 'dark' : 'light'} />
-          <SharedDefs />
-          <Fragment key={shownTheme}>{renderScreen(screen, ctx)}</Fragment>
-          {ogs.overlay}
-        </SafeAreaView>
+        <ReportContext.Provider value={settings.reportErrors !== false}>
+          <SafeAreaView style={styles.root}>
+            <StatusBar style={colors.light ? 'dark' : 'light'} />
+            <SharedDefs />
+            <ErrorBoundary resetKey={screen.name} onHome={() => go({ name: 'home' })}>
+              <Fragment key={shownTheme}>{renderScreen(screen, ctx)}</Fragment>
+            </ErrorBoundary>
+            {ogs.overlay}
+            <ErrorBanner />
+          </SafeAreaView>
+        </ReportContext.Provider>
       </FunContext.Provider>
     </LookContext.Provider>
   );

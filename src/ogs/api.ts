@@ -43,6 +43,8 @@ export class OgsError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    /** the error underneath (the network's own, a reply that was not JSON), for the report */
+    readonly cause?: unknown,
   ) {
     super(message);
   }
@@ -54,8 +56,8 @@ async function send(f: FetchFn, path: string, init: RequestInit = {}): Promise<u
   let res: Response;
   try {
     res = await f(`${OGS_URL}${path}`, init);
-  } catch {
-    throw new OgsError('Could not reach OGS (are you online?)');
+  } catch (e) {
+    throw new OgsError('Could not reach OGS (are you online?)', undefined, e);
   }
   if (res.status === 404) throw new OgsError('OGS has no such puzzle, or it is private', 404);
   if (res.status === 401 || res.status === 403)
@@ -73,7 +75,12 @@ async function send(f: FetchFn, path: string, init: RequestInit = {}): Promise<u
     }
     throw new OgsError(`OGS could not do that (error ${res.status}${why})`, res.status);
   }
-  return res.json();
+  try {
+    return await res.json();
+  } catch (e) {
+    // an answer that is not JSON (a proxy's error page, a dropped connection half way)
+    throw new OgsError('OGS gave an answer this app could not read. Try again later', undefined, e);
+  }
 }
 
 interface RawPuzzle {
