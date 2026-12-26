@@ -1,28 +1,30 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { TextInput } from '../components/AppText';
 import { ADDED_LABEL, type AddedOrder, nextAddedOrder, sortByAdded } from '../../data/added';
 import type { Problem } from '../../data/samples';
 import { isQuestion } from '../../core/quiz/quiz';
-import { type Category, type LearningState, inCategory, skillMark } from '../../domain/progress/learning';
+import { type Category, type LearningState, inCategory } from '../../domain/progress/learning';
 import type { ProgressMap } from '../../domain/progress/skill';
-import { tileStats } from '../../domain/progress/stats';
-import { LearningBadge } from '../components/LearningBadge';
-import { CollectionBar, useCollectionFilter } from '../components/CollectionBar';
+import { CollectionBar } from '../components/CollectionBar';
+import { useCollectionFilter } from '../components/useCollectionFilter';
 import { BulkMenu } from '../components/BulkMenu';
 import { HereButtons } from '../components/HereButtons';
 import { BrowseActions } from '../components/BrowseActions';
 import { idsIn } from './browseIds';
+import type { BrowseActs, BrowseNav } from './browseActions';
 import { exportPuzzle, exportPuzzles } from '../exportSgf';
 import { loadBrowseOrder, saveBrowseOrder } from '../../storage/persistence';
-import { PlusMenu } from '../components/PlusMenu';
-import { LinkMenu } from '../components/LinkMenu';
+import { PlusMenu, type PuzzleMenuActions } from '../components/PlusMenu';
+import { LinkPuzzleMenu } from '../components/LinkPuzzleMenu';
+import { MovingHeader } from '../components/MovingHeader';
+import { QuestionsToggle } from '../components/QuestionsToggle';
+import { NewCollectionRow } from '../components/NewCollectionRow';
+import { AddAllRow } from '../components/AddAllRow';
 import { type CollectionLink, orphansOf } from '../../domain/progress/collectionLinks';
 import { PuzzleGrid } from '../components/PuzzleGrid';
-import { type Placement, captionOf, inFolder, collectionsOf } from '../../core/sgf/folders';
-import { PuzzleTile } from '../components/PuzzleTile';
+import { type Placement, inFolder, collectionsOf } from '../../core/sgf/folders';
+import { BrowseTile, type TileMode } from '../components/BrowseTile';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { Btn, theme, themed } from '../components/theme';
 
 const NO_LINKS: CollectionLink[] = [];
 const NAMES: Record<Category, string> = { spaced: 'Spaced repetition' };
@@ -30,50 +32,22 @@ const NAMES: Record<Category, string> = { spaced: 'Spaced repetition' };
 interface Props {
   /** set when opened from "Add puzzles": each tile then has an Add button for this study mode */
   addTo?: Category;
-  /** add or remove many puzzles at once (a whole collection or folder) */
-  onToggleMany: (ids: string[], category: Category, on: boolean) => void;
   problems: Problem[];
   progress: ProgressMap;
   learning: LearningState;
   /** ids of the puzzles in joseki mode */
   joseki: string[];
-  onJosekiChange: (id: string, on: boolean) => void;
-  onBack: () => void;
-  onPlay: (p: Problem) => void;
-  onToggleCategory: (id: string, category: Category, on: boolean) => void;
   /** names of the collections the player made, listed even while empty */
   created: string[];
-  /** the collection and folder to open on, and being told when the player picks another */
+  /** the collection and folder to open on */
   place?: Placement;
-  onPlaceChange: (place: Placement) => void;
-  /** `into`: the collection being looked at, where the new puzzles go */
-  onNew: (into?: Placement) => void;
-  onNewQuestion: (into?: Placement) => void;
-  onImport: (into?: Placement, ogs?: boolean) => void;
-  onFromGame: (into?: Placement) => void;
-  onCreateCollection: (name: string) => void;
-  /** put one of the player's own puzzles in a collection, or (an empty place) in none */
-  onMove: (id: string, to: Placement) => void;
-  /** `deleteOrphans`: also delete the puzzles that are in no other collection (others are never deleted) */
-  onDeleteCollection: (collection: string, deleteOrphans: boolean) => void;
-  /** puzzles linked into a collection besides their home (see src/progress/collectionLinks.ts) */
   links?: CollectionLink[];
-  onLink?: (collection: string, ids: string[]) => void;
-  onUnlink?: (collection: string, ids: string[]) => void;
-  onEdit: (p: Problem) => void;
-  /** teacher mode: open Create Lessons on a puzzle (leave out to hide the button) */
-  onCreateLessons?: (p: Problem) => void;
-  onDelete: (p: Problem) => void;
-  /** mark a puzzle as broken: it leaves every mode (and this screen) until it is fixed */
-  onBroken: (p: Problem) => void;
-  /** send a puzzle to OGS (leave out where that is not offered) */
-  onOgs?: (p: Problem) => void;
-  onRenameCollection: (collection: string, name: string) => void;
   /** names of the collections left out unless "Hidden collections" is chosen */
   hidden: string[];
-  onHideCollection: (collection: string, hide: boolean) => void;
-  /** share a whole collection on OGS; left out where OGS is not offered */
-  onShareOgs?: (collection: string, ids: string[]) => void;
+  /** teacher mode: the "+" menu offers Create Lessons */
+  teacherMode?: boolean;
+  nav: BrowseNav;
+  act: BrowseActs;
 }
 
 /**
@@ -82,38 +56,20 @@ interface Props {
  */
 export function Browse({
   addTo,
-  onToggleMany,
   problems,
   progress,
   learning,
   joseki,
-  onJosekiChange,
-  onBack,
-  onPlay,
-  onToggleCategory,
   created,
   place,
-  onPlaceChange,
-  onNew,
-  onNewQuestion,
-  onImport,
-  onFromGame,
-  onCreateCollection,
-  onMove,
-  onDeleteCollection,
   links = NO_LINKS,
-  onLink,
-  onUnlink,
-  onEdit,
-  onCreateLessons,
-  onDelete,
-  onBroken,
-  onOgs,
-  onRenameCollection,
   hidden,
-  onHideCollection,
-  onShareOgs,
+  teacherMode = false,
+  nav,
+  act,
 }: Props) {
+  const { onBack, onPlay, onEdit, onPlaceChange, onNew, onNewQuestion, onImport, onFromGame } = nav;
+  const { toggleCategory, toggleCategoryMany, moveToCollection, addLinks, removeLinks, sendToOgs, shareToOgs } = act;
   const offered = problems;
   const {
     collections,
@@ -137,16 +93,14 @@ export function Browse({
     if ((place?.collection ?? null) !== active || (place?.folder ?? null) !== folder)
       onPlaceChange({ collection: active ?? undefined, folder: folder ?? undefined });
   }, [active, folder, place, onPlaceChange]);
-  /** the name being typed for a new collection */
-  const [naming, setNaming] = useState<string | null>(null);
-  const create = () => {
-    const name = naming?.trim();
-    if (!name) return;
-    onCreateCollection(name);
+  /** the player is typing the name of a new collection */
+  const [naming, setNaming] = useState(false);
+  const create = (name: string) => {
+    act.createCollection(name);
     // a name that is already a hidden collection is looked at among the hidden ones
     setShowHidden(hidden.includes(name) && collectionsOf(problems, created).some(([c]) => c === name));
     setSelected(name);
-    setNaming(null);
+    setNaming(false);
   };
   /** While moving puzzles into a collection: where to, and where each one moved so far came from. */
   const [moving, setMoving] = useState<{ to: Placement; from: Record<string, Placement> } | null>(null);
@@ -156,10 +110,10 @@ export function Browse({
     if (!moving) return;
     if (!isThere(p)) {
       setMoving({ ...moving, from: { ...moving.from, [p.id]: { collection: p.collection, folder: p.folder } } });
-      return onMove(p.id, moving.to);
+      return moveToCollection(p.id, moving.to);
     }
     // taken out again: back where it came from, or out of the collection if it was here before
-    onMove(p.id, moving.from[p.id] ?? {});
+    moveToCollection(p.id, moving.from[p.id] ?? {});
   };
   const movingTo = moving ? [moving.to.collection, ...(moving.to.folder?.split('/') ?? [])].join(' / ') : '';
   const [order, setOrder] = useState<AddedOrder>('library');
@@ -191,13 +145,6 @@ export function Browse({
   const [menu, setMenu] = useState<Problem | null>(null);
   /** the puzzle being linked into another collection */
   const [linking, setLinking] = useState<Problem | null>(null);
-  const linkTargets = useMemo(() => {
-    if (!linking) return [];
-    const into = new Set(links.filter((l) => l.ids.includes(linking.id)).map((l) => l.name));
-    return collectionsOf(problems, created)
-      .map(([c]) => c)
-      .filter((c) => c !== linking.collection && !into.has(c));
-  }, [linking, links, problems, created]);
   /** the puzzle in the menu is shown in the selected collection only through a link */
   const linkedHere =
     !!menu && !!active && menu.collection !== active && links.some((l) => l.name === active && l.ids.includes(menu.id));
@@ -207,19 +154,29 @@ export function Browse({
   // with a collection (or a folder of it) selected, one button adds or removes everything shown
   const missing = addTo ? shown.filter((p) => !inCategory(learning, addTo, p.id)) : [];
   const scope = folder ? 'this folder' : 'this collection';
-  const sync = onShareOgs && active && !folder ? () => onShareOgs(active, idsIn(problems, links, active)) : undefined;
+  const sync = shareToOgs && active && !folder ? () => shareToOgs(active, idsIn(problems, links, active)) : undefined;
+
+  const menuActions: PuzzleMenuActions = {
+    toggle: (p, category, on) => toggleCategory(p.id, category, on),
+    josekiChange: (p, on) => act.setJosekiMode(p.id, on),
+    edit: onEdit,
+    remove: (p) => void act.removeMany([p.id]),
+    broken: (p) => void act.setBroken(p.id, true),
+    export: (p) => void exportPuzzle(p, joseki),
+    link: setLinking,
+    unlink: linkedHere && active ? (p) => removeLinks(active, [p.id]) : undefined,
+    createLessons: teacherMode ? act.openLessons : undefined,
+    ogs: sendToOgs,
+  };
+
+  const tileMode: TileMode = moving
+    ? { kind: 'move', isThere, to: movingTo, onToggle: toggleMove }
+    : addTo
+      ? { kind: 'add', category: addTo, name: NAMES[addTo], onToggle: toggleCategory }
+      : { kind: 'play', onPlay };
 
   const header = moving ? (
-    <View style={{ gap: 12 }}>
-      <ScreenHeader
-        title="Move puzzles"
-        subtitle={`to ${movingTo} · ${problems.filter(isThere).length} in it`}
-        onBack={() => setMoving(null)}
-      />
-      <View style={{ flexDirection: 'row' }}>
-        <Btn label="Done" onPress={() => setMoving(null)} />
-      </View>
-    </View>
+    <MovingHeader to={movingTo} count={problems.filter(isThere).length} onDone={() => setMoving(null)} />
   ) : (
     <View style={{ gap: 12 }}>
       <ScreenHeader
@@ -233,7 +190,7 @@ export function Browse({
         onPuzzle={() => onNew(here)}
         onQuestion={() => onNewQuestion(here)}
         onFromGame={() => onFromGame(here)}
-        onCollection={() => setNaming('')}
+        onCollection={() => setNaming(true)}
         onImportSgf={() => onImport(here)}
         onMoveHere={here ? () => setMoving({ to: here, from: {} }) : undefined}
         onImportOgs={() => onImport(here, true)}
@@ -242,22 +199,7 @@ export function Browse({
         mine={mine.length}
         onExport={() => void exportPuzzles(mine, active ?? 'My puzzles', joseki)}
       />
-      {naming !== null && (
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <TextInput
-            value={naming}
-            onChangeText={setNaming}
-            onSubmitEditing={create}
-            autoFocus
-            accessibilityLabel="New collection name"
-            placeholder="Collection name"
-            placeholderTextColor={theme.muted}
-            style={styles.input}
-          />
-          <Btn label="Create" disabled={!naming.trim()} onPress={create} />
-          <Btn label="Cancel" kind="ghost" onPress={() => setNaming(null)} />
-        </View>
-      )}
+      {naming && <NewCollectionRow onCreate={create} onCancel={() => setNaming(false)} />}
       <CollectionBar
         collections={collections}
         active={active}
@@ -265,11 +207,11 @@ export function Browse({
         folders={folders}
         folder={folder}
         onFolder={setFolder}
-        onRenameCollection={onRenameCollection}
+        onRenameCollection={act.renameCollection}
         hiddenCount={hiddenCount}
         showHidden={showHidden}
         onShowHidden={setShowHidden}
-        onHide={onHideCollection}
+        onHide={act.hideCollection}
         onMenu={({ collection, folder: path }) =>
           setBulk({
             title: path ? `${collection} / ${path.split('/').join(' / ')}` : collection,
@@ -279,48 +221,20 @@ export function Browse({
         }
         // deleting asks about the puzzles only in this collection, also those this list leaves out
         deleteCount={active ? orphansOf(problems, links, active).length : 0}
-        onDeleteCollection={onDeleteCollection}
+        onDeleteCollection={act.deleteCollection}
       />
       {onlyQuestions || anyQuestions ? (
-        <View style={{ flexDirection: 'row' }}>
-          <Btn
-            label={`Questions (${questions.length})`}
-            kind={onlyQuestions ? 'solid' : 'ghost'}
-            accessibilityLabel={onlyQuestions ? 'Show everything, not only questions' : 'Show only questions'}
-            onPress={() => setOnlyQuestions((on) => !on)}
-          />
-        </View>
+        <QuestionsToggle count={questions.length} only={onlyQuestions} onToggle={() => setOnlyQuestions((on) => !on)} />
       ) : null}
       {sync && <HereButtons onSync={sync} />}
       {addTo && active && shown.length > 0 && (
-        <View style={{ flexDirection: 'row' }}>
-          {missing.length > 0 ? (
-            <Btn
-              label={`Add all ${missing.length} from ${scope}`}
-              accessibilityLabel={`Add all puzzles from ${scope} to ${NAMES[addTo]}`}
-              onPress={() =>
-                onToggleMany(
-                  missing.map((p) => p.id),
-                  addTo,
-                  true,
-                )
-              }
-            />
-          ) : (
-            <Btn
-              kind="ghost"
-              label={`✓ All added · Remove all from ${scope}`}
-              accessibilityLabel={`Remove all puzzles of ${scope} from ${NAMES[addTo]}`}
-              onPress={() =>
-                onToggleMany(
-                  shown.map((p) => p.id),
-                  addTo,
-                  false,
-                )
-              }
-            />
-          )}
-        </View>
+        <AddAllRow
+          name={NAMES[addTo]}
+          scope={scope}
+          missing={missing.map((p) => p.id)}
+          all={shown.map((p) => p.id)}
+          onToggleMany={(ids, on) => toggleCategoryMany(ids, addTo, on)}
+        />
       )}
     </View>
   );
@@ -341,60 +255,17 @@ export function Browse({
                 ? 'No puzzles here. Move some here, create one, or import SGF files.'
                 : 'No puzzles here. Create one, or import SGF files.'
         }
-        renderTile={(p, width) => {
-          const spaced = inCategory(learning, 'spaced', p.id);
-          const question = isQuestion(p);
-          const mark = question ? null : skillMark(learning, p.id);
-          const isJoseki = !question && joseki.includes(p.id);
-          return (
-            <PuzzleTile
-              problem={p}
-              width={width}
-              caption={captionOf(p)}
-              badge={mark ? <LearningBadge mark={mark} /> : undefined}
-              stats={() =>
-                tileStats({
-                  id: p.id,
-                  history: progress[p.id],
-                  learning,
-                  joseki: isJoseki,
-                  question,
-                })
-              }
-              tags={[spaced ? 'Spaced repetition' : '', isJoseki ? 'Joseki' : ''].filter(Boolean)}
-              actions={
-                moving
-                  ? [
-                      {
-                        label: isThere(p) ? '✓ Here' : 'Move here',
-                        kind: isThere(p) ? 'solid' : 'ghost',
-                        accessibilityLabel: `${isThere(p) ? 'Take' : 'Move'} ${p.title} ${isThere(p) ? 'out of' : 'to'} ${movingTo}`,
-                        onPress: () => toggleMove(p),
-                      },
-                    ]
-                  : [
-                      addTo
-                        ? {
-                            label: inCategory(learning, addTo, p.id) ? '✓ Added' : 'Add',
-                            kind: inCategory(learning, addTo, p.id) ? 'solid' : 'ghost',
-                            accessibilityLabel: `${inCategory(learning, addTo, p.id) ? 'Remove' : 'Add'} ${p.title} ${
-                              inCategory(learning, addTo, p.id) ? 'from' : 'to'
-                            } ${NAMES[addTo]}`,
-                            onPress: () => onToggleCategory(p.id, addTo, !inCategory(learning, addTo, p.id)),
-                          }
-                        : { label: 'Play', onPress: () => onPlay(p) },
-                      {
-                        label: '+',
-                        kind: 'ghost',
-                        compact: true,
-                        accessibilityLabel: `Add ${p.title} to a study mode`,
-                        onPress: () => setMenu(p),
-                      },
-                    ]
-              }
-            />
-          );
-        }}
+        renderTile={(p, width) => (
+          <BrowseTile
+            problem={p}
+            width={width}
+            learning={learning}
+            history={progress[p.id]}
+            joseki={joseki.includes(p.id)}
+            mode={tileMode}
+            onMenu={moving ? undefined : setMenu}
+          />
+        )}
       />
       <BulkMenu
         title={bulk?.title ?? null}
@@ -402,119 +273,31 @@ export function Browse({
         have={{
           spaced: bulk ? bulk.ids.filter((id) => inCategory(learning, 'spaced', id)).length : 0,
         }}
-        onToggle={(category, on) => bulk && onToggleMany(bulk.ids, category, on)}
+        onToggle={(category, on) => bulk && toggleCategoryMany(bulk.ids, category, on)}
         onShare={
-          onShareOgs && bulk?.collection
+          shareToOgs && bulk?.collection
             ? () => {
-                onShareOgs(bulk.collection!, bulk.ids);
+                shareToOgs(bulk.collection!, bulk.ids);
                 setBulk(null);
               }
             : undefined
         }
         onClose={() => setBulk(null)}
       />
-      <LinkMenu
-        title={linking?.title ?? null}
-        names={linkTargets}
-        onPick={(name) => {
-          if (linking) onLink?.(name, [linking.id]);
-          setLinking(null);
-        }}
-        onCreate={(name) => {
-          if (!linking) return;
-          onCreateCollection(name);
-          onLink?.(name, [linking.id]);
-          setLinking(null);
-        }}
+      <LinkPuzzleMenu
+        puzzle={linking}
+        {...{ problems, links, created }}
+        onLink={addLinks}
+        onCreate={act.createCollection}
         onClose={() => setLinking(null)}
       />
       <PlusMenu
-        title={menu?.title ?? null}
-        question={!!menu && isQuestion(menu)}
+        puzzle={menu}
         spaced={menu ? inCategory(learning, 'spaced', menu.id) : false}
         joseki={menu ? joseki.includes(menu.id) : false}
-        onJosekiChange={(on) => menu && onJosekiChange(menu.id, on)}
-        onToggle={(category, on) => menu && onToggleCategory(menu.id, category, on)}
-        onExport={menu ? () => void exportPuzzle(menu, joseki) : undefined}
-        onLink={
-          menu && onLink
-            ? () => {
-                setLinking(menu);
-                setMenu(null);
-              }
-            : undefined
-        }
-        onUnlink={
-          menu && onUnlink && linkedHere && active
-            ? () => {
-                const p = menu;
-                setMenu(null);
-                onUnlink(active, [p.id]);
-              }
-            : undefined
-        }
-        onCreateLessons={
-          menu && onCreateLessons && !isQuestion(menu)
-            ? () => {
-                const p = menu;
-                setMenu(null);
-                onCreateLessons(p);
-              }
-            : undefined
-        }
-        onEdit={
-          menu
-            ? () => {
-                const p = menu;
-                setMenu(null);
-                onEdit(p);
-              }
-            : undefined
-        }
-        canEdit={!menu?.builtin}
-        onOgs={
-          menu && onOgs && !isQuestion(menu)
-            ? () => {
-                const p = menu;
-                setMenu(null);
-                onOgs(p);
-              }
-            : undefined
-        }
-        onOgsSent={menu?.ogsId !== undefined}
-        onBroken={
-          menu && !menu.builtin
-            ? () => {
-                const p = menu;
-                setMenu(null);
-                onBroken(p);
-              }
-            : undefined
-        }
-        onDelete={
-          menu && !menu.builtin
-            ? () => {
-                const p = menu;
-                setMenu(null);
-                onDelete(p);
-              }
-            : undefined
-        }
+        actions={menuActions}
         onClose={() => setMenu(null)}
       />
     </>
   );
 }
-
-const styles = themed(() => ({
-  input: {
-    flex: 1,
-    minWidth: 160,
-    backgroundColor: theme.card,
-    color: theme.text,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    fontSize: 14,
-  },
-}));

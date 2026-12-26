@@ -1,5 +1,11 @@
 # Directory Update Log
 
+## 2026-12-26 (smaller screens)
+
+- **Update** - `process/conventions.md`: rules for keeping screens small (steps, panels and menus as components, cohesive state as hooks) and for passing callbacks (typed groups by role, a menu gets its subject and one actions object).
+- **Update** - `architecture/project-layout.md`: the new components and hooks. Browse 484 to 297 lines, FromGame 338 to 169, CreateLessons 504 to 123, SkillbuilderScreen 308 to 185, CollectionBar 315 to 142, Study 484 to 445; their pinned caps are removed or lowered.
+- **Update** - Browse reads the app's actions directly (`BrowseActs`, a `Pick` of `AppActions`) instead of 20 callbacks copied by `registry.tsx`; its link menu is `LinkPuzzleMenu`. The Create Lessons tree panel owns its label state (`useLessonLabels`); the screen keeps only the cut history it needs for the sections.
+
 ## 2026-12-26 (system bars)
 
 - **Update** - `architecture/navigation.md`: the app is padded by the status bar and navigation bar through `react-native-safe-area-context`, so the Android buttons no longer cover the bottom of a screen.

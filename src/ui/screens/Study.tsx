@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '../components/AppText';
 import type { Problem } from '../../data/samples';
-import { DIAGRAM_MARKS } from '../../domain/study/eyes';
 import type { MarkKind } from '../../core/sgf/markup';
 import { StudyEngine, chooseFlip, rollTri, type Mode } from '../../domain/study/engine';
 import { hasSecondSide } from '../../domain/study/lines';
@@ -18,13 +17,16 @@ import {
   type Attempt,
   type SelfRating,
   LEVEL_COLORS,
-  SELF_LABEL,
   reachedPaperLevel,
   worseRating,
 } from '../../domain/progress/skill';
 import { RatingPrompt } from '../components/RatingPrompt';
 import { BoardStamps } from '../components/BoardStamps';
 import { MoreActions } from '../components/MoreActions';
+import { StudyHeader } from '../components/StudyHeader';
+import { DiagramControls } from '../components/DiagramControls';
+import { ExploreButtons, SessionButtons } from '../components/StudyStepButtons';
+import { studyStatus } from '../../domain/study/statusLine';
 import { Fireworks } from '../components/Fireworks';
 import { TreeView } from '../components/TreeView';
 import type { StudyContext } from '../../domain/study/context';
@@ -35,6 +37,7 @@ import { HintButton } from '../components/HintButton';
 import { useHint } from './useHint';
 import { useReplies } from './useReplies';
 import { useZoom, zoomedTap } from '../zoom';
+import { useStudyClock } from './useStudyClock';
 
 interface Props {
   problem: Problem;
@@ -150,19 +153,8 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
   const [diagramKind, setDiagramKind] = useState<MarkKind>('EY');
   const [showBook, setShowBook] = useState(false);
 
-  // Timer starts on the first board interaction (or when the replay finishes), not on screen open.
-  const startRef = useRef<number | null>(null);
-  const [elapsed, setElapsed] = useState(0);
-  /** Paper mode: the player has said Done, so the clock stops. */
-  const stopped = useRef(false);
-  useEffect(() => {
-    if (mode === 'explore') return;
-    const t = setInterval(() => {
-      if (startRef.current != null && engine.snap.status !== 'solved' && !stopped.current)
-        setElapsed(Date.now() - startRef.current);
-    }, 250);
-    return () => clearInterval(t);
-  }, [engine, mode]);
+  const clock = useStudyClock(engine, mode);
+  const { startNow } = clock;
 
   // Replay up to the branching point, one stone at a time.
   const phase = engine.phase;
@@ -172,12 +164,12 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
       if (engine.replayStep()) playStone();
       if (engine.phase !== 'replay') {
         clearInterval(t);
-        startRef.current = Date.now();
+        startNow();
       }
       force();
     }, 550);
     return () => clearInterval(t);
-  }, [engine, phase]);
+  }, [engine, phase, startNow]);
 
   const s = engine.snap;
   /** Paper mode, the part where the diagram is only looked at (after any given moves were clicked through). */
@@ -185,7 +177,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
   useEffect(() => {
     if (!looking) return;
     zoom.reset(); // the zoom needs taps, which a still diagram does not take
-    if (startRef.current == null) startRef.current = Date.now();
+    clock.begin();
   }, [looking]); // eslint-disable-line react-hooks/exhaustive-deps
   // Solve mode: a hint button that unlocks after a wait (not in Skillbuilder, which is timed and scored).
   const canHint = mode === 'unguided' && phase === 'play' && !paper && !skillbuilder && s.status !== 'solved';
@@ -226,9 +218,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
 
   /** The line is solved, by the player's stone or by the reply that followed it. */
   const solved = () => {
-    const ms = Date.now() - (startRef.current ?? Date.now());
-    setElapsed(ms);
-    finishAttempt(ms, engine.mistakes);
+    finishAttempt(clock.finish(), engine.mistakes);
   };
 
   // The engine's own steps after the player's stone: the opponent's reply, a double pass (see `handle`).
@@ -237,7 +227,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
   const handle = (p: { x: number; y: number }) => {
     if (phase === 'replay' || engine.replyPending) return;
     if (engine.diagramStage) {
-      if (startRef.current == null) startRef.current = Date.now();
+      clock.begin();
       engine.toggleDiagramMark(diagramKind, p);
       force();
       return;
@@ -247,7 +237,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
       force();
       return;
     }
-    if (startRef.current == null) startRef.current = Date.now();
+    clock.begin();
     const r = engine.play(p, { deferReply: true });
     if (r === 'ok' || r === 'solved') playStone();
     if (r === 'wrong') shake();
@@ -259,9 +249,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
 
   /** Paper mode: "Done" asks how it went; this takes the answer. */
   const rate = (r: SelfRating) => {
-    const ms = startRef.current != null ? Date.now() - startRef.current : 0;
-    stopped.current = true;
-    setElapsed(ms);
+    const ms = clock.stop();
     setAsking(false);
     setRating(r);
     finishAttempt(ms, r === 'toohard' ? 1 : 0, r);
@@ -271,7 +259,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
     setAsking(true);
   };
   const clearPaper = () => {
-    stopped.current = false;
+    clock.resume();
     setFlipped(false);
     setAsking(false);
     setRating(null);
@@ -311,8 +299,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
     clearPaper();
     setSide('first');
     setCarry(null);
-    startRef.current = null;
-    setElapsed(0);
+    clock.reset();
     setShowBook(false);
     zoom.reset();
   };
@@ -320,8 +307,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
   const otherSide = () => {
     clearPaper();
     setSide('second');
-    startRef.current = null;
-    setElapsed(0);
+    clock.reset();
     setShowBook(false);
     zoom.reset();
   };
@@ -334,66 +320,40 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
     clearPaper();
     engine.reset();
     hint.rearm();
-    startRef.current = null;
-    setElapsed(0);
+    clock.reset();
     setShowBook(false);
     zoom.reset();
     force();
   };
 
-  const toMove = s.toPlay === 'B' ? 'Black' : 'White';
-  const me = engine.playerColor === 'B' ? 'Black' : 'White';
-  let status: string;
-  if (phase === 'replay') status = 'Watch the moves…';
-  else if (phase === 'mark') status = `Mark every move that could be correct (${engine.marks.length} marked)`;
-  else if (engine.diagramStage)
-    status = `Correct! Now mark the eyes: pick a mark, then tap a point inside the eye (${engine.diagramCount.placed} of ${engine.diagramCount.total} marks down)`;
-  else if (sidePending)
-    status = paper
-      ? 'First side rated. Now the other side.'
-      : 'First side solved! Now play it again from the other side.';
-  else if (paper && rating) status = `You rated it: ${SELF_LABEL[rating]}`;
-  else if (answer) status = 'The solution, numbered in order. Double tap to turn it back.';
-  else if (looking)
-    status = asking
-      ? 'Done thinking?'
-      : `Solve it in your head as ${me}, then tap Done (double tap the diagram to see the answer)`;
-  else if (s.status === 'solved')
-    status =
-      mode === 'unguided'
-        ? engine.mistakes === 0
-          ? 'Solved — no mistakes!'
-          : `Solved with ${engine.mistakes} mistake${engine.mistakes > 1 ? 's' : ''}`
-        : 'Done!';
-  else if (mode === 'explore') status = `${toMove} to play`;
-  else if (mode === 'unguided' && engine.choicePoints().length) status = `${me} to play — pick a lettered point`;
-  else status = `You play ${me}`;
+  const status = studyStatus({
+    engine,
+    mode,
+    sidePending,
+    paper,
+    rating,
+    showingAnswer: !!answer,
+    looking,
+    asking,
+  });
+
+  const subtitle =
+    (session ? `Review ${session.position} of ${session.total}` : mode === 'guided' ? MODE_LABEL[mode] : '') +
+    (twoSided ? ` · joseki, side ${side === 'first' ? 1 : 2} of 2` : '') +
+    (mode !== 'explore' ? ` · ${(clock.elapsed / 1000).toFixed(0)}s` : '') +
+    (engine.flipped ? ' · colors flipped' : '') +
+    (paper ? ' · paper' : '');
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
       <Fireworks fire={settings.fireworks === true && s.status === 'solved' && mode !== 'explore'} />
-      <View style={styles.header}>
-        <Btn label={session ? '‹ End' : skillbuilder ? '‹ End' : '‹ Back'} onPress={onExit} kind="ghost" />
-        <View style={{ flex: 1, marginLeft: 8 }}>
-          <Text style={styles.title} numberOfLines={1}>
-            {problem.title}
-          </Text>
-          <Text style={styles.sub}>
-            {session ? `Review ${session.position} of ${session.total}` : mode === 'guided' ? MODE_LABEL[mode] : ''}
-            {twoSided ? ` · joseki, side ${side === 'first' ? 1 : 2} of 2` : ''}
-            {mode !== 'explore' ? ` · ${(elapsed / 1000).toFixed(0)}s` : ''}
-            {engine.flipped ? ' · colors flipped' : ''}
-            {paper ? ' · paper' : ''}
-          </Text>
-        </View>
-        {zoom.canZoom && !looking ? (
-          <Btn
-            label={zoom.mode === 'off' ? 'Zoom (z)' : zoom.mode === 'armed' ? 'Tap area…' : 'Zoomed'}
-            kind={zoom.mode === 'off' ? 'ghost' : 'solid'}
-            onPress={zoom.toggle}
-          />
-        ) : null}
-      </View>
+      <StudyHeader
+        title={problem.title}
+        ending={!!(session || skillbuilder)}
+        subtitle={subtitle}
+        zoom={looking ? null : zoom}
+        onExit={onExit}
+      />
 
       {onModeChange && !session && !skillbuilder ? (
         <View style={styles.row}>
@@ -454,18 +414,12 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
       ) : null}
 
       {engine.diagramStage ? (
-        <View style={styles.row}>
-          {DIAGRAM_MARKS.map(([kind, label, name]) => (
-            <Btn
-              key={kind}
-              label={label}
-              accessibilityLabel={`${name} mark`}
-              kind={diagramKind === kind ? 'solid' : 'ghost'}
-              onPress={() => setDiagramKind(kind)}
-            />
-          ))}
-          <Btn label="Check eyes" onPress={checkEyes} disabled={engine.diagramCount.placed === 0} />
-        </View>
+        <DiagramControls
+          kind={diagramKind}
+          onKind={setDiagramKind}
+          placed={engine.diagramCount.placed}
+          onCheck={checkEyes}
+        />
       ) : null}
 
       <View style={styles.row}>
@@ -497,32 +451,27 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
         <MoreActions onBroken={(browse ?? session)?.onBroken} />
         {sidePending ? <Btn label="Other side ›" onPress={otherSide} /> : null}
         {mode === 'explore' ? (
-          <>
-            <Btn label="Forward ›" onPress={stepForward} disabled={!engine.canForward} />
-            {onSplit ? (
-              <Btn
-                label="Split off here"
-                kind="ghost"
-                onPress={split}
-                disabled={!s.node || !canSplitAt(engine.root, s.node)}
-              />
-            ) : null}
-            <Btn
-              label="Pass"
-              onPress={() => {
-                engine.pass();
-                force();
-              }}
-            />
-            <Btn label={showBook ? 'Hide book' : 'Show book'} onPress={() => setShowBook((v) => !v)} />
-          </>
+          <ExploreButtons
+            canForward={engine.canForward}
+            onForward={stepForward}
+            onSplit={onSplit ? split : undefined}
+            canSplit={!!s.node && canSplitAt(engine.root, s.node)}
+            onPass={() => {
+              engine.pass();
+              force();
+            }}
+            showBook={showBook}
+            onToggleBook={() => setShowBook((v) => !v)}
+          />
         ) : null}
         {session ? (
-          (paper ? rating !== null : s.status === 'solved') && !sidePending ? (
-            <Btn label={session.isLast ? 'Finish' : 'Next ›'} onPress={() => onNext?.()} />
-          ) : sidePending ? null : (
-            <Btn label="Skip" kind="ghost" onPress={() => onSkip?.()} />
-          )
+          <SessionButtons
+            done={paper ? rating !== null : s.status === 'solved'}
+            sidePending={sidePending}
+            isLast={session.isLast}
+            onNext={() => onNext?.()}
+            onSkip={() => onSkip?.()}
+          />
         ) : null}
       </View>
     </ScrollView>
@@ -531,8 +480,6 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
 
 const styles = themed(() => ({
   wrap: { padding: 12, alignItems: 'center', gap: 10 },
-  header: { flexDirection: 'row', alignItems: 'center', width: '100%', maxWidth: 560 },
-  title: { color: theme.text, fontSize: 18, fontWeight: '700' },
   sub: { color: theme.muted, fontSize: 13 },
   boardBox: { borderRadius: 8, borderWidth: 3, borderColor: 'transparent' },
   wrong: { borderColor: LEVEL_COLORS.red },

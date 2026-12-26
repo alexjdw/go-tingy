@@ -55,8 +55,11 @@ src/storage/sliceStore.ts load and save any slice in a key-value store (learning
 src/storage/              what stays on this device and is never synced: device id, browse order, the sync meta
 src/ui/useAppStore.ts     React state for every slice: loaded once, saved on every change, handed to the sync
 src/data/samples.ts       built-in demo problems (the Problem type is in src/core/sgf/problem.ts)
-src/ui/screens/           Home, Browse, SkillbuilderScreen, SessionScreen, Prune, Study, Editor (+ EditorTreePanel, the tree step), FromGame (New from game), ImportScreen, SettingsScreen, CreateLessons (teacher mode, + LessonPlacePanels for the last two steps)
-src/ui/components/        Board (SVG), PuzzleTile/PuzzleGrid/PlusMenu/CollectionBar,
+src/ui/screens/           Home, Browse (+ browseActions: its nav, puzzle and collection action types), SkillbuilderScreen (+ SkillbuilderSetup, SkillbuilderSummary),
+                          SessionScreen, Prune, Study (+ useStudyClock; the status line is domain/study/statusLine.ts), Editor (+ EditorTreePanel, the tree step),
+                          FromGame (New from game: GameStep, MovesStep, AreaStep), ImportScreen, SettingsScreen,
+                          CreateLessons (teacher mode: useLessonJump, useLessonLabels, LessonTreePanel, LessonSectionsPanel, LessonPlacePanels)
+src/ui/components/        Board (SVG), PuzzleTile/BrowseTile/PuzzleGrid/PlusMenu, CollectionBar (+ CollectionManage, useCollectionFilter),
                           LearningBadge (SVG: red, yellow, green dots, gold star, diamond), SkillBar (no numbers), ChipRow, ScreenHeader, theme + Btn
 src/ui/batch.ts           tile batch rules: 10 at a time (pure TS, tested)
 src/ui/zoom.ts, sound.ts  zoom hook, stone sound

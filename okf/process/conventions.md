@@ -23,6 +23,14 @@ generated:
 - Keep explanations out of the way: a setting or heading gets a short title and its explanation in a tooltip (`InfoTitle`:
   hover on the web, or tap the small "i"), not a line of description under it. Leave out text that explains how the app works
   rather than what the player can do.
+- Keep screens small (the 300-line cap, `max-lines`): a screen holds its state and wiring, and the rest is components and hooks.
+  Make a step, panel, menu or row of buttons its own component (`EditorTreePanel`, `FromGame`'s `GameStep`, `MovesStep`,
+  `AreaStep`), and a cohesive piece of state or timing its own hook (`useLessonJump`, `useStudyClock`). A component that owns
+  its own toggles (`CollectionManage`, `SkillbuilderSetup`) needs no props for them. Do not raise a pinned cap; split.
+- Do not thread callbacks through every layer. Group what a screen can do into typed objects by role (`BrowseNav`, `PuzzleOps`,
+  `CollectionOps` in `browseActions.ts`), and hand a menu the thing it acts on plus one actions object (`PlusMenu`: the puzzle and
+  `PuzzleMenuActions`) so that it decides what to show and when to close. More than about a dozen props on one component is a sign
+  that it is being told what to do instead of what to show.
 - When behavior changes, update the matching concept in this bundle and add a line to `log.md`.
 
 ## Copyrighted and scraped puzzles

@@ -46,44 +46,32 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
   browse: (screen, { data, nav, act }) => (
     <Browse
       addTo={screen.addTo}
-      onToggleMany={act.toggleCategoryMany}
       problems={data.problems}
       progress={data.progress}
       learning={data.learning}
       joseki={data.joseki}
-      onJosekiChange={act.setJosekiMode}
-      onBack={nav.back}
-      onPlay={(problem) =>
-        nav.go(
-          isQuestion(problem)
-            ? { name: 'quiz', problem }
-            : // a puzzle made for exploring (a tutorial) opens in free exploration
-              { name: 'study', problem, mode: readStudyMode(problem.sgf) === 'explore' ? 'explore' : 'unguided' },
-        )
-      }
-      onToggleCategory={act.toggleCategory}
       created={data.collections}
       place={screen.place}
-      onPlaceChange={(place) => nav.swap({ ...screen, place })}
-      onNew={(into) => nav.go({ name: 'editor', into })}
-      onNewQuestion={(into) => nav.go({ name: 'questionEditor', into })}
-      onImport={(into, ogs) => nav.go({ name: 'import', into, ...(ogs && { ogs }) })}
-      onFromGame={(into) => nav.go({ name: 'fromGame', into })}
-      onCreateCollection={act.createCollection}
-      onMove={act.moveToCollection}
-      onDeleteCollection={act.deleteCollection}
       links={data.collectionLinks}
-      onLink={act.addLinks}
-      onUnlink={act.removeLinks}
-      onEdit={(problem) => nav.go({ name: isQuestion(problem) ? 'questionEditor' : 'editor', problem })}
-      onCreateLessons={data.settings.teacherMode ? act.openLessons : undefined}
-      onDelete={(p) => void act.removeMany([p.id])}
-      onBroken={(p) => void act.setBroken(p.id, true)}
-      onOgs={act.sendToOgs}
-      onShareOgs={act.shareToOgs}
-      onRenameCollection={act.renameCollection}
       hidden={data.settings.hiddenCollections}
-      onHideCollection={act.hideCollection}
+      teacherMode={data.settings.teacherMode}
+      nav={{
+        onBack: nav.back,
+        onPlay: (problem) =>
+          nav.go(
+            isQuestion(problem)
+              ? { name: 'quiz', problem }
+              : // a puzzle made for exploring (a tutorial) opens in free exploration
+                { name: 'study', problem, mode: readStudyMode(problem.sgf) === 'explore' ? 'explore' : 'unguided' },
+          ),
+        onEdit: (problem) => nav.go({ name: isQuestion(problem) ? 'questionEditor' : 'editor', problem }),
+        onPlaceChange: (place) => nav.swap({ ...screen, place }),
+        onNew: (into) => nav.go({ name: 'editor', into }),
+        onNewQuestion: (into) => nav.go({ name: 'questionEditor', into }),
+        onImport: (into, ogs) => nav.go({ name: 'import', into, ...(ogs && { ogs }) }),
+        onFromGame: (into) => nav.go({ name: 'fromGame', into }),
+      }}
+      act={act}
     />
   ),
 
