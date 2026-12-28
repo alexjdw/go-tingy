@@ -8,6 +8,7 @@ import { BoardView } from '../components/Board';
 import { THEMES, THEME_IDS } from '../palettes';
 import { InfoTitle } from '../components/InfoTitle';
 import { Btn, theme, themed } from '../components/theme';
+import { VersionText } from '../components/VersionText';
 import type { SyncApi } from '../useSync';
 
 type TriKey = 'markChoices' | 'flipColors' | 'paper';
@@ -59,6 +60,7 @@ export function SettingsScreen({
         <Btn label="‹ Back" kind="ghost" onPress={onBack} />
         <Text style={styles.h1}>Settings</Text>
       </View>
+      <VersionText />
       <AppearanceCard settings={settings} onChange={onChange} />
       {ROWS.map((r) => (
         <View key={r.key} style={styles.card}>

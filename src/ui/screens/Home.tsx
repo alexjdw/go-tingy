@@ -3,6 +3,7 @@ import { Text } from '../components/AppText';
 import { SyncIndicator } from '../components/SyncIndicator';
 import { Btn, theme, themed } from '../components/theme';
 import { UpdateBanner } from '../components/UpdateBanner';
+import { VersionText } from '../components/VersionText';
 import type { SyncApi } from '../useSync';
 
 interface Props {
@@ -78,6 +79,10 @@ export function Home({
         <Text style={styles.linkText}>Study pro games ↗</Text>
         <Text style={styles.linkSite}>kifubara.app</Text>
       </Pressable>
+
+      <View style={styles.foot}>
+        <VersionText />
+      </View>
     </ScrollView>
   );
 }
@@ -107,7 +112,9 @@ function ModeCard({
 }
 
 const styles = themed(() => ({
-  wrap: { padding: 16, gap: 14, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  wrap: { flexGrow: 1, padding: 16, gap: 14, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  // at the bottom of the screen, also when the content is shorter than it
+  foot: { marginTop: 'auto' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
   h1: { color: theme.text, fontSize: 28, fontWeight: '800' },
   sub: { color: theme.muted, fontSize: 15, marginTop: 2 },

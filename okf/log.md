@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-27 (version number)
+
+- **Update** - `architecture/navigation.md`: the app's version shows at the bottom of Home and near the top of Settings. `metro.config.js` keys the bundler cache on the version, so a bump is not hidden by a cached bundle.
+
 ## 2026-12-26 (smaller screens)
 
 - **Update** - `process/conventions.md`: rules for keeping screens small (steps, panels and menus as components, cohesive state as hooks) and for passing callbacks (typed groups by role, a menu gets its subject and one actions object).

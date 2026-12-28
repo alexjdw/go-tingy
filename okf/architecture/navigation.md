@@ -5,7 +5,7 @@ description: 'The app uses its own navigation stack, not Expo Router; Home offer
 tags: [navigation, app]
 generated:
   by: claude-code/claude-sonnet-5-5
-  at: '2026-12-26'
+  at: '2026-12-27'
 ---
 
 # Navigation
@@ -23,6 +23,9 @@ The app opens on **Home**, where the player picks one of three modes: **Spaced r
 end screen), **[Skillbuilder](/study/skillbuilder.md)** (a timed practice set) or **Browse** (every puzzle as tiles with Play and +; New puzzle, New from game and Import SGF live here).
 Below the modes, Home has a muted **Study pro games** link to Kifubara's game directory (`https://kifubara.app/games`,
 another site; opened in the browser; `tests/web/pro-games.web.ts`).
+The app's version is in small text at the bottom of Home and under the title of Settings (`src/ui/components/VersionText.tsx`;
+`tests/web/version.web.ts`). `metro.config.js` puts the version in Metro's cache key, or a build made after a version bump
+could still show the old one.
 **Add puzzles** (on the spaced-repetition end screen) opens that same Browse screen with `addTo`
 set to the study mode: the title reads "Add puzzles", each tile has an Add button instead of Play (the + menu is still there),
 and with a collection chosen one button adds the whole collection or folder. So a new player can also create or import there.

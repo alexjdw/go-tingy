@@ -54,7 +54,7 @@ export const AREAS: Record<string, Area> = {
   ui: {
     about: 'Board drawing, fonts, icons, layout walk, appearance',
     unit: ['go', 'ui'],
-    web: ['layout', 'appearance', 'settings-scroll'],
+    web: ['layout', 'appearance', 'settings-scroll', 'version'],
   },
   tooling: { about: 'Scripts, release, store, updates', unit: ['tooling', 'update'], web: [] },
 };
