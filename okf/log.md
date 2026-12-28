@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-27 (edit while studying)
+
+- **Update** - `editor/discard-changes.md`: Ctrl+E, or a long press on Get hint, edits the puzzle being studied and returns to it; a review session or Skillbuilder run is kept, with its clock stopped.
+
 ## 2026-12-27 (hint in Skillbuilder)
 
 - **Update** - `study/skillbuilder.md`, `study/study-engine.md`: Skillbuilder has the Get hint button too; the hint counts as one mistake, which halves the score.

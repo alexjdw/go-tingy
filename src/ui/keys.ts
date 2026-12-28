@@ -1,8 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
 interface KeyEvt {
   key: string;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  altKey?: boolean;
+  shiftKey?: boolean;
   target?: { tagName?: string } | null;
   preventDefault?: () => void;
 }
@@ -38,4 +42,27 @@ export function useArrowKeys(keys: ArrowKeys | null) {
     doc.addEventListener('keydown', onKey);
     return () => doc.removeEventListener('keydown', onKey);
   }, [onLeft, onRight]);
+}
+
+/**
+ * Ctrl+E (Cmd+E on a Mac) on the web, to edit the puzzle on screen. While `on`, the browser does not get the key (it
+ * would jump to its search box), also when there is nothing to `run`.
+ */
+export function useEditKey(on: boolean, run: (() => void) | undefined) {
+  const latest = useRef(run);
+  useEffect(() => {
+    latest.current = run;
+  });
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !on) return;
+    const doc = (globalThis as unknown as { document?: KeyTarget }).document;
+    if (!doc) return;
+    const onKey = (e: KeyEvt) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'e') return;
+      e.preventDefault?.();
+      latest.current?.();
+    };
+    doc.addEventListener('keydown', onKey);
+    return () => doc.removeEventListener('keydown', onKey);
+  }, [on]);
 }

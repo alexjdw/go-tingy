@@ -126,7 +126,10 @@ export function useAppActions(o: {
 
     saveProblem: async (p, draft) => {
       const editing = screen.name === 'editor' || screen.name === 'questionEditor';
-      const into = editing && !screen.problem ? screen.into : undefined;
+      await actions.storeProblem(p, draft, editing && !screen.problem ? screen.into : undefined);
+      back();
+    },
+    storeProblem: async (p, draft, into) => {
       const next = custom.some((c) => c.id === p.id)
         ? custom.map((c) => (c.id === p.id ? p : c))
         : [...custom, { ...p, ...into }];
@@ -137,7 +140,6 @@ export function useAppActions(o: {
         await set(josekiSlice, josekiNow ? [...joseki, p.id] : joseki.filter((x) => x !== p.id));
       // merged, so that categories which arrived from another device while editing are kept
       if (draft) await changeQuizCategories(mergeCategories(categories, draft, deleted));
-      back();
     },
     /** A puzzle made from a game is saved, then opened in the Editor (Back from there returns to the list). */
     saveAndEdit: async (made) => {

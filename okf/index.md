@@ -33,7 +33,7 @@ description: 'What the Go Flashcards app does and the rules for changing it, for
 - [Exporting a puzzle](puzzles/export-sgf.md) - Export SGF from the + menu.
 - [Quiz questions](puzzles/quiz-questions.md) - Multiple choice questions.
 - [Teacher lessons](puzzles/teacher-lessons.md) - Create Lessons flow.
-- [Leaving an editor](editor/discard-changes.md) - The Discard changes guard.
+- [Leaving an editor](editor/discard-changes.md) - The Discard changes guard; Ctrl+E while studying.
 - [Insert mode](editor/insert-mode.md) - Moves go between the current move and the ones after it.
 
 # Sync

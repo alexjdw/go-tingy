@@ -45,7 +45,7 @@ export function Btn({
 }: {
   label: string;
   onPress: () => void;
-  /** a long press does this instead of onPress */
+  /** a long press does this instead of onPress, also while the button is greyed out */
   onLongPress?: () => void;
   kind?: 'solid' | 'ghost';
   disabled?: boolean;
@@ -56,12 +56,14 @@ export function Btn({
   /** fully rounded ends: for the buttons that pick a collection, so they do not look like the action buttons */
   pill?: boolean;
 }) {
+  // a disabled Pressable gets no presses at all, so one with a long press is only shown, and announced, as disabled
+  const soft = !!disabled && !!onLongPress;
   return (
     <Pressable
-      onPress={onPress}
+      onPress={soft ? undefined : onPress}
       onLongPress={onLongPress}
       delayLongPress={450}
-      disabled={disabled}
+      disabled={soft ? undefined : disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!disabled }}
@@ -72,6 +74,8 @@ export function Btn({
           const node = el as unknown as HTMLElement;
           if (hint) node.setAttribute('title', hint);
           else node.removeAttribute('title');
+          if (soft) node.setAttribute('aria-disabled', 'true');
+          else if (!disabled) node.removeAttribute('aria-disabled');
         }
       }}
       style={({ pressed }) => [

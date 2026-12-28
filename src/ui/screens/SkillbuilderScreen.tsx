@@ -9,7 +9,7 @@ import type { Settings } from '../../domain/settings/types';
 import { markSeen, pickNext, resetSet, sessionMs, setStatus, solveResult } from '../../domain/study/skillbuilder';
 import { Text } from '../components/AppText';
 import { Btn, theme, themed } from '../components/theme';
-import { Study } from './Study';
+import { EditableStudy, type EditorAccess } from './EditableStudy';
 import { LEVEL_NAME, type Done } from './skillbuilderLabels';
 import { SkillbuilderSetup } from './SkillbuilderSetup';
 import { SkillbuilderSummary } from './SkillbuilderSummary';
@@ -25,6 +25,8 @@ interface Props {
   getLearning: () => LearningState;
   /** change the learning state (saved by the app) */
   onLearning: (fn: (s: LearningState) => LearningState) => void;
+  /** for editing the puzzle on screen without leaving the run */
+  editor: EditorAccess;
   onDone: () => void;
 }
 
@@ -51,6 +53,7 @@ export function SkillbuilderScreen({
   learning,
   getLearning,
   onLearning,
+  editor,
   onDone,
 }: Props) {
   const playable = useMemo(() => problems.filter((p) => !isQuestion(p)), [problems]);
@@ -66,17 +69,22 @@ export function SkillbuilderScreen({
   const [deadline, setDeadline] = useState(0);
   const last = useRef<string | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** the puzzle is being edited: the clock stands still */
+  const [paused, setPaused] = useState(false);
+  const pausedAt = useRef(0);
 
   const setIds = useMemo(
     () => (collection ? membersOf(playable, links, collection) : playable).map((p) => p.id),
     [collection, playable, links],
   );
   const byId = useMemo(() => new Map(playable.map((p) => [p.id, p])), [playable]);
+  /** the puzzle on screen, as last edited */
+  const shown = current && (byId.get(current.id) ?? current);
   const status = setStatus(setIds, learning, now);
 
   // the clock; when it runs out the puzzle on screen shows its answer, unless one was just solved (then it is over)
   useEffect(() => {
-    if (phase !== 'run') return;
+    if (phase !== 'run' || paused) return;
     const tick = setInterval(() => {
       const t = Date.now();
       setNow(t);
@@ -87,7 +95,7 @@ export function SkillbuilderScreen({
       }
     }, 250);
     return () => clearInterval(tick);
-  }, [phase, deadline, flash]);
+  }, [phase, deadline, flash, paused]);
   const remaining = deadline - now;
   useEffect(
     () => () => {
@@ -136,7 +144,24 @@ export function SkillbuilderScreen({
     }, SOLVED_PAUSE_MS);
   };
 
-  if (phase === 'run' && current) {
+  /** Editing stops the clock. After a solve the next puzzle waits for the Editor to close. */
+  const onEditing = (on: boolean) => {
+    const t = Date.now();
+    setPaused(on);
+    if (on) {
+      pausedAt.current = t;
+      if (timer.current) clearTimeout(timer.current);
+      return;
+    }
+    setDeadline((d) => d + t - pausedAt.current);
+    setNow(t);
+    if (timer.current) {
+      timer.current = null;
+      next();
+    }
+  };
+
+  if (phase === 'run' && current && shown) {
     return (
       <View style={styles.fill}>
         <View style={styles.bar}>
@@ -147,9 +172,11 @@ export function SkillbuilderScreen({
             {done.length} solved{flash ? ` · ${flash}` : ''}
           </Text>
         </View>
-        <Study
+        <EditableStudy
+          editor={editor}
           key={`${round}-${current.id}`}
-          problem={current}
+          onEditing={onEditing}
+          problem={shown}
           mode="unguided"
           settings={settings}
           context={{ kind: 'skillbuilder', onSolved: (r) => solved(current, r) }}
@@ -159,7 +186,7 @@ export function SkillbuilderScreen({
     );
   }
 
-  if (phase === 'answer' && current) {
+  if (phase === 'answer' && current && shown) {
     return (
       <View style={styles.fill}>
         <View style={styles.bar}>
@@ -167,9 +194,10 @@ export function SkillbuilderScreen({
           <Text style={styles.count}>Here is the answer. It does not count against the puzzle.</Text>
           <Btn label="Finish" onPress={() => setPhase('summary')} />
         </View>
-        <Study
+        <EditableStudy
+          editor={editor}
           key={`answer-${current.id}`}
-          problem={current}
+          problem={shown}
           mode="guided"
           settings={settings}
           context={{ kind: 'answer' }}

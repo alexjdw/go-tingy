@@ -46,6 +46,8 @@ interface Props {
   /** how the puzzle is studied: decides what is offered (see `src/study/context.ts`) */
   context: StudyContext;
   onExit: () => void;
+  /** edit this puzzle (see `EditableStudy`) */
+  onEdit?: () => void;
 }
 
 /** Height of everything above and below the board that must stay on screen: header, mode buttons, "to play" line. */
@@ -57,7 +59,7 @@ const MODE_LABEL: Record<Mode, string> = {
   explore: 'Free exploration',
 };
 
-export function Study({ problem, mode, settings, context, onExit }: Props) {
+export function Study({ problem, mode, settings, context, onExit, onEdit }: Props) {
   const browse = context.kind === 'browse' ? context : undefined;
   const session = context.kind === 'session' ? context : undefined;
   const skillbuilder = context.kind === 'skillbuilder' ? context : undefined;
@@ -435,7 +437,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
             disabled={!engine.canUndo}
           />
         )}
-        {canHint ? <HintButton left={hint.left} busy={engine.replyPending} onAsk={hint.ask} /> : null}
+        {canHint ? <HintButton left={hint.left} busy={engine.replyPending} onAsk={hint.ask} onEdit={onEdit} /> : null}
         {session || skillbuilder ? null : <Btn label="Restart" onPress={restart} />}
         {onJosekiChange && mode !== 'explore' ? (
           <Btn

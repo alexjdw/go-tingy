@@ -10,7 +10,7 @@ import type { Settings } from '../../domain/settings/types';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Btn, theme, themed } from '../components/theme';
 import { QuizScreen } from './QuizScreen';
-import { Study } from './Study';
+import { EditableStudy, type EditorAccess } from './EditableStudy';
 
 interface Props {
   problems: Problem[];
@@ -24,6 +24,8 @@ interface Props {
   onJosekiChange: (id: string, on: boolean) => void;
   /** mark a puzzle as broken: it leaves the session */
   onBroken: (id: string) => void;
+  /** for editing the puzzle on screen without leaving the session */
+  editor: EditorAccess;
   onAddPuzzles: () => void;
   onPrune: () => void;
   onDone: () => void;
@@ -42,6 +44,7 @@ export function SessionScreen({
   joseki,
   onJosekiChange,
   onBroken,
+  editor,
   onAddPuzzles,
   onPrune,
   onDone,
@@ -63,6 +66,7 @@ export function SessionScreen({
       problem,
       session: { position: queue.position, total: queue.total, isLast: queue.position === queue.total },
       onResult: (a: Attempt) => {
+        if (queue.isAnswered) return; // edited after it was solved, and solved again: one showing counts once
         queue.complete(a.correct);
         force();
         return record(problem.id, a);
@@ -72,7 +76,7 @@ export function SessionScreen({
         force();
       },
       onSkip: () => {
-        queue.skip();
+        if (!queue.isAnswered) queue.skip();
         queue.next();
         force();
       },
@@ -83,8 +87,9 @@ export function SessionScreen({
     };
     if (isQuestion(problem)) return <QuizScreen key={key} {...controls} />;
     return (
-      <Study
+      <EditableStudy
         key={key}
+        editor={editor}
         problem={problem}
         mode="unguided"
         settings={settings}

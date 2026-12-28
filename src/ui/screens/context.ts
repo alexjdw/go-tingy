@@ -56,7 +56,10 @@ export interface AppActions {
   toggleCategoryMany(ids: string[], category: Category, on: boolean): void;
   setBroken(id: string, on: boolean): Promise<void>;
   removeMany(ids: string[]): Promise<void>;
+  /** save a puzzle and go back */
   saveProblem(p: Problem, draft?: QuizCategory[]): Promise<void>;
+  /** save a puzzle and stay on the screen; a new one goes `into` a collection */
+  storeProblem(p: Problem, draft?: QuizCategory[], into?: Placement): Promise<void>;
   saveAndEdit(made: Problem): Promise<void>;
   addMany(items: Problem[]): Promise<void>;
   saveLesson(made: Problem[], links: CollectionLink[]): Promise<void>;

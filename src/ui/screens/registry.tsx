@@ -8,6 +8,7 @@ import { isQuestion } from '../../core/quiz/quiz';
 import { AboutScreen } from './AboutScreen';
 import { Browse } from './Browse';
 import { BrokenScreen } from './BrokenScreen';
+import { EditableStudy, type EditorAccess } from './EditableStudy';
 import { Editor } from './Editor';
 import { FromGame } from './FromGame';
 import { Home } from './Home';
@@ -18,9 +19,16 @@ import { QuizScreen } from './QuizScreen';
 import { SessionScreen } from './SessionScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { SkillbuilderScreen } from './SkillbuilderScreen';
-import { Study } from './Study';
 import type { AppCtx } from './context';
 import { lessonScreen } from './lessonScreen';
+
+/** What editing a puzzle in the middle of studying it needs. */
+const editorAccess = ({ data, act }: Pick<AppCtx, 'data' | 'act'>): EditorAccess => ({
+  problems: data.problems,
+  categories: data.categories,
+  joseki: data.joseki,
+  onSave: act.storeProblem,
+});
 
 type Named<N extends Screen['name']> = Extract<Screen, { name: N }>;
 
@@ -84,6 +92,7 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
       learning={data.learning}
       getLearning={act.getLearning}
       onLearning={act.updateLearning}
+      editor={editorAccess({ data, act })}
       onDone={nav.back}
     />
   ),
@@ -98,6 +107,7 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
       joseki={data.joseki}
       onJosekiChange={act.setJosekiMode}
       onBroken={(id) => void act.setBroken(id, true)}
+      editor={editorAccess({ data, act })}
       // from the end screen, Add/Prune replace the session so that Back returns home, not to a new session
       onAddPuzzles={() => nav.swap({ name: 'browse', addTo: 'spaced' })}
       onPrune={() => nav.swap({ name: 'prune' })}
@@ -117,9 +127,11 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
   ),
 
   study: (screen, { data, nav, act }) => (
-    <Study
+    <EditableStudy
       key={`${screen.problem.id}-${screen.mode}`}
-      problem={screen.problem}
+      // the library's copy: it may have been edited since the screen opened
+      problem={data.problems.find((p) => p.id === screen.problem.id) ?? screen.problem}
+      editor={editorAccess({ data, act })}
       mode={screen.mode}
       settings={data.settings}
       onExit={nav.back}
