@@ -14,9 +14,10 @@ import {
   toggleEntry,
 } from '../../core/sgf/importer';
 import type { BatchItem, Entry } from '../../core/sgf/importer';
-import { suggestName } from '../../core/sgf/folders';
+import { PASTED, type Placement, suggestFolder, suggestName } from '../../core/sgf/folders';
 import { LEVEL_COLORS } from '../../domain/progress/skill';
 import { type OgsLink, parseOgsLink } from '../../ogs/api';
+import { ImportNaming } from '../components/ImportNaming';
 import { Btn, theme, themed } from '../components/theme';
 
 interface Props {
@@ -26,8 +27,8 @@ interface Props {
   onImport: (items: Problem[]) => void;
   /** Names of the collections that exist, to warn when an import adds to one. */
   collectionNames?: string[];
-  /** The collection the player was looking at: imports go there unless another name is chosen. */
-  into?: string;
+  /** The collection (and folder) the player was looking at: imports go there unless another name is chosen. */
+  into?: Placement;
   /** opened by "From OGS": the cursor starts in the OGS link */
   focusOgs?: boolean;
   /** Start taking a puzzle or collection from OGS in the background (false: another OGS task is running). */
@@ -52,6 +53,7 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
   const [paste, setPaste] = useState('');
   const [notice, setNotice] = useState('');
   const [naming, setNaming] = useState<string | null>(null);
+  const [folder, setFolder] = useState('');
   const [ogsLink, setOgsLink] = useState('');
   const existingNorm = useMemo(() => new Set(existing.map(duplicateKey)), [existing]);
 
@@ -104,25 +106,28 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
   const addFromOgs = () => {
     const link = parseOgsLink(ogsLink);
     if (!link) return setNotice('That is not an OGS puzzle or collection link, like https://online-go.com/puzzle/45');
-    if (!onOgs?.(link, into)) return setNotice('Another OGS task is still running. Try again when it is done.');
+    if (!onOgs?.(link, into?.collection))
+      return setNotice('Another OGS task is still running. Try again when it is done.');
     onCancel();
   };
 
   const addPasted = () => {
-    add([{ name: 'Pasted puzzle', text: paste }]);
+    add([{ name: PASTED, text: paste }]);
     setPaste('');
   };
 
   const toggle = (key: string) => setEntries((es) => toggleEntry(es, key));
   const { invalid, duplicates: dups, selected: selectedCount } = summarize(entries);
   // Two or more puzzles at once (a folder, an archive, a file of several puzzles) are asked a collection name first.
-  const doImport = () =>
-    selectedCount > 1
-      ? setNaming(into ?? suggestName(entries.filter((e) => e.include)))
-      : onImport(toProblems(entries, Date.now(), into));
+  const doImport = () => {
+    if (selectedCount < 2) return onImport(toProblems(entries, Date.now(), into?.collection, into?.folder));
+    const chosen = entries.filter((e) => e.include);
+    setFolder([into?.folder, suggestFolder(chosen)].filter(Boolean).join('/'));
+    setNaming(into?.collection ?? suggestName(chosen));
+  };
   const finishNaming = (name: string | null) => {
     setNaming(null);
-    onImport(toProblems(entries, Date.now(), name));
+    onImport(toProblems(entries, Date.now(), name, into ? folder : ''));
   };
 
   const header = (
@@ -209,30 +214,17 @@ export function ImportScreen({ existing, onCancel, onImport, collectionNames = [
         }}
       />
       {naming !== null ? (
-        <View style={styles.naming}>
-          <Text style={styles.title}>Name this collection</Text>
-          <Text style={styles.hint}>
-            {selectedCount} puzzles will go into one collection
-            {entries.some((e) => e.folder) ? ', keeping their folders' : ''}.
-            {collectionNames.includes(naming.trim())
-              ? ' A collection with this name exists: they are added to it.'
-              : ''}
-          </Text>
-          <TextInput
-            value={naming}
-            onChangeText={setNaming}
-            autoFocus
-            accessibilityLabel="Collection name"
-            placeholder="Collection name"
-            placeholderTextColor={theme.muted}
-            style={styles.input}
-          />
-          <View style={styles.footer}>
-            <Btn label="Back" kind="ghost" onPress={() => setNaming(null)} />
-            <Btn label="No collection" kind="ghost" onPress={() => finishNaming(null)} />
-            <Btn label={`Import ${selectedCount}`} disabled={!naming.trim()} onPress={() => finishNaming(naming)} />
-          </View>
-        </View>
+        <ImportNaming
+          count={selectedCount}
+          keepsFolders={entries.some((e) => e.folder)}
+          collectionNames={collectionNames}
+          name={naming}
+          onName={setNaming}
+          folder={into ? folder : undefined}
+          onFolder={setFolder}
+          onBack={() => setNaming(null)}
+          onImport={finishNaming}
+        />
       ) : (
         <View style={styles.footer}>
           <Btn label="Cancel" kind="ghost" onPress={onCancel} />
@@ -270,6 +262,5 @@ const styles = themed(() => ({
   title: { color: theme.text, fontSize: 15, fontWeight: '600' },
   sub: { fontSize: 13, marginTop: 2 },
   line: { color: theme.muted, fontSize: 12, marginTop: 2 },
-  naming: { gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.card },
   footer: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end', paddingTop: 10 },
 }));

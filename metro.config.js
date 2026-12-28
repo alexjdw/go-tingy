@@ -13,6 +13,9 @@ config.resolver.blockList = [].concat(
   config.resolver.blockList ?? [],
   /(^|[\\/])\.native-test([\\/].*)?$/,
   new RegExp('^' + escapeRegExp(path.join(__dirname, 'desktop')) + '([\\\\/].*)?$'),
+  // scraped/ holds downloaded puzzles for personal use: never in a bundle, and a file saved there must not make every
+  // open dev page refresh (the flashing lightning bolt).
+  new RegExp('^' + escapeRegExp(path.join(__dirname, 'scraped')) + '([\\\\/].*)?$'),
 );
 
 // app.json is baked into the bundle (Constants.expoConfig) but is not part of Metro's cache key, so without this a

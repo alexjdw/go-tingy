@@ -4,7 +4,7 @@
  */
 import type { Problem } from './problem';
 import { baseName, expandFile } from './archive';
-import { layoutPaths, placeAll } from './folders';
+import { layoutPaths, pathParts, placeAll } from './folders';
 import { decodeSgfBytes } from './encoding';
 import { sgfHash } from './hash';
 import { prepareSgf } from './normalize';
@@ -63,7 +63,7 @@ const PUZZLE_FILE = /.(sgf|txt|gz|zip)$/i;
 
 /**
  * "Choose folder": the files of a picked folder (paths like "Tesuji/Part 1/001.sgf") as batch items. The top folder
- * is the suggested collection name and the folders below it are kept. Files that are not puzzles are skipped.
+ * is the suggested collection name and the folders below it are kept (an archive in it is a folder too). Files that are not puzzles are skipped.
  */
 export function readPickedFolder(files: { path: string; bytes: Uint8Array }[]): BatchItem[] {
   const wanted = files.filter((f) => PUZZLE_FILE.test(f.path));
@@ -71,8 +71,8 @@ export function readPickedFolder(files: { path: string; bytes: Uint8Array }[]): 
   return wanted.flatMap((f, i) =>
     readPickedFile(items[i].name, f.bytes).map((b) => ({
       ...b,
-      collection: b.collection ?? collection,
-      folder: [items[i].folder, b.folder].filter(Boolean).join('/') || undefined,
+      collection: collection ?? b.collection,
+      folder: [items[i].folder, collection && b.collection, b.folder].filter(Boolean).join('/') || undefined,
     })),
   );
 }
@@ -153,19 +153,21 @@ export const summarize = (entries: Entry[]) => ({
 /**
  * "Import N": the checked entries as library problems. `collection` is the name the player chose for them: a name
  * puts them all in that collection (with folders where they came from several places), `null` puts them in none,
- * and leaving it out keeps what each entry came with.
+ * and leaving it out keeps what each entry came with. `under` is a folder of the named collection to put them all in.
  */
-export function toProblems(entries: Entry[], now = Date.now(), collection?: string | null): Problem[] {
+export function toProblems(entries: Entry[], now = Date.now(), collection?: string | null, under = ''): Problem[] {
   const chosen = entries.filter((e) => e.include);
   const places =
     collection === undefined
       ? chosen.map((e) => ({ collection: e.collection, folder: e.folder }))
       : placeAll(chosen, collection);
+  const below = (folder?: string) =>
+    collection?.trim() ? [...pathParts(under), folder].filter(Boolean).join('/') || undefined : folder;
   return chosen.map((e, i) => ({
     id: `c-${now}-${i}-${Math.random().toString(36).slice(2, 6)}`,
     title: e.title,
     sgf: e.sgf,
     collection: places[i].collection,
-    folder: places[i].folder,
+    folder: below(places[i].folder),
   }));
 }

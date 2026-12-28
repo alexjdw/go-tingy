@@ -12,6 +12,7 @@ import {
   placeAll,
   renameCollection,
   renameName,
+  suggestFolder,
   suggestName,
   byHidden,
   pruneHidden,
@@ -201,6 +202,40 @@ describe('naming an import', () => {
       entries.map((e) => e.folder),
       ['1.Tesuji', '2.Life', 'many', 'many'],
     );
+  });
+
+  it('a picked folder keeps its name when it holds archives: each archive is a folder in it', () => {
+    const zip = zipSync({ 'a.sgf': enc(SGF(0)), 'b.sgf': enc(SGF(1)), 'c.sgf': enc(SGF(2)) });
+    const entries = addToBatch(
+      [],
+      new Set(),
+      readPickedFolder([
+        { path: 'Set/pack.zip', bytes: zip },
+        { path: 'Set/d.sgf', bytes: enc(SGF(3)) },
+      ]),
+    );
+    assert.equal(suggestName(entries), 'Set');
+    assert.deepEqual(
+      entries.map((e) => e.folder),
+      ['pack', 'pack', 'pack', undefined],
+    );
+  });
+
+  it('a file of several puzzles names the collection, or a folder of the one that is open', () => {
+    const entries = addToBatch([], new Set(), readPickedFile('gokyo.sgf', enc(`${SGF(0)}${SGF(1)}`)));
+    assert.equal(suggestName(entries), 'gokyo');
+    assert.equal(suggestFolder(entries), 'gokyo');
+    const placed = toProblems(entries, 1, 'Classics', 'Part 1/' + suggestFolder(entries));
+    assert.ok(placed.every((q) => q.collection === 'Classics' && q.folder === 'Part 1/gokyo'));
+    // no collection, no folder
+    assert.ok(toProblems(entries, 1, null, 'gokyo').every((q) => !q.collection && !q.folder));
+  });
+
+  it('offers no folder for pasted text, loose puzzles or several sources', () => {
+    assert.equal(suggestFolder([{ collection: 'Pasted puzzle' }, { collection: 'Pasted puzzle' }]), '');
+    assert.equal(suggestFolder([{}, {}]), '');
+    assert.equal(suggestFolder([{ collection: 'a' }, { collection: 'b' }]), '');
+    assert.equal(suggestFolder([]), '');
   });
 });
 

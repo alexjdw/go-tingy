@@ -210,7 +210,7 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
     <ImportScreen
       existing={data.problems.filter((p) => !isQuestion(p)).map((p) => p.sgf)}
       collectionNames={collectionsOf(data.problems, data.collections).map(([c]) => c)}
-      into={screen.into?.collection}
+      into={screen.into?.collection ? screen.into : undefined}
       focusOgs={screen.ogs}
       onCancel={nav.back}
       onImport={act.addMany}

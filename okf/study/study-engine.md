@@ -5,7 +5,7 @@ description: 'StudyEngine behavior: modes, color flip, opponent reply, explore, 
 tags: [study, engine]
 generated:
   by: claude-code/claude-sonnet-5-5
-  at: '2026-12-24'
+  at: '2026-12-27'
 ---
 
 # Study engine (`src/domain/study/engine.ts`)
@@ -33,8 +33,8 @@ stable `onSelect`. Tests: `tests/study/explore-walk.test.ts`, `tests/web/tree.we
 
 ## Hint button (Solve mode)
 
-A player who does not know the answer ends up tapping all around the board, so Solve mode (not paper mode, not
-[Skillbuilder](/study/skillbuilder.md)) has a "Get hint" button, greyed out (its hover tooltip counts the seconds down) until `HINT_DELAY_S` (30 s,
+A player who does not know the answer ends up tapping all around the board, so Solve mode (not paper mode;
+[Skillbuilder](/study/skillbuilder.md) and spaced repetition included) has a "Get hint" button, greyed out (its hover tooltip counts the seconds down) until `HINT_DELAY_S` (30 s,
 `src/domain/study/hint.ts`) of working on the puzzle. Asking puts the green dots (the same ones as Hints mode, `bookMoves`)
 on the next good moves, for as long as the position stays the same. The first hint of an attempt counts as one mistake
 (`takeHint`), so the solve is not a clean one; Restart starts the wait again. The wait and the dots are `useHint`

@@ -157,3 +157,15 @@ export function suggestName(items: { collection?: string }[]): string {
   const best = [...count.entries()].sort((a, b) => b[1] - a[1])[0];
   return best ? best[0] : 'New collection';
 }
+
+/** What pasted text is called: it came from no file, so it names no folder. */
+export const PASTED = 'Pasted puzzle';
+
+/**
+ * A folder to offer when the import goes into a collection that is already open: the picked folder, archive or file of
+ * several puzzles it all came from. Empty when there is no such name, or several (then `placeAll` gives each its own folder).
+ */
+export function suggestFolder(items: { collection?: string }[]): string {
+  const name = items[0]?.collection;
+  return name && name !== PASTED && items.every((i) => i.collection === name) ? name : '';
+}

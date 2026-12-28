@@ -5,7 +5,7 @@ description: 'Timed practice that replaced guided learning: solve as many puzzle
 tags: [study, skillbuilder, scoring]
 generated:
   by: claude-code/claude-sonnet-5-5
-  at: '2026-12-13'
+  at: '2026-12-27'
 ---
 
 # Skillbuilder
@@ -19,7 +19,8 @@ Auto, the backlog and priorities. Those are **removed**; do not reintroduce them
 **Run:** puzzles come one after another in `<Study mode="unguided" skillbuilder>`. A solve is scored by `solveResult`:
 correct moves per minute, halved per mistake; green above 5, gold above 10, diamond above 15. `recordTimedResult` keeps the
 best per puzzle in `LearningState.scores`. When the clock runs out the puzzle on screen shows its answer (guided mode) and
-**does not count against it**; a solve made in the last moments ends the session instead.
+**does not count against it**; a solve made in the last moments ends the session instead. **Get hint** works as in Solve mode
+(30 seconds on the puzzle, then the green dots; see [Study engine](/study/study-engine.md)): it is one mistake, so it halves the score.
 
 **Selection (`pickNext`):** a puzzle shown in the last 6 hours (`COOLDOWN_MS`, `scores[id].seen`, set by `markSeen`) is skipped
 unless every non-diamond puzzle of the set is cooling, then the cooldown is ignored. About 70% (`TRIED_SHARE`) come from puzzles

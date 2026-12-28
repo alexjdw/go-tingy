@@ -3,6 +3,9 @@
  * and a collection can be renamed. Run with `npm run test:web`.
  */
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import {
   type App,
@@ -447,6 +450,58 @@ describe('hiding an empty collection', { skip: skipWithoutChrome }, () => {
     await click(page, 'Tap again to delete');
     await expectNoText(page, 'Hidden collections');
     await expectNoText(page, 'Later (0)');
+    assert.deepEqual(app.errors, []);
+  });
+});
+
+describe('the name an import offers', { skip: skipWithoutChrome }, () => {
+  let app: App;
+  let page: Page;
+  let dir: string;
+
+  before(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'go-import-'));
+    fs.mkdirSync(path.join(dir, 'Gokyo'));
+    fs.writeFileSync(path.join(dir, 'classics.sgf'), SGF(3) + SGF(4));
+    fs.writeFileSync(path.join(dir, 'Gokyo', '1.sgf'), SGF(5));
+    fs.writeFileSync(path.join(dir, 'Gokyo', '2.sgf'), SGF(6));
+    app = await startApp('import-names', { viewport: { width: 700, height: 1100 }, library: SEEDED });
+    ({ page } = app);
+    await click(page, 'Browse');
+  });
+
+  after(async () => {
+    await app?.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  const choose = async (button: string, target: string) => {
+    await pick(page, 'New', 'Import SGF files');
+    const [chooser] = await Promise.all([page.waitForFileChooser(), click(page, button)]);
+    await chooser.accept([path.join(dir, target)]);
+    await expectText(page, '2 found');
+    await click(page, 'Import 2');
+    await expectText(page, 'Name this collection');
+  };
+  const field = (label: string) =>
+    page.evaluate(`document.querySelector('[aria-label="${label}"]')?.value ?? null`) as Promise<string | null>;
+
+  it('is the name of the picked folder', async () => {
+    await choose('Choose folder…', 'Gokyo');
+    assert.equal(await field('Collection name'), 'Gokyo');
+    assert.equal(await field('Folder name'), null, 'no folder to choose while no collection is open');
+    await click(page, 'Import 2');
+    await expectText(page, 'Gokyo (2)');
+  });
+
+  it('is a folder of the open collection, named after a file of several puzzles', async () => {
+    await click(page, 'Tesuji (3)');
+    await click(page, 'Part 2 (1)');
+    await choose('Choose files…', 'classics.sgf');
+    assert.equal(await field('Collection name'), 'Tesuji');
+    assert.equal(await field('Folder name'), 'Part 2/classics');
+    await click(page, 'Import 2');
+    await expectText(page, 'classics (2)');
     assert.deepEqual(app.errors, []);
   });
 });

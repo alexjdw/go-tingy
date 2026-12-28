@@ -38,6 +38,6 @@ generated:
 Never put copyrighted or scraped puzzles (anything downloaded from a website or taken from a book or app without a licence
 that allows redistribution, such as the `scraped/` folder) in the repo, and never include them in any build: not the
 phone apps, the web export, the desktop installers, the store graphics or screenshots, nor test fixtures or built-in samples.
-`scraped/` is git-ignored and for personal use only; keep it that way, and keep it out of Metro, `tsc`, ESLint, the Electron
+`scraped/` is git-ignored and for personal use only; keep it that way, and keep it out of Metro (`blockList` in `metro.config.js`; a file saved there would also refresh every open dev page), `tsc`, ESLint, the Electron
 bundle and EAS uploads. Only puzzles we wrote, or whose licence allows it (see `tests/fixtures/README.md`), may ship. If
 unsure whether a puzzle may be redistributed, leave it out and ask.

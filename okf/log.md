@@ -1,5 +1,14 @@
 # Directory Update Log
 
+## 2026-12-27 (hint in Skillbuilder)
+
+- **Update** - `study/skillbuilder.md`, `study/study-engine.md`: Skillbuilder has the Get hint button too; the hint counts as one mistake, which halves the score.
+
+## 2026-12-27 (import names)
+
+- **Update** - `puzzles/collections.md`: importing with a collection open offers the name of the picked folder, archive or file of several puzzles as a folder in it, and lands in the folder that is open; an archive inside a picked folder no longer takes over the folder's name.
+- **Update** - `process/conventions.md`: Metro ignores `scraped/`, so saving files there does not refresh open dev pages.
+
 ## 2026-12-27 (version number)
 
 - **Update** - `architecture/navigation.md`: the app's version shows at the bottom of Home and near the top of Settings. `metro.config.js` keys the bundler cache on the version, so a bump is not hidden by a cached bundle.

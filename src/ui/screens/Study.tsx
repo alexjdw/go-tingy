@@ -180,7 +180,7 @@ export function Study({ problem, mode, settings, context, onExit }: Props) {
     clock.begin();
   }, [looking]); // eslint-disable-line react-hooks/exhaustive-deps
   // Solve mode: a hint button that unlocks after a wait (not in Skillbuilder, which is timed and scored).
-  const canHint = mode === 'unguided' && phase === 'play' && !paper && !skillbuilder && s.status !== 'solved';
+  const canHint = mode === 'unguided' && phase === 'play' && !paper && s.status !== 'solved';
   const hint = useHint(engine, canHint);
   const hints = phase === 'play' && (mode === 'guided' || showBook) ? engine.bookMoves() : canHint ? hint.points : [];
 

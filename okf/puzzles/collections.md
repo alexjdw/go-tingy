@@ -5,14 +5,17 @@ description: 'Collections, folders, hiding, and linking a puzzle into several co
 tags: [collections, browse]
 generated:
   by: claude-code/claude-sonnet-5-5
-  at: '2026-12-13'
+  at: '2026-12-27'
 ---
 
 # Collections
 
 A collection is a named folder of puzzles: `Problem.collection` is its name and `Problem.folder` a path below it
 (`Part 1/Peep`). Importing two or more puzzles at once (a folder, a zip with folders, a file of several puzzles) first
-asks the player for the collection's name (`suggestName` offers one; "No collection" skips it). The folders of a zip or
+asks the player for the collection's name (`ImportNaming`; "No collection" skips it). `suggestName` offers the name of the
+picked folder, the archive, or the file that held several puzzles. With a collection open in Browse the import goes into that
+one, and a **Folder** field offers the same name as a folder in it, below the folder that is open (`suggestFolder`; empty for
+pasted text, or for several sources, which each get a folder of their own). An archive in a picked folder is a folder of it. The folders of a zip or
 a picked folder (web: "Choose folder…") are kept. Browse (also as Add puzzles) shows collection chips, then the
 folders inside the chosen one; Browse can rename, delete and hide a collection. **New collection** makes an empty one: the
 names of made collections are stored (`collections.v1`, synced as `Snapshot.collections`), so they stay while empty.
