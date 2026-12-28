@@ -100,15 +100,11 @@ describe('journeys', { skip: skipWithoutChrome }, () => {
     await expectNoText(page, 'Browse');
   });
 
-  it('a puzzle missed in the session comes back once, then the session ends with a summary', async () => {
+  it('a puzzle missed in the session does not come back in it; the session ends with a summary', async () => {
     await tapBoard(page, CORNER.sgf, WRONG);
     await expectNoText(page, 'Solved');
     await tapBoard(page, CORNER.sgf, ANSWER[CORNER.id]);
     await expectText(page, 'Solved with 1 mistake');
-    await click(page, 'Next ›');
-    await expectText(page, 'Review 2 of 2');
-    await tapBoard(page, CORNER.sgf, ANSWER[CORNER.id]);
-    await expectText(page, 'Solved — no mistakes!');
     assert.equal(
       await count(page, `document.querySelectorAll('[aria-label="Skill"], [aria-label="Learning progress"]').length`),
       0,
@@ -117,13 +113,32 @@ describe('journeys', { skip: skipWithoutChrome }, () => {
     await click(page, 'Finish');
     await expectText(page, 'Session complete');
     await expectText(page, '1 reviewed · 0 right first time');
-    await expectText(page, '1 to practise again, 1 fixed on the second try.');
+    await expectText(page, '1 to practise again later.');
+  });
+
+  it('with no reviews left, a popup offers a time trial; Not now closes it', async () => {
+    await expectText(page, 'No reviews left for now');
+    await click(page, 'Not now');
+    await expectNoText(page, 'No reviews left for now');
+    await expectText(page, 'Session complete');
+  });
+
+  it('opening spaced repetition with nothing due offers it again, and it leads to Skillbuilder', async () => {
+    await click(page, 'Done');
+    await click(page, 'Spaced repetition');
+    await expectText(page, 'Nothing due right now');
+    await click(page, 'Try a time trial');
+    await expectText(page, 'Solve as many puzzles as you can before the time runs out.');
+    await click(page, '‹ Back');
+    await expectText(page, 'How do you want to study?');
+    await click(page, 'Spaced repetition');
+    await click(page, 'Not now');
   });
 
   it('the end of the session offers Add puzzles and Prune puzzles', async () => {
     const t = await bodyText(page);
     for (const b of ['Add puzzles', 'Prune puzzles', 'Done']) assert.ok(t.includes(b), b);
-    assert.doesNotMatch(t, /Review \d+ more/, 'nothing else is due yet');
+    assert.doesNotMatch(t, /Review \d+ more/, 'the missed puzzle waits before it is due again');
   });
 
   it('Add puzzles opens Browse, which also creates and imports; adding works; Back returns home', async () => {
@@ -147,6 +162,7 @@ describe('journeys', { skip: skipWithoutChrome }, () => {
     await click(page, '‹ End');
     await expectText(page, 'Session ended');
     await expectText(page, '1 still due.');
+    await expectNoText(page, 'No reviews left for now');
     await click(page, 'Prune puzzles');
     const t = await expectText(page, 'Prune puzzles');
     assert.ok(t.indexOf(CORNER.title) < t.indexOf(OPEN.title), 'the puzzle you know goes first; the new one last');

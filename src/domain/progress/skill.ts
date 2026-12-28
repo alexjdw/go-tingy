@@ -114,10 +114,13 @@ export function reachedPaperLevel(level: Level | undefined, from: PaperFrom | un
   return LEVEL_ORDER.indexOf(level ?? 'new') >= LEVEL_ORDER.indexOf(from);
 }
 
+/** The shortest wait: a puzzle that went wrong, or is still weak, is not shown again before this (1.5 hours). */
+export const RETRY_DAYS = 1.5 / 24;
+
 /** Days until a problem is due again, by level (simple spaced repetition). */
 export const REVIEW_DAYS: Record<Level, number> = {
   new: 0,
-  red: 0,
+  red: RETRY_DAYS,
   yellow: 1,
   green: 3,
   silver: 7,

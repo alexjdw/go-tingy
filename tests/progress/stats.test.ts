@@ -53,6 +53,7 @@ describe('tile stats', () => {
     assert.equal(dueText(undefined), 'Not started');
     assert.equal(dueText([at(false, 0)], 5 * DAY), 'Due now');
     assert.equal(dueText([at(true, 9.5 * DAY)], 10 * DAY), 'Tomorrow');
+    assert.equal(dueText([at(false, 5 * DAY)], 5 * DAY + 30 * 60_000), 'In 60 min', 'a missed puzzle waits 1.5 hours');
     assert.equal(dueText([at(true, 0)], 10 * DAY), 'Due now');
   });
 });

@@ -9,8 +9,8 @@ Flashcard-style training for Go (baduk / weiqi): tsumego and joseki from SGF fil
   - **Browse** shows every puzzle as a tile (a 7x7 window of its starting position) with **Play** and **+** under it.
     Play opens the puzzle, where you can switch between hints, solving it yourself and free exploration; **+** adds it
     to spaced repetition. Creating and importing puzzles are here too.
-  - **Spaced repetition** starts a review session at once: the puzzles that are due, one after another, a missed one
-    coming back once at the end. The end screen offers **Add puzzles** and **Prune puzzles** (remove the ones that got
+  - **Spaced repetition** starts a review session at once: the puzzles that are due, one after another. A missed
+    one is due again after 1.5 hours. The end screen offers **Add puzzles** and **Prune puzzles** (remove the ones that got
     too easy).
   - **Skillbuilder** asks for a time (1, 2 or 5 minutes, or your own) and, if you like, one collection, then shows
     puzzles one after another until the time is up; the puzzle on screen then shows its answer.

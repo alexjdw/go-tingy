@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-27 (wait after a miss)
+
+- **Update** - `study/spaced-repetition.md`: a missed or still weak puzzle is due again after 1.5 hours instead of at once, and a session no longer repeats its missed puzzles at the end. When no reviews are left, a popup offers a time trial (Skillbuilder).
+
 ## 2026-12-27 (edit while studying)
 
 - **Update** - `editor/discard-changes.md`: Ctrl+E, or a long press on Get hint, edits the puzzle being studied and returns to it; a review session or Skillbuilder run is kept, with its clock stopped.

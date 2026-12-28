@@ -113,28 +113,19 @@ describe('answering a question', { skip: skipWithoutChrome }, () => {
     assert.deepEqual(await stored(app), []);
   });
 
-  it('in a session: records the answer, and a missed question comes back once', async () => {
+  it('in a session: records the answer, and a missed question is not due again at once', async () => {
     const { page } = app;
     await click(page, 'Spaced repetition');
     await clickAria(page, 'Choice 5, None of these');
     await click(page, 'Submit');
-    await expectText(page, 'Review 1 of 2');
-    await click(page, 'Next ›');
-    await expectText(page, 'Review 2 of 2');
-    await expectNoText(page, 'Not quite.');
-    await clickAria(page, 'Choice 1');
-    await clickAria(page, 'Choice 3, The one with the lonely stone');
-    await click(page, 'Submit');
-    await expectText(page, 'Right!');
+    await expectText(page, 'Review 1 of 1');
     await click(page, 'Finish');
     await expectText(page, '1 reviewed · 0 right first time');
-    await expectText(page, '1 fixed on the second try');
+    await expectText(page, '1 to practise again later.');
+    await expectNoText(page, /Review \d+ more/);
     assert.deepEqual(
       (await stored(app)).map((a) => [a.correct, a.parMs]),
-      [
-        [false, 30000],
-        [true, 30000],
-      ],
+      [[false, 30000]],
     );
     assert.deepEqual(app.errors, []);
   });

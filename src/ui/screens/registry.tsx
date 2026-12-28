@@ -108,9 +108,10 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
       onJosekiChange={act.setJosekiMode}
       onBroken={(id) => void act.setBroken(id, true)}
       editor={editorAccess({ data, act })}
-      // from the end screen, Add/Prune replace the session so that Back returns home, not to a new session
+      // from the end screen, Add/Prune and the time trial replace the session so that Back returns home, not to a new session
       onAddPuzzles={() => nav.swap({ name: 'browse', addTo: 'spaced' })}
       onPrune={() => nav.swap({ name: 'prune' })}
+      onTimeTrial={() => nav.swap({ name: 'skillbuilder' })}
       onDone={nav.back}
     />
   ),

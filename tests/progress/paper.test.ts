@@ -25,13 +25,13 @@ describe('paper mode: spaced repetition', () => {
     assert.equal(computeSkill(Array(3).fill(paperAttempt('toohard'))).level, 'red');
   });
 
-  it('a too tough answer brings the puzzle back once in the session', () => {
+  it('a too tough answer counts as missed in the session', () => {
     const q = new SessionQueue(['a']);
     q.complete(paperAttempt('toohard').correct);
-    assert.equal(q.total, 2);
+    assert.equal(q.stats().missed, 1);
     const ok = new SessionQueue(['a']);
     ok.complete(paperAttempt('tough').correct);
-    assert.equal(ok.total, 1);
+    assert.equal(ok.stats().missed, 0);
   });
 
   it('keeps the worse of two ratings (the two sides of a joseki)', () => {

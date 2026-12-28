@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { MAX_RETRIES, SESSION_SIZE, SessionQueue, pickSessionIds, shuffle } from '../../src/domain/study/session';
+import { SESSION_SIZE, SessionQueue, pickSessionIds, shuffle } from '../../src/domain/study/session';
 import { seeded } from '../lib/helpers';
 
 describe('spaced repetition sessions', () => {
@@ -17,38 +17,26 @@ describe('spaced repetition sessions', () => {
     assert.equal(q.total, 3);
   });
 
-  it('brings a puzzle back once at the end if it was not solved cleanly', () => {
-    const q = new SessionQueue(['a', 'b', 'c']);
+  it('does not bring a missed puzzle back within the session', () => {
+    const q = new SessionQueue(['a', 'b']);
     const seen: string[] = [];
     while (!q.done) {
       seen.push(q.current!);
-      q.complete(q.current !== 'b' || seen.filter((x) => x === 'b').length > 1); // b fails once, then succeeds
-      q.next();
-    }
-    assert.deepEqual(seen, ['a', 'b', 'c', 'b']);
-    assert.equal(q.total, 4, 'the session grew by the retry');
-  });
-
-  it('retries a puzzle at most MAX_RETRIES times, so the session always ends', () => {
-    assert.equal(MAX_RETRIES, 1);
-    const q = new SessionQueue(['a']);
-    let showings = 0;
-    while (!q.done) {
-      assert.ok(showings++ < 10, 'did not end');
       q.complete(false);
       q.next();
     }
-    assert.equal(showings, 2, 'shown once, retried once');
+    assert.deepEqual(seen, ['a', 'b']);
+    assert.equal(q.total, 2);
   });
 
-  it('counts each puzzle once, by how its first showing went', () => {
+  it('counts the clean solves and the misses', () => {
     const q = new SessionQueue(['a', 'b', 'c']);
-    const outcome: Record<string, boolean[]> = { a: [true], b: [false, true], c: [false, false] };
+    const outcome: Record<string, boolean[]> = { a: [true], b: [false], c: [false] };
     while (!q.done) {
       q.complete(outcome[q.current!].shift()!);
       q.next();
     }
-    assert.deepEqual(q.stats(), { reviewed: 3, firstTry: 1, missed: 2, skipped: 0, retriesCleared: 1 });
+    assert.deepEqual(q.stats(), { reviewed: 3, firstTry: 1, missed: 2, skipped: 0 });
   });
 
   it('only records a puzzle once, however often the result arrives', () => {
@@ -57,13 +45,13 @@ describe('spaced repetition sessions', () => {
     q.complete(false);
     q.complete(true);
     assert.equal(q.results.length, 1);
-    assert.equal(q.total, 3, 'only one retry was queued');
+    assert.equal(q.total, 2);
     assert.equal(q.isAnswered, true);
     q.next();
     assert.equal(q.isAnswered, false);
   });
 
-  it('can skip a puzzle without recording or retrying it', () => {
+  it('can skip a puzzle without recording it', () => {
     const q = new SessionQueue(['a', 'b']);
     q.skip();
     assert.equal(q.total, 2);
@@ -71,7 +59,7 @@ describe('spaced repetition sessions', () => {
     q.complete(true);
     q.next();
     assert.ok(q.done);
-    assert.deepEqual(q.stats(), { reviewed: 1, firstTry: 1, missed: 0, skipped: 1, retriesCleared: 0 });
+    assert.deepEqual(q.stats(), { reviewed: 1, firstTry: 1, missed: 0, skipped: 1 });
   });
 
   it('tracks the position, and finish() ends it early keeping the results', () => {
@@ -92,7 +80,7 @@ describe('spaced repetition sessions', () => {
     const q = new SessionQueue([]);
     assert.ok(q.done);
     assert.equal(q.current, null);
-    assert.deepEqual(q.stats(), { reviewed: 0, firstTry: 0, missed: 0, skipped: 0, retriesCleared: 0 });
+    assert.deepEqual(q.stats(), { reviewed: 0, firstTry: 0, missed: 0, skipped: 0 });
   });
 
   it('shuffles without losing or duplicating anything, deterministically per seed', () => {

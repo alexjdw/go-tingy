@@ -24,6 +24,8 @@ export function dueText(history: Attempt[] | undefined, now = Date.now()): strin
   if (!history?.length) return 'Not started';
   const at = history[history.length - 1].at + REVIEW_DAYS[computeSkill(history).level] * 86_400_000;
   if (at <= now) return 'Due now';
+  const minutes = Math.ceil((at - now) / 60_000);
+  if (minutes <= 90) return `In ${minutes} min`;
   const days = Math.ceil((at - now) / 86_400_000);
   return days <= 1 ? 'Tomorrow' : `In ${days} days`;
 }

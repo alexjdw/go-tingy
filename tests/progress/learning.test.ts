@@ -62,7 +62,9 @@ describe('spaced repetition list', () => {
     assert.equal(isDueNow(s, 'a', [attempt(false)], now), false, 'history alone does not make it due');
     s = setCategory(s, 'spaced', 'a', true);
     assert.equal(isDueNow(s, 'a', undefined, now), true, 'added and never practiced: due');
-    assert.equal(isDueNow(s, 'a', [attempt(false), attempt(false)], now), true, 'failing: due again at once');
+    const failing = [attempt(false), attempt(false)];
+    assert.equal(isDueNow(s, 'a', failing, now + 89 * 60_000), false, 'failing: not due within 1.5 hours');
+    assert.equal(isDueNow(s, 'a', failing, now + 90 * 60_000), true, 'failing: due again after 1.5 hours');
     const gold = Array.from({ length: 5 }, () => attempt(true));
     assert.equal(isDueNow(s, 'a', gold, now), false, 'mastered and just practiced: not due');
     assert.equal(isDueNow(s, 'a', gold, now + 22 * 86_400_000), true, 'due again after the gold interval');

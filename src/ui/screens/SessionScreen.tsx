@@ -7,6 +7,7 @@ import type { Attempt, ProgressMap } from '../../domain/progress/skill';
 import { SESSION_SIZE, SessionQueue, pickSessionIds } from '../../domain/study/session';
 import { isQuestion } from '../../core/quiz/quiz';
 import type { Settings } from '../../domain/settings/types';
+import { TimeTrialPrompt } from '../components/TimeTrialPrompt';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Btn, theme, themed } from '../components/theme';
 import { QuizScreen } from './QuizScreen';
@@ -28,12 +29,14 @@ interface Props {
   editor: EditorAccess;
   onAddPuzzles: () => void;
   onPrune: () => void;
+  /** open Skillbuilder, offered when no reviews are left */
+  onTimeTrial: () => void;
   onDone: () => void;
 }
 
 /**
- * A spaced-repetition session. It starts as soon as the screen opens: the due puzzles one after another, a missed
- * one coming back once at the end. When it's over, the end screen offers Add puzzles and Prune puzzles.
+ * A spaced-repetition session. It starts as soon as the screen opens: the due puzzles one after another, each
+ * once. When it's over, the end screen offers Add puzzles and Prune puzzles.
  */
 export function SessionScreen({
   problems,
@@ -47,6 +50,7 @@ export function SessionScreen({
   editor,
   onAddPuzzles,
   onPrune,
+  onTimeTrial,
   onDone,
 }: Props) {
   const byId = useMemo(() => new Map(problems.map((p) => [p.id, p])), [problems]);
@@ -54,6 +58,7 @@ export function SessionScreen({
   const pickIds = () => pickSessionIds(dueIds(), Math.random, SESSION_SIZE);
   const [queue, setQueue] = useState(() => new SessionQueue(pickIds()));
   const [batch, setBatch] = useState(0);
+  const [declined, setDeclined] = useState(false);
   const [, force] = useReducer((n: number) => n + 1, 0);
 
   const current = queue.current;
@@ -119,9 +124,12 @@ export function SessionScreen({
   const dueNow = dueIds().length;
   const spacedCount = problems.filter((p) => inCategory(learning, 'spaced', p.id)).length;
   const nothing = queue.results.length === 0;
+  // with nothing in spaced repetition yet, the screen's own advice (add puzzles) comes first
+  const offerTrial = !declined && dueNow === 0 && spacedCount > 0 && problems.some((p) => !isQuestion(p));
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
+      <TimeTrialPrompt visible={offerTrial} onStart={onTimeTrial} onClose={() => setDeclined(true)} />
       <ScreenHeader
         title={nothing ? (dueNow > 0 ? 'Session ended' : 'Nothing due right now') : 'Session complete'}
         subtitle={
@@ -140,10 +148,7 @@ export function SessionScreen({
             {stats.reviewed} reviewed · {stats.firstTry} right first time
           </Text>
           {stats.missed ? (
-            <Text style={styles.text}>
-              {stats.missed} to practise again
-              {stats.retriesCleared ? `, ${stats.retriesCleared} fixed on the second try` : ''}.
-            </Text>
+            <Text style={styles.text}>{stats.missed} to practise again later.</Text>
           ) : (
             <Text style={styles.text}>Clean sweep.</Text>
           )}
@@ -157,6 +162,7 @@ export function SessionScreen({
             onPress={() => {
               setQueue(new SessionQueue(pickIds()));
               setBatch((b) => b + 1);
+              setDeclined(false);
             }}
           />
         ) : null}
