@@ -46,7 +46,7 @@ export function useZoom(base: Viewport) {
     if (!doc) return;
     const onKey = (e: KeyEvt) => {
       const tag = e.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.ctrlKey || e.metaKey) return; // Ctrl+Z is undo
       if (e.key === 'z' || e.key === 'Z') toggle();
       else if (e.key === 'Escape') reset();
     };
@@ -62,6 +62,8 @@ export type Zoom = ReturnType<typeof useZoom>;
 // The slice of the DOM used for the "z" shortcut (this file also loads on native, where there is no DOM).
 interface KeyEvt {
   key: string;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
   target?: { tagName?: string } | null;
 }
 interface KeyTarget {

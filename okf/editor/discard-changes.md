@@ -1,11 +1,11 @@
 ---
 type: Component
-title: 'Leaving an editor'
-description: 'The Discard changes prompt, how unsaved changes are detected, and Ctrl+E to edit the puzzle being studied.'
+title: 'Leaving an editor, and undo'
+description: 'The Discard changes prompt, how unsaved changes are detected, undo (Ctrl+Z), and Ctrl+E to edit the puzzle being studied.'
 tags: [editor, navigation]
 generated:
   by: claude-code/claude-sonnet-5-5
-  at: '2026-12-27'
+  at: '2026-12-28'
 ---
 
 # Leaving an editor
@@ -15,6 +15,17 @@ Android back, browser Back); a split-off puzzle counts as unsaved. `useDiscardGu
 (`src/ui/components/DiscardPrompt.tsx`) holds a back step while `fingerprint` (`src/core/sgf/fingerprint.ts`) of the content
 differs from the start; call its `release` before saving. Tests: `tests/sgf/fingerprint.test.ts`,
 `tests/web/discard.web.ts`.
+
+# Undo in the Editor
+
+The **Undo** button (tool row of the tree step, bottom row of the others) and **Ctrl+Z** (Cmd+Z) take back the last edit, up to 200: moves, marks, labels,
+graphics, comments, deleted nodes, setup stones, board size, title, categories. The Editor goes back to the node and step where the
+edit was made. Typing in one text is one step; inside a text field Ctrl+Z is the browser's own. A move and KataGo's answer to it are
+two steps. Undo waits while KataGo works. There is no redo, and the history ends when the Editor closes.
+
+Every edit changes the tree in place, so nothing reports edits: `useEditorHistory` (`src/ui/screens/useEditorHistory.ts`)
+compares the content's fingerprint on each render and keeps copies (`src/core/sgf/editHistory.ts`, pure). Something new that can be
+edited must be in that fingerprint, and in `rest` and `restore` if it is not in the tree. Tests: `tests/sgf/edit-history.test.ts`, `tests/web/undo.web.ts`.
 
 # Editing the puzzle on screen
 

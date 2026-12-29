@@ -5,6 +5,7 @@ import {
   boardDims,
   containsCorrect,
   firstMoveColor,
+  isLineEnd,
   isWrongNode,
   leadsOnlyToFailure,
   nodeMove,
@@ -51,7 +52,7 @@ export interface LineSet {
   maxLearnerMoves: number;
 }
 
-/** Every complete line: a root-to-leaf path through nodes that are part of the solution. */
+/** Every complete line: a path from the root to where the line ends (`isLineEnd`), through nodes that are part of the solution. */
 export function enumerateLines(root: SgfNode, dims: Dims, player: Color, cap = MAX_LINES): LineSet {
   const leaves: string[] = [];
   let truncated = false;
@@ -61,7 +62,7 @@ export function enumerateLines(root: SgfNode, dims: Dims, player: Color, cap = M
       truncated = true;
       return;
     }
-    if (n.children.length === 0) {
+    if (isLineEnd(n)) {
       if (n.parent) {
         leaves.push(nodeKey(n));
         maxLearnerMoves = Math.max(maxLearnerMoves, learnerMoves);
@@ -105,7 +106,7 @@ export function preferredChild(node: SgfNode): SgfNode | null {
 export function hasSecondSide(sgf: string): boolean {
   try {
     const root = parseSgf(sgf);
-    return solutionKids(root, boardDims(root), firstMoveColor(root)).some((k) => k.children.length > 0);
+    return solutionKids(root, boardDims(root), firstMoveColor(root)).some((k) => !isLineEnd(k));
   } catch {
     return false;
   }

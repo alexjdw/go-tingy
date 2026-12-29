@@ -18,6 +18,7 @@ import {
   containsCorrect,
   firstMoveColor,
   flipColors,
+  isLineEnd,
   isWrongNode,
   leadsOnlyToFailure,
   nodeMove,
@@ -187,7 +188,7 @@ export class StudyEngine {
 
   /** The first move of a correct line, for the player who takes the second side; null if there is no reply to play. */
   private openingMove(): SgfNode | null {
-    const kids = solutionKids(this.root, this.dims, this.firstColor).filter((k) => k.children.length > 0);
+    const kids = solutionKids(this.root, this.dims, this.firstColor).filter((k) => !isLineEnd(k));
     if (!kids.length) return null;
     return this.opts.chooseReply?.(this.root, kids) ?? kids[Math.floor(this.rng() * kids.length)];
   }
@@ -215,6 +216,7 @@ export class StudyEngine {
   private findChoicePath(): SgfNode[] | null {
     const cands: SgfNode[][] = [];
     const walk = (n: SgfNode, path: SgfNode[]) => {
+      if (isLineEnd(n)) return;
       const good = this.goodChildren(n);
       const m = good[0] && nodeMove(good[0], this.dims);
       if (m && m.color === this.playerColor && good.length >= 2) cands.push(path);
@@ -408,7 +410,7 @@ export class StudyEngine {
   /** Points of good continuations from the current node (guided hints / explore book moves). */
   bookMoves(): Point[] {
     const node = this.snap.node;
-    if (!node) return [];
+    if (!node || (this.mode !== 'explore' && isLineEnd(node))) return [];
     const out: Point[] = [];
     for (const c of node.children) {
       if (this.mode !== 'explore' && leadsOnlyToFailure(c)) continue;
@@ -461,7 +463,7 @@ export class StudyEngine {
   parMs(): number {
     let depth = 0;
     let n: SgfNode | undefined = this.root;
-    while (n) {
+    while (n && !isLineEnd(n)) {
       const next: SgfNode | undefined = n.children.find((c) => !leadsOnlyToFailure(c));
       if (!next) break;
       if (nodeMove(next, this.dims)?.color === this.playerColor) depth++;
@@ -534,7 +536,7 @@ export class StudyEngine {
     const opp = other(s.toPlay);
     const msg = comment(match);
     this.commit({ board: res.board, node: match, toPlay: opp, last: p, status: 'playing', message: msg });
-    if (match.children.length === 0) return this.finishLine(msg);
+    if (isLineEnd(match)) return this.finishLine(msg);
     const reply = this.pickReply(match);
     if (!reply || !nodeMove(reply, this.dims)) return 'ok';
     this.pendingReply = reply;
@@ -633,7 +635,7 @@ export class StudyEngine {
       status: 'playing',
       message: msg,
     });
-    if (node.children.length === 0) return this.finishLine(msg);
+    if (isLineEnd(node)) return this.finishLine(msg);
     this.pendingReply = this.nextAutomatic(node, this.snap.toPlay);
     return 'ok';
   }

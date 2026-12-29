@@ -1,11 +1,11 @@
 ---
 type: Reference
 title: 'SGF format: what this app reads and writes'
-description: 'The standard SGF properties the app gives a meaning to, the private properties it adds (OE, GFMODE, GFX, eye marks), and how files are cleaned on import.'
+description: 'The standard SGF properties the app gives a meaning to, the private properties it adds (OE, GFMODE, GFEND, GFX, eye marks), and how files are cleaned on import.'
 tags: [sgf, format, reference]
 generated:
   by: claude-code/claude-sonnet-5-5
-  at: '2026-12-22'
+  at: '2026-12-28'
 ---
 
 # SGF format: what this app reads and writes
@@ -52,6 +52,12 @@ only: the rules still treat the last row and column as the edge. The validator w
 `joseki` (played from both sides) or `explore` (opens in free exploration, for a tutorial). A regular puzzle has no
 `GFMODE`; `puzzle` is read too. Import turns `joseki` into the player's own Joseki switch. Not part of the puzzle's content.
 See [Exporting a puzzle](/puzzles/export-sgf.md).
+
+### `GFEND[1]` solved here, the rest is an example (a move)
+
+The puzzle is solved at this move although the tree goes on: what follows shows how the game might continue. Hints, Solve,
+Skillbuilder and the speed score stop here (`isLineEnd` in `parser.ts`); Explore walks on through it, and the paper mode answer numbers
+the whole line. Put `TE[1]` on the same move. The Editor keeps the property but has no button for it. A `TE[1]` alone in the middle of a line does not end it.
 
 ### Eye marks: `EY`, `HE`, `KA`, `KD`, `OT`
 
@@ -107,4 +113,4 @@ marks. The rest (`GFX`, eye marks, open edges) travels in a block at the end of 
 number is a format version that is never reused. See [OGS](/puzzles/ogs.md).
 
 Tests: `tests/sgf/parser.test.ts`, `normalize.test.ts`, `validate.test.ts`, `graphics.test.ts`, `markup.test.ts`,
-`study-mode.test.ts`, `double-pass.test.ts`, `hash.test.ts`.
+`study-mode.test.ts`, `line-end.test.ts`, `double-pass.test.ts`, `hash.test.ts`.

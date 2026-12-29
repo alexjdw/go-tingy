@@ -231,10 +231,20 @@ export function isCorrectNode(node: SgfNode): boolean {
   return /^\s*(correct|right|success)/i.test(comment(node));
 }
 
+/**
+ * Private property for a move that solves the puzzle although the tree goes on: what follows only shows how the game might
+ * continue, to walk through in explore mode, and is never asked of the player.
+ */
+export const LINE_END = 'GFEND';
+
+/** Does a line of play stop here for the player: the tree ends, or the move is marked `GFEND`? */
+export const isLineEnd = (node: SgfNode): boolean =>
+  node.children.length === 0 || (node.parent !== null && !!node.props[LINE_END]);
+
 /** True if every path from this node ends in a wrong-marked node. */
 export function leadsOnlyToFailure(node: SgfNode): boolean {
   if (isWrongNode(node)) return true;
-  if (node.children.length === 0) return false;
+  if (isLineEnd(node)) return false;
   return node.children.every(leadsOnlyToFailure);
 }
 

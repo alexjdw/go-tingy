@@ -18,23 +18,20 @@ import {
   type SgfNode,
   NO_OPEN_EDGES,
   allPoints,
-  boardDims,
-  firstMoveColor,
   nodeMove,
-  openEdges,
-  parseSgf,
-  pointList,
   pointToSgf,
   toSgf,
 } from '../../core/sgf/parser';
 import { fullViewport } from '../../core/go/viewport';
 import { useTreeEdits } from './useTreeEdits';
-import { setStudyMode, studyModeOf } from '../../core/sgf/studyMode';
+import { useEditorHistory } from './useEditorHistory';
+import { nodeAtPath } from '../../core/sgf/editHistory';
+import { openForEditing } from './editorInit';
 import { readGraphics } from '../../core/sgf/graphics';
 import { diagramTargets } from '../../domain/study/eyes';
 import { resizeSetup, writeBoardProps } from '../../core/sgf/editing';
 import { fingerprint } from '../../core/sgf/fingerprint';
-import { playExchange } from '../../analysis/exchange';
+import { useExchange } from './useExchange';
 import { reviewPuzzle } from '../../analysis/review';
 import { suggestMoves } from '../../analysis/suggest';
 import { BoardView } from '../components/Board';
@@ -83,20 +80,7 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
   const { width } = useWindowDimensions();
   const boardW = Math.min(width - 24, 560);
 
-  const init = useMemo(() => {
-    if (!initial) return null;
-    const root = parseSgf(initial.sgf);
-    const dims = boardDims(root);
-    const open = openEdges(root);
-    const black = pointList(root.props.AB, dims);
-    const white = pointList(root.props.AW, dims);
-    const first = firstMoveColor(root);
-    delete root.props.AB;
-    delete root.props.AW;
-    // the player's own joseki switch counts as the puzzle's mode until the author says otherwise
-    if (joseki.includes(initial.id) && studyModeOf(root) === 'puzzle') setStudyMode(root, 'joseki');
-    return { root, dims, open, black, white, first };
-  }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps
+  const init = useMemo(() => openForEditing(initial, joseki), [initial]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [, force] = useReducer((n: number) => n + 1, 0);
   const [step, setStep] = useState<Step>(init ? 'tree' : 'size');
@@ -119,10 +103,6 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
   const [categoryDraft, setCategoryDraft] = useState(categories);
   // KataGo helping with the tree: answers each new move, and checks the puzzle before it is saved. Can be switched off.
   const [ai, setAi] = useState(true);
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiNote, setAiNote] = useState('');
-  /** the move KataGo marked wrong, while the author can still take that back */
-  const [autoMark, setAutoMark] = useState<SgfNode | null>(null);
   const [check, setCheck] = useState<Check | null>(null);
 
   // Unsaved changes are asked about before leaving. A puzzle that is not in the library yet (split off) is one.
@@ -192,32 +172,14 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
       ),
     );
 
-  /** The move just added is answered by KataGo's best reply: a one-exchange branch to look at or keep. */
-  const exchange = async (mine: SgfNode, color: Color) => {
-    if (!engine.analyzer) return;
-    setAiBusy(true);
-    setAiNote('');
-    setAutoMark(null);
-    try {
-      const result = await playExchange(
-        engine.analyzer,
-        { dims, open, black, white, player: first },
-        root,
-        mine,
-        color,
-      );
-      if (!result) return; // deleted while KataGo was thinking
-      const { answer, marked, note } = result;
-      if (answer) setCursor((c) => (c === mine ? answer : c));
-      if (marked) setAutoMark(mine);
-      setAiNote(note);
-      force();
-    } catch (e) {
-      setAiNote(e instanceof Error ? e.message : String(e));
-    } finally {
-      setAiBusy(false);
-    }
-  };
+  const reply = useExchange({
+    analyzer: engine.analyzer,
+    setup: { dims, open, black, white, player: first },
+    root,
+    setCursor,
+    force,
+  });
+  const { exchange, aiBusy, aiNote, setAiNote, autoMark, setAutoMark } = reply;
 
   const tools = useBoardTools({
     node: cursor,
@@ -287,6 +249,37 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
   };
 
   const edits = { root, cursor, setCursor, nextColor, force, busy: aiBusy, setError, setCheck, setSwap };
+  const categoryPrint = useMemo(() => fingerprint(categoryDraft), [categoryDraft]);
+  const { undo, canUndo } = useEditorHistory({
+    content: content + categoryPrint,
+    title,
+    root,
+    cursor,
+    view: step,
+    rest: { dims, open, black, white, first, categoryDraft },
+    busy: aiBusy || check?.kind === 'running',
+    restore: (s) => {
+      root.props = s.tree.props;
+      root.children = s.tree.children;
+      for (const c of root.children) c.parent = root;
+      setTitle(s.title);
+      setCursor(nodeAtPath(root, s.at));
+      setStep(s.view as Step);
+      setDims(s.rest.dims);
+      setOpen(s.rest.open);
+      setBlack(s.rest.black);
+      setWhite(s.rest.white);
+      setFirst(s.rest.first);
+      setCategoryDraft(s.rest.categoryDraft);
+      // what was said about the edit goes with it
+      setSwap(false);
+      setCheck(null);
+      reply.clear();
+      setError('');
+      setNotice('');
+      zoom.reset();
+    },
+  });
   const { doublePass, setMark, setComment, deleteNode } = useTreeEdits(edits);
 
   /** The puzzle as it would be saved, or null (with the reason shown) if it is not ready. The tree itself is not touched. */
@@ -424,6 +417,8 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
             setSwap,
             insert,
             setInsert,
+            undo,
+            canUndo,
             crumbs,
             treeLayout,
             tools,
@@ -445,6 +440,7 @@ export function Editor({ initial, onCancel, onSave, problems = [], categories = 
             setStep(STEPS[stepIdx - 1]);
           }}
         />
+        {step !== 'tree' ? <Btn label="Undo" kind="ghost" disabled={!canUndo} onPress={undo} /> : null}
         {step !== 'tree' ? (
           <Btn
             label="Next ›"
@@ -471,6 +467,4 @@ const styles = themed(() => ({
   panel: { width: '100%', maxWidth: 560, gap: 10 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' },
   hint: { color: theme.muted, fontSize: 14 },
-  crumbs: { color: theme.text, fontSize: 14 },
-  input: { backgroundColor: theme.card, color: theme.text, borderRadius: 8, padding: 12, fontSize: 15 },
 }));

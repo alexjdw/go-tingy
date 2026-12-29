@@ -41,6 +41,7 @@ export const AREAS: Record<string, Area> = {
       'batching',
       'prune',
       'discard',
+      'undo',
       'samples',
       'builtin-edit',
       'links',

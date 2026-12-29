@@ -5,14 +5,15 @@ description: 'StudyEngine behavior: modes, color flip, opponent reply, explore, 
 tags: [study, engine]
 generated:
   by: claude-code/claude-sonnet-5-5
-  at: '2026-12-27'
+  at: '2026-12-28'
 ---
 
 # Study engine (`src/domain/study/engine.ts`)
 
 Modes: guided (shows the book move; also used for the time-up answer in [Skillbuilder](/study/skillbuilder.md)), unguided and
 explore. Letters (LB) on a puzzle only force a choice when one of them is a correct branch (`choicePoints`); otherwise they just
-explain. A correct end node with eye marks holds the line unsolved: see [Diagram the situation](/puzzles/diagram-eyes.md).
+explain. A move marked `GFEND` solves the puzzle although the tree goes on, and Explore shows the rest
+([SGF format](/puzzles/sgf-format.md)). A correct end node with eye marks holds the line unsolved: see [Diagram the situation](/puzzles/diagram-eyes.md).
 
 ## The opponent's reply
 

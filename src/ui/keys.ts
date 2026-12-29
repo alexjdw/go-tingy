@@ -66,3 +66,27 @@ export function useEditKey(on: boolean, run: (() => void) | undefined) {
     return () => doc.removeEventListener('keydown', onKey);
   }, [on]);
 }
+
+/**
+ * Ctrl+Z (Cmd+Z on a Mac) on the web, to undo the last edit. In a text field the key keeps undoing the typing there.
+ */
+export function useUndoKey(run: () => void) {
+  const latest = useRef(run);
+  useEffect(() => {
+    latest.current = run;
+  });
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const doc = (globalThis as unknown as { document?: KeyTarget }).document;
+    if (!doc) return;
+    const onKey = (e: KeyEvt) => {
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+      e.preventDefault?.();
+      latest.current();
+    };
+    doc.addEventListener('keydown', onKey);
+    return () => doc.removeEventListener('keydown', onKey);
+  }, []);
+}

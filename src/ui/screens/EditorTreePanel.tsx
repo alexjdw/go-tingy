@@ -32,6 +32,8 @@ export interface TreePanelProps {
   insert: boolean;
   setInsert: Dispatch<SetStateAction<boolean>>;
   doublePass: () => void;
+  undo: () => void;
+  canUndo: boolean;
   crumbs: string[];
   treeLayout: TreeLayout;
   tools: ReturnType<typeof useBoardTools>;
@@ -84,6 +86,8 @@ export function EditorTreePanel(P: TreePanelProps) {
     setSwap,
     insert,
     setInsert,
+    undo,
+    canUndo,
     crumbs,
     treeLayout,
     tools,
@@ -121,6 +125,7 @@ export function EditorTreePanel(P: TreePanelProps) {
         <MarkToolButtons tools={tools} />
         <Btn label={`Next: ${nextColor === 'B' ? 'White' : 'Black'}`} kind="ghost" onPress={() => setSwap((v) => !v)} />
         <Btn label="Double pass" kind="ghost" accessibilityLabel="Add a double pass" onPress={doublePass} />
+        <Btn label="Undo" kind="ghost" disabled={!canUndo} onPress={undo} />
       </View>
       <ToolOptions tools={tools} />
       {root.children.length === 0 && cursor === root ? (

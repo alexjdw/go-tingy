@@ -1,5 +1,13 @@
 # Directory Update Log
 
+## 2026-12-28 (undo in the Editor)
+
+- **Update** - `editor/discard-changes.md`: the Editor has an Undo button and Ctrl+Z.
+
+## 2026-12-28 (solved before the tree ends)
+
+- **Update** - `puzzles/sgf-format.md`, `study/study-engine.md`: `GFEND[1]` on a move solves the puzzle there; the moves after it only show how the game might continue, in Explore.
+
 ## 2026-12-27 (wait after a miss)
 
 - **Update** - `study/spaced-repetition.md`: a missed or still weak puzzle is due again after 1.5 hours instead of at once, and a session no longer repeats its missed puzzles at the end. When no reviews are left, a popup offers a time trial (Skillbuilder).
