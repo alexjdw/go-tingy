@@ -17,6 +17,7 @@ import {
   toSgf,
 } from './parser';
 import { writeBoardProps } from './editing';
+import type { Problem } from './problem';
 
 /** A node can be split off if it is not the start and something is played after it. */
 export const canSplitAt = (root: SgfNode, node: SgfNode): boolean =>
@@ -98,4 +99,11 @@ export function splitAt(root: SgfNode, node: SgfNode, flipped = false, opts?: Sp
   out.children = kids.map((c) => copyBelow(c, out, opts));
   if (flipped) flipColors(out);
   return toSgf(out);
+}
+
+/** The puzzle split off `problem` at `node` of its tree `root`, ready for the Editor; null if there is nothing to split. */
+export function splitProblem(problem: Problem, root: SgfNode, node: SgfNode, flipped: boolean): Problem | null {
+  const sgf = splitAt(root, node, flipped);
+  if (!sgf) return null;
+  return { ...problem, id: `c-${Date.now()}`, title: `${problem.title} (split)`, sgf, builtin: undefined };
 }

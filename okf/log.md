@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-30 (New Learning)
+
+- **New** - `study/new-learning.md`: a fourth mode on Home. `architecture/navigation.md`: its address and Home.
+
 ## 2026-12-28 (undo in the Editor)
 
 - **Update** - `editor/discard-changes.md`: the Editor has an Undo button and Ctrl+Z.

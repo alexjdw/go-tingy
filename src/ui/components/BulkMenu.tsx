@@ -14,13 +14,17 @@ interface Props {
   /** share the whole collection on OGS (left out for a folder, and where OGS is not offered) */
   onShare?: () => void;
   onClose: () => void;
+  /** places left in New Learning */
+  newRoom: number;
+  /** how many of them are questions, which New Learning does not take */
+  questions: number;
 }
 
-const NAMES: Record<Category, string> = { spaced: 'spaced repetition' };
+const NAMES: Record<Category, string> = { spaced: 'spaced repetition', new: 'New Learning' };
 
 /** Long press (or double tap) on a collection or folder: add all its puzzles to spaced repetition, or remove them. */
-export function BulkMenu({ title, total, have, onToggle, onShare, onClose }: Props) {
-  const room: Record<Category, number> = { spaced: total };
+export function BulkMenu({ title, total, have, onToggle, onShare, onClose, newRoom, questions }: Props) {
+  const room: Record<Category, number> = { spaced: total, new: total - questions };
   return (
     <Modal transparent visible={title !== null} animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close menu">
@@ -31,13 +35,20 @@ export function BulkMenu({ title, total, have, onToggle, onShare, onClose }: Pro
           <Text style={styles.sub}>
             {total} puzzle{total === 1 ? '' : 's'}, with everything in its folders.
           </Text>
-          {(['spaced'] as Category[]).map((c) => (
+          {(['spaced', 'new'] as Category[]).map((c) => (
             <View key={c} style={styles.group}>
               <Text style={styles.sub}>
                 {have[c]} of {room[c]} already in {NAMES[c]}
                 {room[c] < total ? ' (questions cannot be added)' : ''}
               </Text>
-              <Btn label={`Add all to ${NAMES[c]}`} disabled={have[c] >= room[c]} onPress={() => onToggle(c, true)} />
+              <Btn
+                label={`Add all to ${NAMES[c]}`}
+                disabled={have[c] >= room[c] || (c === 'new' && newRoom === 0)}
+                onPress={() => onToggle(c, true)}
+              />
+              {c === 'new' && newRoom < room[c] - have[c] ? (
+                <Text style={styles.sub}>Room for {newRoom} more.</Text>
+              ) : null}
               <Btn
                 label={`Remove all from ${NAMES[c]}`}
                 kind="ghost"

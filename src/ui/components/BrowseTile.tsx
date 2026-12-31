@@ -3,6 +3,7 @@ import { isQuestion } from '../../core/quiz/quiz';
 import { type Category, type LearningState, inCategory, skillMark } from '../../domain/progress/learning';
 import type { ProgressMap } from '../../domain/progress/skill';
 import { tileStats } from '../../domain/progress/stats';
+import { newStep } from '../../domain/study/newLearning';
 import { captionOf } from '../../core/sgf/folders';
 import { LearningBadge } from './LearningBadge';
 import { PuzzleTile, type TileAction } from './PuzzleTile';
@@ -12,7 +13,13 @@ export type TileMode =
   /** moving puzzles into a collection: the button moves this one there, or takes it out again */
   | { kind: 'move'; isThere: (p: Problem) => boolean; to: string; onToggle: (p: Problem) => void }
   /** "Add puzzles" to a study mode: the button adds this one, or takes it out */
-  | { kind: 'add'; category: Category; name: string; onToggle: (id: string, category: Category, on: boolean) => void }
+  | {
+      kind: 'add';
+      category: Category;
+      name: string;
+      full?: boolean;
+      onToggle: (id: string, category: Category, on: boolean) => void;
+    }
   /** browsing: the button plays it, and a "+" opens the menu */
   | { kind: 'play'; onPlay: (p: Problem) => void };
 
@@ -48,6 +55,7 @@ function actionsOf(p: Problem, learning: LearningState, mode: TileMode, onMenu?:
           return {
             label: added ? '✓ Added' : 'Add',
             kind: added ? 'solid' : 'ghost',
+            disabled: !added && mode.full,
             accessibilityLabel: `${added ? 'Remove' : 'Add'} ${p.title} ${added ? 'from' : 'to'} ${mode.name}`,
             onPress: () => mode.onToggle(p.id, mode.category, !added),
           };
@@ -63,6 +71,14 @@ function actionsOf(p: Problem, learning: LearningState, mode: TileMode, onMenu?:
   return [main, plus];
 }
 
+/** "New Learning" with the rank earned there, or nothing. */
+function newTag(learning: LearningState, id: string) {
+  const { rank } = newStep(learning, id);
+  const name = rank === 'none' ? '' : rank[0].toUpperCase() + rank.slice(1);
+  if (inCategory(learning, 'new', id)) return name ? `New Learning: ${name}` : 'New Learning';
+  return '';
+}
+
 /** A puzzle's tile in Browse: its caption, learning badge, stats, tags and buttons. */
 export function BrowseTile({ problem: p, width, learning, history, joseki, mode, onMenu }: Props) {
   const question = isQuestion(p);
@@ -75,7 +91,11 @@ export function BrowseTile({ problem: p, width, learning, history, joseki, mode,
       caption={captionOf(p)}
       badge={mark ? <LearningBadge mark={mark} /> : undefined}
       stats={() => tileStats({ id: p.id, history, learning, joseki: isJoseki, question })}
-      tags={[inCategory(learning, 'spaced', p.id) ? 'Spaced repetition' : '', isJoseki ? 'Joseki' : ''].filter(Boolean)}
+      tags={[
+        inCategory(learning, 'spaced', p.id) ? 'Spaced repetition' : '',
+        newTag(learning, p.id),
+        isJoseki ? 'Joseki' : '',
+      ].filter(Boolean)}
       actions={actionsOf(p, learning, mode, onMenu)}
     />
   );

@@ -34,6 +34,8 @@ export interface Settings {
   /** Offer to report an error (the cleaned text and a GitHub issue to open). On unless set to false (left out of the
    * defaults so that the sync text of older versions stays the same). */
   reportErrors?: boolean;
+  /** The most non-diamond puzzles New Learning holds (10 unless set, at most 25; left out of the defaults like the above). */
+  newLimit?: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

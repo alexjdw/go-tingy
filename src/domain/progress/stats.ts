@@ -75,5 +75,17 @@ export function tileStats(i: StatsInput): StatSection[] {
   }
 
   const joseki: StatSection = { title: 'Joseki mode', rows: [{ label: 'Both sides', value: i.joseki ? 'On' : 'Off' }] };
-  return [spaced, learning, joseki];
+  const step = i.learning.newSteps?.[i.id];
+  if (!inCategory(i.learning, 'new', i.id) || !step) return [spaced, learning, joseki];
+  const fresh: StatSection = {
+    title: 'New Learning',
+    rows: [
+      { label: 'Rank', value: step.rank === 'none' ? 'None yet' : cap(step.rank) },
+      {
+        label: 'Green dots',
+        value: step.hints === null ? 'Every move' : step.hints === 0 ? 'None (time trial)' : String(step.hints),
+      },
+    ],
+  };
+  return [spaced, fresh, learning, joseki];
 }

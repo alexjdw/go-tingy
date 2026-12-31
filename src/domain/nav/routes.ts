@@ -9,6 +9,7 @@
  *   /add-puzzles/spaced        Browse to add puzzles to a study mode (spaced), same query
  *   /settings/broken           the puzzles marked as broken
  *   /spaced-repetition         a review session           /skillbuilder   /prune   /settings   /about
+ *   /new-learning              New Learning
  *   /import  /new-from-game    ?collection=&folder= is where new puzzles go
  *   /puzzles/new               the editor on a new puzzle        /questions/new   likewise for a question
  *   /puzzles/{id}              study a puzzle; ?mode=unguided|explore (guided when left out)
@@ -30,6 +31,7 @@ export type Screen =
   | { name: 'browse'; addTo?: Category; place?: Placement }
   | { name: 'skillbuilder' }
   | { name: 'session' }
+  | { name: 'newLearning' }
   | { name: 'prune' }
   | { name: 'settings' }
   | { name: 'about' }
@@ -52,7 +54,7 @@ export type Screen =
     };
 
 const MODES: readonly Mode[] = ['guided', 'unguided', 'explore'];
-const CATEGORIES: readonly Category[] = ['spaced'];
+const CATEGORIES: readonly Category[] = ['spaced', 'new'];
 
 const query = (p: Placement | undefined, keys = { collection: 'collection', folder: 'folder' }) => {
   const q = new URLSearchParams();
@@ -75,6 +77,8 @@ export function pathFor(s: Screen): string {
       return '/skillbuilder';
     case 'session':
       return '/spaced-repetition';
+    case 'newLearning':
+      return '/new-learning';
     case 'prune':
     case 'settings':
     case 'about':
@@ -104,7 +108,7 @@ export function pathFor(s: Screen): string {
 
 /** What an address names: the screen, with puzzles by id. */
 export type Route =
-  | { name: 'home' | 'skillbuilder' | 'session' | 'prune' | 'settings' | 'about' | 'broken' }
+  | { name: 'home' | 'skillbuilder' | 'session' | 'newLearning' | 'prune' | 'settings' | 'about' | 'broken' }
   /** where OGS sends the player back after signing in (`?code=…&state=…`); opens Settings */
   | { name: 'ogsCallback' }
   | { name: 'browse'; addTo?: Category; place?: Placement }
@@ -115,6 +119,7 @@ export type Route =
 const SIMPLE: Record<string, Route['name']> = {
   '/skillbuilder': 'skillbuilder',
   '/spaced-repetition': 'session',
+  '/new-learning': 'newLearning',
   '/prune': 'prune',
   '/settings': 'settings',
   '/about': 'about',
@@ -246,6 +251,8 @@ export function titleFor(s: Screen): string {
         return 'Skillbuilder';
       case 'session':
         return 'Spaced repetition';
+      case 'newLearning':
+        return 'New Learning';
       case 'prune':
         return 'Prune puzzles';
       case 'settings':

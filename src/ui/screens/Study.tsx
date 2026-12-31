@@ -7,7 +7,7 @@ import { StudyEngine, chooseFlip, rollTri, type Mode } from '../../domain/study/
 import { hasSecondSide } from '../../domain/study/lines';
 import { graphicsPoints } from '../../core/sgf/graphics';
 import { allPoints, boardDims, type Point, type SgfNode } from '../../core/sgf/parser';
-import { canSplitAt, splitAt } from '../../core/sgf/split';
+import { canSplitAt, splitProblem } from '../../core/sgf/split';
 import { layoutTree } from '../../domain/study/treeLayout';
 import { solutionDiagram } from '../../domain/study/diagram';
 import type { Settings } from '../../domain/settings/types';
@@ -26,7 +26,7 @@ import { MoreActions } from '../components/MoreActions';
 import { StudyHeader } from '../components/StudyHeader';
 import { DiagramControls } from '../components/DiagramControls';
 import { ExploreButtons, SessionButtons } from '../components/StudyStepButtons';
-import { studyStatus } from '../../domain/study/statusLine';
+import { studyStatus, studySubtitle } from '../../domain/study/statusLine';
 import { Fireworks } from '../components/Fireworks';
 import { TreeView } from '../components/TreeView';
 import type { StudyContext } from '../../domain/study/context';
@@ -38,6 +38,7 @@ import { useHint } from './useHint';
 import { useReplies } from './useReplies';
 import { useZoom, zoomedTap } from '../zoom';
 import { useStudyClock } from './useStudyClock';
+import { useNewLearning } from './useNewLearning';
 
 interface Props {
   problem: Problem;
@@ -53,20 +54,13 @@ interface Props {
 /** Height of everything above and below the board that must stay on screen: header, mode buttons, "to play" line. */
 const BOARD_CHROME = 210;
 
-const MODE_LABEL: Record<Mode, string> = {
-  guided: 'Guided',
-  unguided: 'Unguided',
-  explore: 'Free exploration',
-};
-
 export function Study({ problem, mode, settings, context, onExit, onEdit }: Props) {
   const browse = context.kind === 'browse' ? context : undefined;
   const session = context.kind === 'session' ? context : undefined;
   const skillbuilder = context.kind === 'skillbuilder' ? context : undefined;
+  const fresh = context.kind === 'newLearning' ? context : undefined;
   const skill = browse?.skill;
   const onResult = session?.onResult;
-  const onNext = session?.onNext;
-  const onSkip = session?.onSkip;
   const onSplit = browse?.onSplit;
   const onModeChange = browse?.onModeChange;
   const flipLock = browse?.flipLock;
@@ -86,7 +80,11 @@ export function Study({ problem, mode, settings, context, onExit, onEdit }: Prop
   // Paper mode (solving only): a still diagram, solved in the head and then rated. Chosen once, like the flip.
   const [paper] = useState(
     () =>
-      mode === 'unguided' && !skillbuilder && reachedPaperLevel(skill, settings.paperFrom) && rollTri(settings.paper),
+      mode === 'unguided' &&
+      !skillbuilder &&
+      !fresh &&
+      reachedPaperLevel(skill, settings.paperFrom) &&
+      rollTri(settings.paper),
   );
   const [asking, setAsking] = useState(false);
   /** Paper mode: the diagram is turned over to show the numbered solution (double tap). */
@@ -98,7 +96,7 @@ export function Study({ problem, mode, settings, context, onExit, onEdit }: Prop
   const engine = useMemo(
     () =>
       new StudyEngine(problem.sgf, mode, {
-        markChoices: paper || activeSide === 'second' ? 'off' : settings.markChoices,
+        markChoices: paper || fresh || activeSide === 'second' ? 'off' : settings.markChoices,
         flipColors: settings.flipColors,
         side: activeSide,
         flipped: flip,
@@ -134,16 +132,8 @@ export function Study({ problem, mode, settings, context, onExit, onEdit }: Prop
     [engine],
   );
   const split = () => {
-    const node = engine.snap.node;
-    const sgf = node && onSplit ? splitAt(engine.root, node, engine.flipped) : null;
-    if (!sgf || !onSplit) return;
-    onSplit({
-      ...problem,
-      id: `c-${Date.now()}`,
-      title: `${problem.title} (split)`,
-      sgf,
-      builtin: undefined,
-    });
+    const piece = engine.snap.node && splitProblem(problem, engine.root, engine.snap.node, engine.flipped);
+    if (piece) onSplit?.(piece);
   };
   useArrowKeys(mode === 'explore' ? { onLeft: stepBack, onRight: stepForward } : null);
   const treeLayout = useMemo(
@@ -183,8 +173,15 @@ export function Study({ problem, mode, settings, context, onExit, onEdit }: Prop
   }, [looking]); // eslint-disable-line react-hooks/exhaustive-deps
   // Solve mode: a hint button that unlocks after a wait (not in Skillbuilder, which is timed and scored).
   const canHint = mode === 'unguided' && phase === 'play' && !paper && s.status !== 'solved';
-  const hint = useHint(engine, canHint);
-  const hints = phase === 'play' && (mode === 'guided' || showBook) ? engine.bookMoves() : canHint ? hint.points : [];
+  const learn = useNewLearning(engine, fresh, clock);
+  // New Learning's hint button waits until its own dots are gone
+  const hint = useHint(engine, canHint && !learn.dotted);
+  const hints =
+    phase === 'play' && (mode === 'guided' || showBook || learn.dotted)
+      ? engine.bookMoves()
+      : canHint
+        ? hint.points
+        : [];
 
   const shake = () => {
     setFlash('wrong');
@@ -198,6 +195,8 @@ export function Study({ problem, mode, settings, context, onExit, onEdit }: Prop
   const finishAttempt = (ms: number, mistakes: number, self?: SelfRating) => {
     if (skillbuilder) {
       skillbuilder.onSolved({ ms, mistakes, moves: Math.max(1, engine.playerMoves) });
+    } else if (fresh) {
+      learn.solved(ms);
     } else if (twoSided && side === 'first') {
       setCarry({ mistakes, ms, parMs: engine.parMs(), self });
     } else if (engine.tracksSkill && session && onResult) {
@@ -339,25 +338,27 @@ export function Study({ problem, mode, settings, context, onExit, onEdit }: Prop
     asking,
   });
 
-  const subtitle =
-    (session ? `Review ${session.position} of ${session.total}` : mode === 'guided' ? MODE_LABEL[mode] : '') +
-    (twoSided ? ` · joseki, side ${side === 'first' ? 1 : 2} of 2` : '') +
-    (mode !== 'explore' ? ` · ${(clock.elapsed / 1000).toFixed(0)}s` : '') +
-    (engine.flipped ? ' · colors flipped' : '') +
-    (paper ? ' · paper' : '');
+  const subtitle = studySubtitle({
+    mode,
+    session,
+    side: twoSided ? side : undefined,
+    elapsedMs: clock.elapsed,
+    flipped: engine.flipped,
+    paper,
+  });
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
       <Fireworks fire={settings.fireworks === true && s.status === 'solved' && mode !== 'explore'} />
       <StudyHeader
         title={problem.title}
-        ending={!!(session || skillbuilder)}
+        ending={!!(session || skillbuilder || fresh)}
         subtitle={subtitle}
         zoom={looking ? null : zoom}
         onExit={onExit}
       />
 
-      {onModeChange && !session && !skillbuilder ? (
+      {onModeChange ? (
         <View style={styles.row}>
           {(
             [
@@ -403,6 +404,7 @@ export function Study({ problem, mode, settings, context, onExit, onEdit }: Prop
       <Text style={[styles.status, s.status === 'solved' && phase === 'play' && { color: LEVEL_COLORS.green }]}>
         {status}
       </Text>
+      {learn.note ? <Text style={styles.sub}>{learn.note}</Text> : null}
       {asking ? <RatingPrompt onRate={rate} /> : null}
       {s.message || engine.comment() ? <Text style={styles.comment}>{s.message || engine.comment()}</Text> : null}
 
@@ -427,7 +429,8 @@ export function Study({ problem, mode, settings, context, onExit, onEdit }: Prop
       <View style={styles.row}>
         {looking && !asking && rating === null ? <Btn label="Done" onPress={paperDone} /> : null}
         {phase === 'mark' ? <Btn label="Submit choices" onPress={submit} disabled={engine.marks.length === 0} /> : null}
-        {paper ? null : (
+        {learn.dotted ? <Btn label="I can take it from here" onPress={learn.takeOver} /> : null}
+        {paper || fresh ? null : (
           <Btn
             label="Undo"
             onPress={() => {
@@ -437,8 +440,10 @@ export function Study({ problem, mode, settings, context, onExit, onEdit }: Prop
             disabled={!engine.canUndo}
           />
         )}
-        {canHint ? <HintButton left={hint.left} busy={engine.replyPending} onAsk={hint.ask} onEdit={onEdit} /> : null}
-        {session || skillbuilder ? null : <Btn label="Restart" onPress={restart} />}
+        {canHint && !learn.dotted ? (
+          <HintButton left={hint.left} busy={engine.replyPending} onAsk={hint.ask} onEdit={onEdit} />
+        ) : null}
+        {session || skillbuilder || fresh ? null : <Btn label="Restart" onPress={restart} />}
         {onJosekiChange && mode !== 'explore' ? (
           <Btn
             label={joseki ? 'Joseki mode: on' : 'Joseki mode: off'}
@@ -450,7 +455,7 @@ export function Study({ problem, mode, settings, context, onExit, onEdit }: Prop
             }}
           />
         ) : null}
-        <MoreActions onBroken={(browse ?? session)?.onBroken} />
+        <MoreActions onBroken={(browse ?? session ?? fresh)?.onBroken} />
         {sidePending ? <Btn label="Other side ›" onPress={otherSide} /> : null}
         {mode === 'explore' ? (
           <ExploreButtons
@@ -466,13 +471,13 @@ export function Study({ problem, mode, settings, context, onExit, onEdit }: Prop
             onToggleBook={() => setShowBook((v) => !v)}
           />
         ) : null}
-        {session ? (
+        {session || fresh ? (
           <SessionButtons
             done={paper ? rating !== null : s.status === 'solved'}
             sidePending={sidePending}
-            isLast={session.isLast}
-            onNext={() => onNext?.()}
-            onSkip={() => onSkip?.()}
+            isLast={(session ?? fresh)!.isLast}
+            onNext={() => (session ?? fresh)!.onNext()}
+            onSkip={() => (session ?? fresh)!.onSkip()}
           />
         ) : null}
       </View>

@@ -20,6 +20,7 @@ export const AREAS: Record<string, Area> = {
     unit: ['study'],
     web: [
       'engine',
+      'new-learning',
       'eyes',
       'flip',
       'fireworks',

@@ -4,6 +4,7 @@ import { ADDED_LABEL, type AddedOrder, nextAddedOrder, sortByAdded } from '../..
 import type { Problem } from '../../data/samples';
 import { isQuestion } from '../../core/quiz/quiz';
 import { type Category, type LearningState, inCategory } from '../../domain/progress/learning';
+import { newRoom } from '../../domain/study/newLearning';
 import type { ProgressMap } from '../../domain/progress/skill';
 import { CollectionBar } from '../components/CollectionBar';
 import { useCollectionFilter } from '../components/useCollectionFilter';
@@ -27,7 +28,7 @@ import { BrowseTile, type TileMode } from '../components/BrowseTile';
 import { ScreenHeader } from '../components/ScreenHeader';
 
 const NO_LINKS: CollectionLink[] = [];
-const NAMES: Record<Category, string> = { spaced: 'Spaced repetition' };
+const NAMES: Record<Category, string> = { spaced: 'Spaced repetition', new: 'New Learning' };
 
 interface Props {
   /** set when opened from "Add puzzles": each tile then has an Add button for this study mode */
@@ -46,6 +47,8 @@ interface Props {
   hidden: string[];
   /** teacher mode: the "+" menu offers Create Lessons */
   teacherMode?: boolean;
+  /** the most non-diamond puzzles New Learning holds */
+  newLimit: number;
   nav: BrowseNav;
   act: BrowseActs;
 }
@@ -65,12 +68,17 @@ export function Browse({
   links = NO_LINKS,
   hidden,
   teacherMode = false,
+  newLimit,
   nav,
   act,
 }: Props) {
   const { onBack, onPlay, onEdit, onPlaceChange, onNew, onNewQuestion, onImport, onFromGame } = nav;
   const { toggleCategory, toggleCategoryMany, moveToCollection, addLinks, removeLinks, sendToOgs, shareToOgs } = act;
-  const offered = problems;
+  // New Learning takes no questions
+  const offered = useMemo(
+    () => (addTo === 'new' ? problems.filter((p) => !isQuestion(p)) : problems),
+    [problems, addTo],
+  );
   const {
     collections,
     active,
@@ -153,6 +161,8 @@ export function Browse({
   const added = addTo ? problems.filter((p) => inCategory(learning, addTo, p.id)).length : 0;
   // with a collection (or a folder of it) selected, one button adds or removes everything shown
   const missing = addTo ? shown.filter((p) => !inCategory(learning, addTo, p.id)) : [];
+  const puzzleIds = useMemo(() => problems.filter((p) => !isQuestion(p)).map((p) => p.id), [problems]);
+  const room = newRoom(learning, puzzleIds, newLimit);
   const scope = folder ? 'this folder' : 'this collection';
   const sync = shareToOgs && active && !folder ? () => shareToOgs(active, idsIn(problems, links, active)) : undefined;
 
@@ -172,7 +182,13 @@ export function Browse({
   const tileMode: TileMode = moving
     ? { kind: 'move', isThere, to: movingTo, onToggle: toggleMove }
     : addTo
-      ? { kind: 'add', category: addTo, name: NAMES[addTo], onToggle: toggleCategory }
+      ? {
+          kind: 'add',
+          category: addTo,
+          name: NAMES[addTo],
+          full: addTo === 'new' && room === 0,
+          onToggle: toggleCategory,
+        }
       : { kind: 'play', onPlay };
 
   const header = moving ? (
@@ -182,7 +198,11 @@ export function Browse({
       <ScreenHeader
         title={addTo ? 'Add puzzles' : 'Browse'}
         subtitle={
-          addTo ? `to ${NAMES[addTo]} · ${added} added so far` : `${pool.length} ${showHidden ? 'hidden ' : ''}puzzles`
+          addTo === 'new'
+            ? `to ${NAMES[addTo]} · ${newLimit - room} of ${newLimit} places used`
+            : addTo
+              ? `to ${NAMES[addTo]} · ${added} added so far`
+              : `${pool.length} ${showHidden ? 'hidden ' : ''}puzzles`
         }
         onBack={onBack}
       />
@@ -231,7 +251,8 @@ export function Browse({
         <AddAllRow
           name={NAMES[addTo]}
           scope={scope}
-          missing={missing.map((p) => p.id)}
+          missing={missing.map((p) => p.id).slice(0, addTo === 'new' ? room : undefined)}
+          full={addTo === 'new' && room === 0 && missing.length > 0}
           all={shown.map((p) => p.id)}
           onToggleMany={(ids, on) => toggleCategoryMany(ids, addTo, on)}
         />
@@ -272,7 +293,10 @@ export function Browse({
         total={bulk?.ids.length ?? 0}
         have={{
           spaced: bulk ? bulk.ids.filter((id) => inCategory(learning, 'spaced', id)).length : 0,
+          new: bulk ? bulk.ids.filter((id) => inCategory(learning, 'new', id)).length : 0,
         }}
+        newRoom={room}
+        questions={bulk ? bulk.ids.filter((id) => !puzzleIds.includes(id)).length : 0}
         onToggle={(category, on) => bulk && toggleCategoryMany(bulk.ids, category, on)}
         onShare={
           shareToOgs && bulk?.collection
@@ -295,6 +319,8 @@ export function Browse({
         puzzle={menu}
         spaced={menu ? inCategory(learning, 'spaced', menu.id) : false}
         joseki={menu ? joseki.includes(menu.id) : false}
+        learningNew={menu ? inCategory(learning, 'new', menu.id) : false}
+        newFull={room === 0}
         actions={menuActions}
         onClose={() => setMenu(null)}
       />

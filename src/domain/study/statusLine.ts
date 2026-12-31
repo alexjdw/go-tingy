@@ -47,3 +47,22 @@ export function studyStatus({ engine, mode, sidePending, paper, rating, showingA
   if (mode === 'unguided' && engine.choicePoints().length) return `${me} to play — pick a lettered point`;
   return `You play ${me}`;
 }
+
+/** The small line under the puzzle's name: where you are, the time, and how the puzzle is shown. */
+export function studySubtitle(i: {
+  mode: Mode;
+  session?: { position: number; total: number };
+  /** which side of a joseki is being played, when there are two */
+  side?: 'first' | 'second';
+  elapsedMs: number;
+  flipped: boolean;
+  paper: boolean;
+}) {
+  return (
+    (i.session ? `Review ${i.session.position} of ${i.session.total}` : i.mode === 'guided' ? 'Guided' : '') +
+    (i.side ? ` · joseki, side ${i.side === 'first' ? 1 : 2} of 2` : '') +
+    (i.mode !== 'explore' ? ` · ${(i.elapsedMs / 1000).toFixed(0)}s` : '') +
+    (i.flipped ? ' · colors flipped' : '') +
+    (i.paper ? ' · paper' : '')
+  );
+}

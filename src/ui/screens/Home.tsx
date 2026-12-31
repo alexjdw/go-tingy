@@ -12,6 +12,9 @@ interface Props {
   /** puzzles in spaced repetition, due or not */
   spacedCount: number;
   puzzleCount: number;
+  /** New Learning: puzzles being learned, those that can be done now, and the most it holds */
+  newLearning: { count: number; ready: number; limit: number };
+  onNewLearning: () => void;
   onSkillbuilder: () => void;
   onSpaced: () => void;
   onBrowse: () => void;
@@ -30,6 +33,8 @@ export function Home({
   dueCount,
   spacedCount,
   puzzleCount,
+  newLearning,
+  onNewLearning,
   onSkillbuilder,
   onSpaced,
   onBrowse,
@@ -62,6 +67,16 @@ export function Home({
         }
         highlight={dueCount > 0}
         onPress={onSpaced}
+      />
+      <ModeCard
+        title="New Learning"
+        status={
+          newLearning.count
+            ? `${newLearning.ready} ready now · ${newLearning.count} of ${newLearning.limit} puzzles`
+            : 'Learn a few puzzles by heart, one move at a time.'
+        }
+        highlight={newLearning.ready > 0}
+        onPress={onNewLearning}
       />
       <ModeCard
         title="Skillbuilder"

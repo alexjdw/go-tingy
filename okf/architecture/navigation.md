@@ -5,7 +5,7 @@ description: 'The app uses its own navigation stack, not Expo Router; Home offer
 tags: [navigation, app]
 generated:
   by: claude-code/claude-sonnet-5-5
-  at: '2026-12-27'
+  at: '2026-12-30'
 ---
 
 # Navigation
@@ -19,7 +19,7 @@ to its `pathFor`, `titleFor` and (if it has an address) `parseRoute`/`resolveRou
 `src/ui/screens/registry.tsx` (what it draws). A screen gets what it needs from `AppCtx` (`src/ui/screens/context.ts`: `data`, `nav`, `act`) and
 never imports `App`. `App.tsx` only builds that context (`useAppActions` holds what a screen may change) and draws `renderScreen(screen, ctx)`.
 
-The app opens on **Home**, where the player picks one of three modes: **Spaced repetition** (a review session that starts at once; Add puzzles and Prune puzzles are on its
+The app opens on **Home**, where the player picks one of four modes: **[New Learning](/study/new-learning.md)** (`/new-learning`), **Spaced repetition** (a review session that starts at once; Add puzzles and Prune puzzles are on its
 end screen), **[Skillbuilder](/study/skillbuilder.md)** (a timed practice set) or **Browse** (every puzzle as tiles with Play and +; New puzzle, New from game and Import SGF live here).
 Below the modes, Home has a muted **Study pro games** link to Kifubara's game directory (`https://kifubara.app/games`,
 another site; opened in the browser; `tests/web/pro-games.web.ts`).

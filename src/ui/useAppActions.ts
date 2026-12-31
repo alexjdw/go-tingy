@@ -19,8 +19,10 @@ import {
   addLinks,
   removeLinks,
 } from '../domain/progress/collectionLinks';
-import { type Category, type LearningState, setCategory, setCategoryMany } from '../domain/progress/learning';
+import { type Category, type LearningState, setCategoryMany } from '../domain/progress/learning';
 import { type Attempt, type ProgressMap, recordAttempt } from '../domain/progress/skill';
+import { addToNew, newLimit } from '../domain/study/newLearning';
+import { isQuestion } from '../core/quiz/quiz';
 import { type QuizCategory, mergeCategories, removePuzzles } from '../core/quiz/categories';
 import { shareKey } from '../ogs/share';
 import { readStudyMode } from '../core/sgf/studyMode';
@@ -113,8 +115,15 @@ export function useAppActions(o: {
       const next = on ? (joseki.includes(id) ? joseki : [...joseki, id]) : joseki.filter((x) => x !== id);
       void set(josekiSlice, next);
     },
-    toggleCategory: (id, cat: Category, on) => void updateLearning((s) => setCategory(s, cat, id, on)),
-    toggleCategoryMany: (ids, cat: Category, on) => void updateLearning((s) => setCategoryMany(s, cat, ids, on)),
+    toggleCategory: (id, cat: Category, on) => actions.toggleCategoryMany([id], cat, on),
+    toggleCategoryMany: (ids, cat: Category, on) =>
+      void updateLearning((s) => {
+        if (cat !== 'new' || !on) return setCategoryMany(s, cat, ids, on);
+        // New Learning takes no questions, and only as many puzzles as there is room for
+        const playable = problems.filter((p) => !isQuestion(p)).map((p) => p.id);
+        const add = ids.filter((id) => playable.includes(id));
+        return addToNew(s, add, playable, newLimit(settings.newLimit));
+      }),
 
     /** Mark a puzzle as broken (it leaves every mode), or as fixed. */
     setBroken: (id, on) =>

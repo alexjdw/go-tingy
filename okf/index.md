@@ -15,6 +15,7 @@ description: 'What the Go Flashcards app does and the rules for changing it, for
 
 # Study
 
+- [New Learning](study/new-learning.md) - Green dots taken away, then time trials.
 - [Skillbuilder](study/skillbuilder.md) - Timed practice replacing guided learning.
 - [Spaced repetition](study/spaced-repetition.md) - Review sessions and pruning.
 - [Joseki mode](study/joseki.md) - Play a puzzle from both sides.

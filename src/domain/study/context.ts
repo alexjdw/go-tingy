@@ -1,4 +1,5 @@
 import type { Attempt, Level } from '../progress/skill';
+import type { NewRank } from '../progress/learning';
 import type { Problem } from '../../core/sgf/problem';
 import type { Mode } from './engine';
 
@@ -39,5 +40,24 @@ export type StudyContext =
     }
   /** A timed practice: solving reports the speed and the screen goes on. No paper mode, joseki or restart, which would dodge the score. */
   | { kind: 'skillbuilder'; onSolved: (r: { ms: number; mistakes: number; moves: number }) => void }
+  /**
+   * New Learning: green dots that are taken away one move at a time, then time trials (`src/domain/study/newLearning.ts`).
+   * No paper mode, joseki, restart or undo.
+   */
+  | {
+      kind: 'newLearning';
+      /** the moves that get a dot in this attempt; null is all of them, 0 is a time trial */
+      hints: number | null;
+      /** the rank the puzzle has, which sets the time to beat in a time trial */
+      rank: NewRank;
+      /** the first mistake or hint of the attempt */
+      onFail: () => void;
+      /** solved, with or without mistakes; `used` is how many moves were made with dots showing */
+      onSolved: (r: { used: number; ms: number; parMs: number; mistakes: number }) => void;
+      isLast: boolean;
+      onNext: () => void;
+      onSkip: () => void;
+      onBroken?: () => void;
+    }
   /** The time ran out: the answer is shown for reading, and nothing is recorded. */
   | { kind: 'answer' };

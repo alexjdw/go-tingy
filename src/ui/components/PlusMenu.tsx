@@ -42,12 +42,15 @@ interface Props {
   puzzle: Problem | null;
   spaced: boolean;
   joseki: boolean;
+  /** the puzzle is in New Learning; `newFull`: there is no room there for another */
+  learningNew: boolean;
+  newFull: boolean;
   actions: PuzzleMenuActions;
   onClose: () => void;
 }
 
 /** The "+" menu: add the puzzle to (or remove it from) spaced repetition, and what else can be done with it. */
-export function PlusMenu({ puzzle, spaced, joseki, actions, onClose }: Props) {
+export function PlusMenu({ puzzle, spaced, joseki, learningNew, newFull, actions, onClose }: Props) {
   const title = puzzle?.title ?? null;
   const question = !!puzzle && isQuestion(puzzle);
   const builtin = !!puzzle?.builtin;
@@ -94,6 +97,18 @@ export function PlusMenu({ puzzle, spaced, joseki, actions, onClose }: Props) {
               onPress={() => onToggle('spaced', !spaced)}
               onHover={setCaption}
             />
+            {question ? null : (
+              <IconButton
+                icon="new"
+                large
+                on={learningNew}
+                disabled={!learningNew && newFull}
+                label={learningNew ? '✓ New Learning (tap to remove)' : 'Add to New Learning'}
+                hint={!learningNew && newFull ? 'New Learning is full.' : undefined}
+                onPress={() => onToggle('new', !learningNew)}
+                onHover={setCaption}
+              />
+            )}
           </View>
           {showJoseki ||
           onEdit ||

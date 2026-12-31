@@ -7,6 +7,7 @@ import { SURFACES, type SurfaceId } from '../../core/go/look';
 import { BoardView } from '../components/Board';
 import { THEMES, THEME_IDS } from '../palettes';
 import { InfoTitle } from '../components/InfoTitle';
+import { NewLearningCard } from '../components/NewLearningCard';
 import { Btn, theme, themed } from '../components/theme';
 import { VersionText } from '../components/VersionText';
 import type { SyncApi } from '../useSync';
@@ -62,6 +63,7 @@ export function SettingsScreen({
       </View>
       <VersionText />
       <AppearanceCard settings={settings} onChange={onChange} />
+      <NewLearningCard settings={settings} onChange={onChange} />
       {ROWS.map((r) => (
         <View key={r.key} style={styles.card}>
           <InfoTitle title={r.title} tip={r.desc} />

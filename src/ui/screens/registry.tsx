@@ -4,6 +4,7 @@ import { type Screen } from '../../domain/nav/routes';
 import { computeSkill } from '../../domain/progress/skill';
 import { isDueNow } from '../../domain/progress/learning';
 import { collectionsOf } from '../../core/sgf/folders';
+import { learningNow, newLimit, readyIds } from '../../domain/study/newLearning';
 import { isQuestion } from '../../core/quiz/quiz';
 import { AboutScreen } from './AboutScreen';
 import { Browse } from './Browse';
@@ -13,6 +14,7 @@ import { Editor } from './Editor';
 import { FromGame } from './FromGame';
 import { Home } from './Home';
 import { ImportScreen } from './ImportScreen';
+import { NewLearningScreen } from './NewLearningScreen';
 import { Prune } from './Prune';
 import { QuestionEditor } from './QuestionEditor';
 import { QuizScreen } from './QuizScreen';
@@ -30,6 +32,16 @@ const editorAccess = ({ data, act }: Pick<AppCtx, 'data' | 'act'>): EditorAccess
   onSave: act.storeProblem,
 });
 
+/** What Home says about New Learning. */
+function newSummary(data: AppCtx['data']) {
+  const ids = data.problems.filter((p) => !isQuestion(p)).map((p) => p.id);
+  return {
+    count: learningNow(data.learning, ids).length,
+    ready: readyIds(data.learning, ids, Date.now()).length,
+    limit: newLimit(data.settings.newLimit),
+  };
+}
+
 type Named<N extends Screen['name']> = Extract<Screen, { name: N }>;
 
 /**
@@ -43,6 +55,8 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
       dueCount={data.problems.filter((p) => isDueNow(data.learning, p.id, data.progress[p.id])).length}
       spacedCount={data.spaced.length}
       puzzleCount={data.problems.length}
+      newLearning={newSummary(data)}
+      onNewLearning={() => nav.go({ name: 'newLearning' })}
       onSkillbuilder={() => nav.go({ name: 'skillbuilder' })}
       onSpaced={() => nav.go({ name: 'session' })}
       onBrowse={() => nav.go({ name: 'browse' })}
@@ -63,6 +77,7 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
       links={data.collectionLinks}
       hidden={data.settings.hiddenCollections}
       teacherMode={data.settings.teacherMode}
+      newLimit={newLimit(data.settings.newLimit)}
       nav={{
         onBack: nav.back,
         onPlay: (problem) =>
@@ -112,6 +127,20 @@ export const SCREENS: { [N in Screen['name']]: (screen: Named<N>, ctx: AppCtx) =
       onAddPuzzles={() => nav.swap({ name: 'browse', addTo: 'spaced' })}
       onPrune={() => nav.swap({ name: 'prune' })}
       onTimeTrial={() => nav.swap({ name: 'skillbuilder' })}
+      onDone={nav.back}
+    />
+  ),
+
+  newLearning: (_s, { data, nav, act }) => (
+    <NewLearningScreen
+      problems={data.problems}
+      settings={data.settings}
+      learning={data.learning}
+      getLearning={act.getLearning}
+      onLearning={act.updateLearning}
+      onBroken={(id) => void act.setBroken(id, true)}
+      editor={editorAccess({ data, act })}
+      onAddPuzzles={() => nav.swap({ name: 'browse', addTo: 'new' })}
       onDone={nav.back}
     />
   ),

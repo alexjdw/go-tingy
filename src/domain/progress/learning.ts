@@ -7,7 +7,20 @@
  */
 import { type Attempt, isDue } from './skill';
 
-export type Category = 'spaced';
+/** The lists a puzzle can be added to: spaced repetition, and New Learning (`src/domain/study/newLearning.ts`). */
+export type Category = 'spaced' | 'new';
+export type NewRank = 'none' | 'silver' | 'gold' | 'diamond';
+
+/** Where a puzzle stands in New Learning. */
+export interface NewStep {
+  /** the moves that get a green dot; null is all of them, 0 is a time trial */
+  hints: number | null;
+  rank: NewRank;
+  /** when it was last shown (its wait) */
+  seen?: number;
+  /** when this record last changed (for merging devices) */
+  at: number;
+}
 export type TimedLevel = 'none' | 'green' | 'gold' | 'diamond';
 
 export const MAX_BACKUPS = 15;
@@ -45,13 +58,16 @@ export interface LearningState {
   spaced: Record<string, true>;
   /** Skillbuilder results per puzzle */
   scores: Record<string, PuzzleLearning>;
+  /** puzzles in New Learning, and where each stands; both left out until used, so older data reads the same */
+  new?: Record<string, true>;
+  newSteps?: Record<string, NewStep>;
 }
 
 export const emptyLearningState = (): LearningState => ({ version: 1, spaced: {}, scores: {} });
 
 // ---------- categories ----------
 
-export const inCategory = (s: LearningState, cat: Category, id: string) => s[cat][id] === true;
+export const inCategory = (s: LearningState, cat: Category, id: string) => s[cat]?.[id] === true;
 
 /** Add or remove a puzzle from a category. Removing keeps its scores, so re-adding resumes where it left off. */
 export function setCategory(s: LearningState, cat: Category, id: string, on: boolean): LearningState {
@@ -129,7 +145,11 @@ export function parseLearningState(raw: unknown): LearningState | null {
   const scores = map(raw.scores);
   if (!spaced || !scores) return null;
   // what older versions kept for guided learning (its list, attempts, priority, stages) is dropped
-  return { version: 1, spaced, scores } as unknown as LearningState;
+  const extra = {
+    ...(isRecord(raw.new) && { new: raw.new }),
+    ...(isRecord(raw.newSteps) && { newSteps: raw.newSteps }),
+  };
+  return { version: 1, spaced, scores, ...extra } as unknown as LearningState;
 }
 
 /** Add a backup, keeping only the most recent `keep` (oldest first in the list). */
